@@ -13,6 +13,7 @@ type Profile = {
   area: string | null;
   skills?: string | null;
   experience?: string | null;
+  is_admin?: boolean;
 };
 
 type District = { id: number; name: string };
@@ -28,6 +29,8 @@ type Business = {
   service_types: string[];
   min_plates: number | null;
   active: boolean;
+  status: "pending" | "approved" | "rejected";
+  reviewed_at?: string | null;
 };
 
 const SERVICE_TYPES = ["Veg", "Non-veg", "Both", "Weddings", "Functions", "Daily tiffin", "Snacks"];
@@ -115,7 +118,7 @@ function openBusiness(id: string) {
 }
 
 function BusinessDetail({ id, onBack }: { id: string; onBack: () => void }) {
-  const [state, setState] = useState<"loading" | "missing" | "closed" | "open">("loading");
+  const [state, setState] = useState<"loading" | "missing" | "closed" | "pending" | "rejected" | "open">("loading");
   const [b, setB] = useState<Business | null>(null);
   const [district, setDistrict] = useState("");
 
@@ -126,7 +129,15 @@ function BusinessDetail({ id, onBack }: { id: string; onBack: () => void }) {
       if (!alive) return;
       const row = (data as Business) ?? null;
       setB(row);
-      if (!row) return setState("missing");
+      if (!row) {
+        const { data: st } = await supabase.rpc("business_state", { business_id: id });
+        if (!alive) return;
+        if (st === "pending") return setState("pending");
+        if (st === "rejected") return setState("rejected");
+        return setState("missing");
+      }
+      if (row.status === "pending") return setState("pending");
+      if (row.status === "rejected") return setState("rejected");
       if (!row.active) return setState("closed");
       const d = row.district_id
         ? await supabase.from("districts").select("name").eq("id", row.district_id).maybeSingle()
@@ -146,6 +157,22 @@ function BusinessDetail({ id, onBack }: { id: string; onBack: () => void }) {
         Back to search
       </button>
       {state === "loading" && <p className="sub">Loading…</p>}
+      {state === "pending" && (
+        <div className="card">
+          <h2>Waiting for approval</h2>
+          <p className="sub" style={{ margin: 0 }}>
+            This caterer has listed with CaterConnect and the listing is being checked. It will show up in search once it is approved.
+          </p>
+        </div>
+      )}
+      {state === "rejected" && (
+        <div className="card">
+          <h2>This listing is not available</h2>
+          <p className="sub" style={{ margin: 0 }}>
+            This caterer&apos;s listing was not approved, so it is not shown to customers.
+          </p>
+        </div>
+      )}
       {(state === "missing" || state === "closed") && (
         <div className="card">
           <h2>This business is not available</h2>
@@ -183,7 +210,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [districts, setDistricts] = useState<District[]>([]);
-  const [tab, setTab] = useState<"search" | "mine" | "work">("search");
+  const [tab, setTab] = useState<"search" | "mine" | "work" | "admin">("search");
   const businessId = useBusinessParam();
   const clearBusiness = () => {
     const url = new URL(window.location.href);
@@ -216,7 +243,7 @@ export default function App() {
     }
     supabase
       .from("profiles")
-      .select("id,full_name,phone,role,district_id,area,skills,experience")
+      .select("id,full_name,phone,role,district_id,area,skills,experience,is_admin")
       .eq("id", session.user.id)
       .maybeSingle()
       .then(({ data }) => setProfile((data as Profile) ?? null));
@@ -228,6 +255,7 @@ export default function App() {
 
   if (!profile) return <div className="app"><p className="sub">Setting up your account…</p></div>;
 
+  const activeTab = tab === "admin" && !profile.is_admin ? "search" : tab;
   const needsOnboarding = !profile.district_id || !profile.area;
   if (needsOnboarding) {
     return (
@@ -254,23 +282,30 @@ export default function App() {
       </div>
 
       <div className="tabs">
-        <button className={tab === "search" ? "" : "ghost"} onClick={() => setTab("search")}>
+        <button className={activeTab === "search" ? "" : "ghost"} onClick={() => setTab("search")}>
           Find caterers
         </button>
-        <button className={tab === "work" ? "" : "ghost"} onClick={() => setTab("work")}>
+        <button className={activeTab === "work" ? "" : "ghost"} onClick={() => setTab("work")}>
           Work
         </button>
-        <button className={tab === "mine" ? "" : "ghost"} onClick={() => setTab("mine")}>
+        <button className={activeTab === "mine" ? "" : "ghost"} onClick={() => setTab("mine")}>
           {profile.role === "owner" ? "My business" : "Become an owner"}
         </button>
+        {profile.is_admin && (
+          <button className={activeTab === "admin" ? "" : "ghost"} onClick={() => setTab("admin")}>
+            Admin
+          </button>
+        )}
       </div>
 
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} />
-      ) : tab === "search" ? (
+      ) : activeTab === "search" ? (
         <SearchScreen profile={profile} districts={districts} />
-      ) : tab === "work" ? (
+      ) : activeTab === "work" ? (
         <WorkScreen profile={profile} districts={districts} />
+      ) : activeTab === "admin" ? (
+        <AdminScreen districts={districts} />
       ) : (
         <OwnerScreen profile={profile} districts={districts} onRoleChange={(r) => setProfile({ ...profile, role: r })} />
       )}
@@ -399,7 +434,12 @@ function SearchScreen({ profile, districts }: { profile: Profile; districts: Dis
   const search = async () => {
     setLoading(true);
     setErr("");
-    let q = supabase.from("businesses").select("*").eq("active", true).order("created_at", { ascending: false });
+    let q = supabase
+      .from("businesses")
+      .select("*")
+      .eq("active", true)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false });
     if (districtId) q = q.eq("district_id", Number(districtId));
     if (area.trim()) q = q.ilike("area", `%${area.trim()}%`);
     const { data, error } = await q.limit(50);
@@ -556,11 +596,20 @@ function OwnerScreen({ profile, districts, onRoleChange }: { profile: Profile; d
     setBusy(false);
     if (res.error) return setErr(res.error.message);
     setExisting((res.data as Business) ?? null);
+    if (existing && existing.status === "rejected") {
+      await supabase.rpc("resubmit_business", { business_id: existing.id });
+      setExisting((res.data as Business) ? { ...(res.data as Business), status: "pending" } : null);
+    }
     if (profile.role !== "owner") {
       await supabase.from("profiles").update({ role: "owner" }).eq("id", profile.id);
       onRoleChange("owner");
     }
-    setSaved("Saved. Customers searching your area will see you.");
+    const nextStatus = existing && existing.status !== "rejected" ? existing.status : "pending";
+    setSaved(
+      nextStatus === "approved"
+        ? "Saved. Customers searching your area will see you."
+        : "Saved. Your listing is waiting for approval, so customers cannot find you yet."
+    );
   };
 
   if (!loaded) return <p className="sub">Loading…</p>;
@@ -621,12 +670,58 @@ function OwnerScreen({ profile, districts, onRoleChange }: { profile: Profile; d
       {existing && (
         <>
           <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+            {existing.status !== "approved" && (
+              <div
+                style={{
+                  border: "1px solid " + (existing.status === "rejected" ? "#7f1d1d" : "var(--line)"),
+                  borderRadius: 12,
+                  padding: 12,
+                  marginBottom: 12,
+                }}
+              >
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>
+                  {existing.status === "pending" ? "Waiting for approval" : "Not approved"}
+                </p>
+                <p className="sub" style={{ margin: "4px 0 0" }}>
+                  {existing.status === "pending"
+                    ? "CaterConnect checks new listings. Customers cannot find you until it is approved."
+                    : "The listing was not approved, so customers cannot find you. Fix the details and send it again."}
+                </p>
+                {existing.status === "rejected" && (
+                  <button
+                    className="ghost"
+                    disabled={busy}
+                    style={{ marginTop: 8 }}
+                    onClick={async () => {
+                      setBusy(true);
+                      setErr("");
+                      const { error } = await supabase.rpc("resubmit_business", { business_id: existing.id });
+                      setBusy(false);
+                      if (error) return setErr(error.message);
+                      setExisting({ ...existing, status: "pending" });
+                      setSaved("Sent for approval again.");
+                    }}
+                  >
+                    Send for approval again
+                  </button>
+                )}
+              </div>
+            )}
             <p className="sub" style={{ margin: 0 }}>
-              Status: <b style={{ color: existing.active ? "var(--ok)" : "#fca5a5" }}>{existing.active ? "Open, customers can find you" : "Paused, hidden from search"}</b>
+              Status:{" "}
+              <b style={{ color: existing.status === "approved" && existing.active ? "var(--ok)" : "#fca5a5" }}>
+                {existing.status !== "approved"
+                  ? "Hidden from search until it is approved"
+                  : existing.active
+                    ? "Open, customers can find you"
+                    : "Paused, hidden from search"}
+              </b>
             </p>
-            <button className="ghost" disabled={busy} onClick={() => void setActive(!existing.active)}>
-              {existing.active ? "Pause my listing" : "Reopen my listing"}
-            </button>
+            {existing.status === "approved" && (
+              <button className="ghost" disabled={busy} onClick={() => void setActive(!existing.active)}>
+                {existing.active ? "Pause my listing" : "Reopen my listing"}
+              </button>
+            )}
           </div>
           <div style={{ marginTop: 14 }}>
             {!confirmDelete ? (
@@ -954,6 +1049,113 @@ function WorkScreen({ profile, districts }: { profile: Profile; districts: Distr
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+function AdminScreen({ districts }: { districts: District[] }) {
+  const [pending, setPending] = useState<Business[]>([]);
+  const [reviewed, setReviewed] = useState<Business[]>([]);
+  const [owners, setOwners] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const [saved, setSaved] = useState("");
+
+  const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
+
+  const load = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("businesses")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) {
+      setErr(error.message);
+      setLoading(false);
+      return;
+    }
+    const rows = (data as Business[]) ?? [];
+    setPending(rows.filter((r) => r.status === "pending"));
+    setReviewed(rows.filter((r) => r.status !== "pending"));
+    const ids = Array.from(new Set(rows.map((r) => r.owner_id)));
+    if (ids.length) {
+      const { data: profs } = await supabase.from("profiles").select("id,full_name").in("id", ids);
+      const map: Record<string, string> = {};
+      ((profs as { id: string; full_name: string | null }[]) ?? []).forEach((p) => {
+        map[p.id] = p.full_name ?? "";
+      });
+      setOwners(map);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const review = async (b: Business, status: "approved" | "rejected") => {
+    setBusy(b.id);
+    setErr("");
+    setSaved("");
+    const { error } = await supabase
+      .from("businesses")
+      .update({ status, reviewed_at: new Date().toISOString(), reviewed_by: (await supabase.auth.getUser()).data.user?.id ?? null })
+      .eq("id", b.id);
+    setBusy("");
+    if (error) return setErr(error.message);
+    setSaved(status === "approved" ? b.name + " is approved and now shows in customer search." : b.name + " is rejected and stays out of search.");
+    void load();
+  };
+
+  return (
+    <div>
+      <div className="card">
+        <h2>Waiting for approval</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>Only you see this list. A business shows to customers after you approve it.</p>
+        {err && <p className="err">{err}</p>}
+        {saved && <p className="ok">{saved}</p>}
+        {loading && <p className="sub">Loading…</p>}
+        {!loading && pending.length === 0 && <p className="sub" style={{ margin: 0 }}>Nothing is waiting right now.</p>}
+        {pending.map((b) => (
+          <div key={b.id} style={{ padding: "12px 0", borderTop: "1px solid var(--line)" }}>
+            <b style={{ fontSize: 16 }}>{b.name}</b>
+            <div className="meta">{[b.area, districtName(b.district_id)].filter(Boolean).join(", ")}</div>
+            {b.phone && <div className="meta">Phone {b.phone}</div>}
+            {owners[b.owner_id] && <div className="meta">Owner {owners[b.owner_id]}</div>}
+            {b.description && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{b.description}</p>}
+            <div className="row" style={{ marginTop: 10 }}>
+              <button disabled={busy === b.id} onClick={() => void review(b, "approved")}>Approve</button>
+              <button
+                className="ghost"
+                style={{ color: "#fca5a5" }}
+                disabled={busy === b.id}
+                onClick={() => void review(b, "rejected")}
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>Already reviewed</h2>
+      <div className="list">
+        {reviewed.map((b) => (
+          <div className="item" key={b.id}>
+            <h3>{b.name}</h3>
+            <div className="meta">{[b.area, districtName(b.district_id)].filter(Boolean).join(", ")}</div>
+            <div>
+              <span className="tag" style={b.status === "approved" ? { color: "var(--ok)" } : { color: "#fca5a5" }}>
+                {b.status === "approved" ? "Approved" : "Rejected"}
+              </span>
+              {b.status === "approved" && !b.active && <span className="tag">Paused by owner</span>}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
