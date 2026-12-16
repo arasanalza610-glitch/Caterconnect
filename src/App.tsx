@@ -157,6 +157,18 @@ export default function App() {
   }, [loadProfile]);
 
   const isAdmin = profile?.is_admin === true;
+  // Switching role changes the whole page, the way switching an account does.
+  const lastRole = useRef<string | null>(null);
+  useEffect(() => {
+    const r = profile?.role;
+    if (!r) return;
+    if (lastRole.current && lastRole.current !== r) {
+      const first = (tabsForRole(r) as { id: string; hidden?: boolean }[]).find((t) => !t.hidden);
+      setThreadWith(null);
+      setTab((first?.id as Tab) ?? "messages");
+    }
+    lastRole.current = r;
+  }, [profile?.role]);
   const isContractor = profile?.role === "owner";
 
 
@@ -239,29 +251,20 @@ export default function App() {
   // His own account is a contractor's account. The strip is the same as any other
   // contractor's; everything only he can do is opened from the Admin panel the
   // crown leads to, so none of those tabs take a slot here.
+  // Pages only he can open, all reached from the crown or the Admin panel.
   const adminTabs: { id: Tab; label: string; hidden?: boolean }[] = [
-    // The magnifier in the top bar opens search, so it takes no slot in the strip.
-    // It is still the screen he lands on, and its heading still says Search.
-    { id: "search", label: "Search", hidden: true },
-    { id: "incharges", label: "Incharges" },
-    { id: "contractors", label: "Contractors" },
-    // The plus in the top bar opens the groups list and its create form.
-    { id: "groups", label: "Groups", hidden: true },
-    { id: "business", label: "My business" },
-    { id: "messages", label: "Messages" },
-    // Opened from the Admin panel.
     { id: "workers", label: "Workers", hidden: true },
     { id: "points", label: "Service points", hidden: true },
     { id: "platform", label: "Platform listing", hidden: true },
     { id: "admin", label: "Admin", hidden: true },
-    { id: "notifications", label: "Notifications", hidden: true },
-    // The profile circle opens this one.
-    { id: "me", label: "My details", hidden: true },
   ];
 
+  // The strip follows the role he is in, the way switching an account changes the
+  // whole page. Only he can open the admin pages, so those ride along hidden.
+  const roleTabs = tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[];
   const tabs: { id: Tab; label: string; hidden?: boolean }[] = isAdmin
-    ? adminTabs
-    : (tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[]);
+    ? [...roleTabs, ...adminTabs.filter((a) => a.hidden && !roleTabs.some((t) => t.id === a.id))]
+    : roleTabs;
 
   const stripTabs = tabs.filter((t) => !t.hidden);
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";

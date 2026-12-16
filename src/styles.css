@@ -101,17 +101,11 @@ button.plus{width:36px;height:36px;padding:0;margin:0;border-radius:999px;font-s
 /* top app bar */
 .topbar{position:sticky;top:0;z-index:30;background:var(--bg)}
 .appbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0 10px}
-.brand{font-size:17px;font-weight:800;letter-spacing:-.03em;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.brand{font-size:16px;font-weight:800;letter-spacing:-.03em;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .brand-wrap{display:flex;align-items:center;gap:5px;min-width:0}
-.brand-mark{width:20px;height:20px;border-radius:50%;flex:0 0 auto;display:block}
+.brand-mark{width:19px;height:19px;border-radius:50%;flex:0 0 auto;display:block}
 /* Six controls and the name have to share a 390px phone, so the row is tight by design. */
-.appbar-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-@media (max-width:380px){
-  .brand{font-size:15px}
-  button.iconbtn{width:32px;height:32px}
-  button.avatar-btn{width:32px;height:32px}
-  .appbar-actions{gap:3px}
-}
+.appbar-actions{display:flex;align-items:center;gap:3px;flex:0 0 auto}
 button.iconbtn{width:36px;height:36px;position:relative;padding:0;margin:0;border-radius:999px;background:#0f1728;border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center}
 button.iconbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 button.avatar-btn{width:34px;height:34px;padding:0;margin:0;border-radius:999px;background:var(--brand);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;border:0;flex:0 0 auto}
@@ -162,3 +156,14 @@ button.choice.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(37,99,235,.
 
 /* a notification row that opens something */
 .item.note-row{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Top bar: the name plus six controls on a 390px phone. Sized to fit without clipping. */
+button.iconbtn{width:32px;height:32px;box-sizing:border-box}
+button.iconbtn svg{width:17px;height:17px}
+button.avatar-btn{width:32px;height:32px;box-sizing:border-box}
+@media (max-width:380px){
+  .brand{font-size:15px}
+  button.iconbtn{width:30px;height:30px}
+  button.avatar-btn{width:30px;height:30px}
+  .appbar-actions{gap:2px}
+}
