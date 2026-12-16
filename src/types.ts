@@ -246,6 +246,13 @@ export async function uploadWorkerPhoto(file: File, userId: string): Promise<Pho
   return { url, photoOk: check.checked, checked: check.checked };
 }
 
+// The second photo is whatever they want, so it is stored as it is, with no
+// face check of any kind.
+export async function uploadPlainPhoto(file: File, userId: string): Promise<string> {
+  const blob = await shrinkPhoto(file);
+  return uploadPhoto(new File([blob], "photo.jpg", { type: "image/jpeg" }), userId);
+}
+
 export function missingWorkerFields(p: {
   full_name: string | null;
   age: number | null;

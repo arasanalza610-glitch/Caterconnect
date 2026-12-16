@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
-import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
+import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, districtNames, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
 import type { District, Job, Profile } from "./types";
@@ -98,10 +98,10 @@ function WorkerProfile({
     setExtraBusy(true);
     setErr("");
     try {
-      const res = await uploadWorkerPhoto(file, profile.id);
-      const { error } = await supabase.from("profiles").update({ owner_photo_url: res.url }).eq("id", profile.id);
+      const url = await uploadPlainPhoto(file, profile.id);
+      const { error } = await supabase.from("profiles").update({ owner_photo_url: url }).eq("id", profile.id);
       if (error) throw new Error(error.message);
-      setExtraPhoto(res.url);
+      setExtraPhoto(url);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed");
     }
