@@ -109,6 +109,22 @@ export function MyProfile({
     setOwnerBusy(false);
   };
 
+  // Re-frame a photo that is already saved: it comes back in as if it were just
+  // picked, so the same crop step runs and the new framing is what gets saved.
+  const adjust = async (url: string | null, slot: "main" | "extra") => {
+    if (!url) return;
+    setErr("");
+    try {
+      const r = await fetch(url);
+      const b = await r.blob();
+      const f = new File([b], "photo.jpg", { type: b.type || "image/jpeg" });
+      if (slot === "main") setPendingPhoto(f);
+      else setPendingOwnerPhoto(f);
+    } catch {
+      setErr("Could not open that photo.");
+    }
+  };
+
   const cropSheets = (
     <>
       {pendingPhoto && (
@@ -209,6 +225,7 @@ export function MyProfile({
           {avatar && (
             <div className="thumb">
               <img src={avatar} alt="" />
+              <button type="button" className="link tiny" onClick={() => void adjust(avatar, "main")}>Adjust</button>
             </div>
           )}
         </div>
@@ -230,6 +247,11 @@ export function MyProfile({
               <div className="avatar big empty-avatar">{initials(profile.full_name)}</div>
             )}
             <div style={{ flex: 1 }}>
+              {ownerPhoto && (
+                <button type="button" className="link tiny" style={{ display: "block", marginBottom: 6 }} onClick={() => void adjust(ownerPhoto, "extra")}>
+                  Adjust
+                </button>
+              )}
               <PhotoInput
                 label={ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add a photo"}
                 disabled={ownerBusy}

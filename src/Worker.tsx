@@ -4,6 +4,7 @@ import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, districtNames, inDistricts, viewDistricts } from "./Districts";
+import { CropSheet } from "./Crop";
 import type { District, Job, Profile } from "./types";
 
 
@@ -57,6 +58,8 @@ function WorkerProfile({
   // The second slot: any photo they want beside their own.
   const [extraPhoto, setExtraPhoto] = useState<string | null>(profile.owner_photo_url ?? null);
   const [extraBusy, setExtraBusy] = useState(false);
+  const [pendingMain, setPendingMain] = useState<File | null>(null);
+  const [pendingExtra, setPendingExtra] = useState<File | null>(null);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -65,12 +68,17 @@ function WorkerProfile({
   const [addingRole, setAddingRole] = useState(false);
   const preview = false;
 
+  // Every photo is framed first, so a head cannot be cut off by the round avatar.
   const changePhoto = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    setPendingMain(files[0]);
+  };
+
+  const uploadMain = async (file: File) => {
     setUploading(true);
     setErr("");
     try {
-      const res = await uploadWorkerPhoto(files[0], profile.id);
+      const res = await uploadWorkerPhoto(file, profile.id);
       setAvatar(res.url);
       setPhotoOk(res.photoOk);
       if (!res.checked) setErr("Photo saved, but we could not check it here. The platform will look at it.");
@@ -83,10 +91,14 @@ function WorkerProfile({
   const changeExtra = async (files: FileList | null) => {
     const f = files?.[0];
     if (!f) return;
+    setPendingExtra(f);
+  };
+
+  const uploadExtra = async (file: File) => {
     setExtraBusy(true);
     setErr("");
     try {
-      const res = await uploadWorkerPhoto(f, profile.id);
+      const res = await uploadWorkerPhoto(file, profile.id);
       const { error } = await supabase.from("profiles").update({ owner_photo_url: res.url }).eq("id", profile.id);
       if (error) throw new Error(error.message);
       setExtraPhoto(res.url);
@@ -94,6 +106,20 @@ function WorkerProfile({
       setErr(e instanceof Error ? e.message : "Upload failed");
     }
     setExtraBusy(false);
+  };
+
+  const adjust = async (url: string | null, slot: "main" | "extra") => {
+    if (!url) return;
+    setErr("");
+    try {
+      const r = await fetch(url);
+      const b = await r.blob();
+      const f = new File([b], "photo.jpg", { type: b.type || "image/jpeg" });
+      if (slot === "main") setPendingMain(f);
+      else setPendingExtra(f);
+    } catch {
+      setErr("Could not open that photo.");
+    }
   };
 
   const save = async () => {
@@ -197,6 +223,28 @@ function WorkerProfile({
         <button className="ghost" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit my profile"}</button>
       </div>
 
+      {pendingMain && (
+        <CropSheet
+          file={pendingMain}
+          onCancel={() => setPendingMain(null)}
+          onDone={(b) => {
+            const f = new File([b], "photo.jpg", { type: "image/jpeg" });
+            setPendingMain(null);
+            void uploadMain(f);
+          }}
+        />
+      )}
+      {pendingExtra && (
+        <CropSheet
+          file={pendingExtra}
+          onCancel={() => setPendingExtra(null)}
+          onDone={(b) => {
+            const f = new File([b], "photo.jpg", { type: "image/jpeg" });
+            setPendingExtra(null);
+            void uploadExtra(f);
+          }}
+        />
+      )}
       {editing && (
         <div className="card">
           <label>Your photo</label>
@@ -204,6 +252,7 @@ function WorkerProfile({
             {avatar && (
               <div className="thumb">
                 <img src={avatar} alt="" />
+                <button type="button" className="link tiny" onClick={() => void adjust(avatar, "main")}>Adjust</button>
                 <button type="button" className="link tiny" onClick={() => setAvatar(null)}>Remove</button>
               </div>
             )}
@@ -219,6 +268,7 @@ function WorkerProfile({
             {extraPhoto && (
               <div className="thumb">
                 <img src={extraPhoto} alt="" />
+                <button type="button" className="link tiny" onClick={() => void adjust(extraPhoto, "extra")}>Adjust</button>
               </div>
             )}
           </div>
