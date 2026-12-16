@@ -380,7 +380,10 @@ export default function App() {
   }
 
   const effectiveRole: ViewRole = profile.role;
-  const workerPoints = profile.role === "worker" && !isAdmin;
+  // What the Work tab shows depends on the role being viewed, not on admin rights: a
+  // worker never gets a form that creates a service point, even when that account also
+  // runs the platform. Service points are created from an incharge's Points tab.
+  const workerPoints = effectiveRole === "worker";
 
   // His own account is a contractor's account. The strip is the same as any other
   // contractor's; everything only he can do is opened from the Admin panel the
