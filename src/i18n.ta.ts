@@ -499,6 +499,7 @@ export const TA: Record<string, string> = {
   "Back to customers": "வாடிக்கையாளர்களுக்கு திரும்பு",
   "Back to the profile": "சுயவிவரத்துக்கு திரும்பு",
   "Back to the list of people": "ஆட்கள் பட்டியலுக்கு திரும்பு",
+  "your age, your district, your area, your phone number, a photo of yourself": "உங்க வயசு, உங்க மாவட்டம், உங்க பகுதி, உங்க போன் நம்பர், உங்க புகைப்படம்",
 };
 
 export const LABELS: Record<string, true> = {
