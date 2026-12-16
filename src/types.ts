@@ -14,6 +14,7 @@ export type Profile = {
   is_admin: boolean;
   age: number | null;
   avatar_url: string | null;
+  photo_ok: boolean;
   role_chosen: boolean;
   removed_at: string | null;
 };
@@ -48,7 +49,9 @@ export type WorkerCard = {
   skills: string | null;
   experience: string | null;
   avatar_url: string | null;
+  photo_ok: boolean;
   stars: number;
+  phone?: string | null;
 };
 
 export type Job = {
@@ -168,6 +171,94 @@ export async function uploadPhoto(file: File, userId: string): Promise<string> {
   if (error) throw new Error(error.message);
   const { data } = supabase.storage.from("site").getPublicUrl(path);
   return data.publicUrl;
+}
+
+// Face check for worker photos. Runs in the browser, so it costs nothing to run.
+// It catches the obvious cases (a logo, a landscape, a blank wall) and is not proof
+// that the photo is the person themselves.
+type FaceApi = {
+  nets: { tinyFaceDetector: { isLoaded: boolean; loadFromUri: (uri: string) => Promise<void> } };
+  TinyFaceDetectorOptions: new (options: { inputSize: number; scoreThreshold: number }) => unknown;
+  detectSingleFace: (img: HTMLImageElement, options: unknown) => Promise<unknown | undefined>;
+};
+
+const FACE_SCRIPT = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js";
+const FACE_MODEL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model";
+let faceApiPromise: Promise<FaceApi> | null = null;
+
+function loadFaceApi(): Promise<FaceApi> {
+  if (faceApiPromise) return faceApiPromise;
+  faceApiPromise = (async () => {
+    const w = window as unknown as { faceapi?: FaceApi };
+    if (!w.faceapi) {
+      await new Promise<void>((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = FACE_SCRIPT;
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("face model failed to load"));
+        document.head.appendChild(s);
+      });
+    }
+    const api = (window as unknown as { faceapi?: FaceApi }).faceapi;
+    if (!api) throw new Error("face model missing");
+    if (!api.nets.tinyFaceDetector.isLoaded) await api.nets.tinyFaceDetector.loadFromUri(FACE_MODEL);
+    return api;
+  })();
+  return faceApiPromise;
+}
+
+export type FaceCheck = { face: boolean; checked: boolean };
+
+export async function detectFace(blob: Blob): Promise<FaceCheck> {
+  try {
+    const api = await loadFaceApi();
+    const url = URL.createObjectURL(blob);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("image could not be read"));
+      i.src = url;
+    });
+    const options = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+    const found = await api.detectSingleFace(img, options);
+    URL.revokeObjectURL(url);
+    return { face: !!found, checked: true };
+  } catch {
+    return { face: false, checked: false };
+  }
+}
+
+export type PhotoResult = { url: string; photoOk: boolean; checked: boolean };
+
+export async function uploadWorkerPhoto(file: File, userId: string): Promise<PhotoResult> {
+  const blob = await shrinkPhoto(file);
+  const check = await detectFace(blob);
+  if (check.checked && !check.face) {
+    throw new Error("That does not look like a photo of a person. Use a clear photo of your face.");
+  }
+  const url = await uploadPhoto(new File([blob], "photo.jpg", { type: "image/jpeg" }), userId);
+  return { url, photoOk: check.checked, checked: check.checked };
+}
+
+export function missingWorkerFields(p: {
+  full_name: string | null;
+  age: number | null;
+  area: string | null;
+  district_id: number | null;
+  phone: string | null;
+  avatar_url: string | null;
+  photo_ok: boolean;
+}): string[] {
+  const missing: string[] = [];
+  if (!p.full_name || !p.full_name.trim()) missing.push("your name");
+  if (!p.age) missing.push("your age");
+  if (!p.district_id) missing.push("your district");
+  if (!p.area || !p.area.trim()) missing.push("your area");
+  if (!p.phone || !p.phone.trim()) missing.push("your phone number");
+  if (!p.avatar_url) missing.push("a photo of yourself");
+  else if (!p.photo_ok) missing.push("a photo the platform has checked");
+  return missing;
 }
 
 export async function fetchWorkerStars(ids: string[]): Promise<Record<string, number>> {

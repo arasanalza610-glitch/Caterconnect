@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { starText } from "./types";
 import type { Business, District, Profile } from "./types";
 
-type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age"> & {
+type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok"> & {
   stars?: number;
 };
 
@@ -40,7 +40,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
     const { data: people } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin")
+      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
       .order("created_at", { ascending: false })
       .limit(300);
     const all = ((people as (Person & { is_admin: boolean })[]) ?? []).filter((p) => !p.is_admin);
@@ -77,6 +77,17 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     setBusy("");
     if (error) return setErr(error.message);
     setSaved(status === "approved" ? b.name + " is accepted. They can get inside now and show in customer search." : b.name + " is rejected and stays out of the site.");
+    void load();
+  };
+
+  const verifyPhoto = async (w: Person, ok: boolean) => {
+    setBusy(w.id);
+    setErr("");
+    setSaved("");
+    const { error } = await supabase.rpc("admin_set_photo_ok", { p_user: w.id, p_ok: ok });
+    setBusy("");
+    if (error) return setErr(error.message);
+    setSaved((w.full_name || "Worker") + (ok ? " photo accepted." : " photo marked as not a person."));
     void load();
   };
 
@@ -145,15 +156,24 @@ export function AdminScreen({ districts }: { districts: District[] }) {
                 {[w.age ? w.age + " yrs" : "", w.area, districtName(w.district_id)].filter(Boolean).join(" · ")}
               </div>
               <div className="stars">{starText(w.stars ?? 0)}</div>
+              {!w.avatar_url && <span className="tag" style={{ color: "#fca5a5" }}>No photo</span>}
+              {w.avatar_url && !w.photo_ok && <span className="tag" style={{ color: "#fbbf24" }}>Photo not checked</span>}
               {w.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
             </div>
-            <button
-              className="ghost small"
-              disabled={busy === w.id}
-              onClick={() => void removePerson(w, !w.removed_at)}
-            >
-              {w.removed_at ? "Restore" : "Remove"}
-            </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {w.avatar_url && !w.photo_ok && (
+                <button className="ghost small" disabled={busy === w.id} onClick={() => void verifyPhoto(w, true)}>
+                  Photo is a person
+                </button>
+              )}
+              <button
+                className="ghost small"
+                disabled={busy === w.id}
+                onClick={() => void removePerson(w, !w.removed_at)}
+              >
+                {w.removed_at ? "Restore" : "Remove"}
+              </button>
+            </div>
           </div>
         ))}
       </div>

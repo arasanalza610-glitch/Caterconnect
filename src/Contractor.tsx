@@ -7,7 +7,6 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [given, setGiven] = useState<Record<string, boolean>>({});
-  const [phones, setPhones] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -16,28 +15,19 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
   const load = async () => {
     setLoading(true);
     setErr("");
-    let q = supabase.from("worker_cards").select("*").order("stars", { ascending: false });
-    if (districtId) q = q.eq("district_id", Number(districtId));
-    const { data, error } = await q.limit(100);
+    const { data, error } = await supabase.rpc("worker_list", { p_district: districtId ? Number(districtId) : null });
     if (error) {
       setErr(error.message);
       setLoading(false);
       return;
     }
-    const list = (data as WorkerCard[]) ?? [];
-    setRows(list);
+    setRows((data as WorkerCard[]) ?? []);
     const { data: mine } = await supabase.from("worker_stars").select("worker_id").eq("given_by", profile.id);
     const map: Record<string, boolean> = {};
     ((mine as { worker_id: string }[]) ?? []).forEach((r) => {
       map[r.worker_id] = true;
     });
     setGiven(map);
-    const pmap: Record<string, string> = {};
-    for (const w of list.slice(0, 30)) {
-      const { data: ph } = await supabase.rpc("worker_phone", { p_worker: w.id });
-      if (typeof ph === "string" && ph) pmap[w.id] = ph;
-    }
-    setPhones(pmap);
     setLoading(false);
   };
 
@@ -63,7 +53,7 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
       <div className="card">
         <h2>Workers by district</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
-          Every worker who joined in the district you pick shows here, with the stars other contractors gave them.
+          Every worker who joined in the district you pick is listed here, one after another, with the stars other contractors gave them.
         </p>
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
@@ -96,6 +86,7 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
                     .join(" · ")}
                 </div>
                 <div className="stars">{starText(w.stars)}</div>
+                {!w.photo_ok && <span className="tag" style={{ color: "#fca5a5" }}>{w.avatar_url ? "Photo not checked" : "No photo yet"}</span>}
               </div>
             </div>
             {w.skills && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{w.skills}</p>}
@@ -108,8 +99,8 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
                   {busy === w.id ? "Saving…" : "Give a star"}
                 </button>
               )}
-              {phones[w.id] ? (
-                <a className="call" href={"tel:" + phones[w.id]} style={{ flex: 1 }}>Call {phones[w.id]}</a>
+              {w.phone ? (
+                <a className="call" href={"tel:" + w.phone} style={{ flex: 1 }}>Call {w.phone}</a>
               ) : (
                 <button className="ghost" disabled>No number</button>
               )}

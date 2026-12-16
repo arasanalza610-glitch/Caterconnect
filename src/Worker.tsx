@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { fetchWorkerStars, initials, isPast, prettyDate, starText, uploadPhoto } from "./types";
+import { fetchWorkerStars, initials, isPast, missingWorkerFields, prettyDate, starText, uploadWorkerPhoto } from "./types";
 import type { District, Job, Profile } from "./types";
 
 export function WorkerHome({
@@ -45,6 +45,7 @@ function WorkerProfile({
   const [skills, setSkills] = useState(profile.skills ?? "");
   const [experience, setExperience] = useState(profile.experience ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
+  const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState("");
@@ -55,7 +56,10 @@ function WorkerProfile({
     setUploading(true);
     setErr("");
     try {
-      setAvatar(await uploadPhoto(files[0], profile.id));
+      const res = await uploadWorkerPhoto(files[0], profile.id);
+      setAvatar(res.url);
+      setPhotoOk(res.photoOk);
+      if (!res.checked) setErr("Photo saved, but we could not check it here. The platform will look at it.");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed");
     }
@@ -70,6 +74,7 @@ function WorkerProfile({
     if (!age || Number.isNaN(ageNum) || ageNum < 14 || ageNum > 85) return setErr("Put your age (14 to 85)");
     if (!districtId) return setErr("Pick your district");
     if (!area.trim()) return setErr("Type your area");
+    if (!avatar) return setErr("Add a photo of yourself. A worker profile is not complete without one.");
     setBusy(true);
     const { error } = await supabase
       .from("profiles")
@@ -82,6 +87,7 @@ function WorkerProfile({
         skills: skills.trim() || null,
         experience: experience.trim() || null,
         avatar_url: avatar,
+        photo_ok: photoOk,
       })
       .eq("id", profile.id);
     setBusy(false);
@@ -91,10 +97,19 @@ function WorkerProfile({
     await onProfileChange();
   };
 
+  const missing = missingWorkerFields({
+    full_name: name,
+    age: age ? Number(age) : null,
+    area,
+    district_id: districtId ? Number(districtId) : null,
+    phone,
+    avatar_url: avatar,
+    photo_ok: photoOk,
+  });
+
   return (
     <div>
-      <div className="card profile-card">
-        <div className="wrow">
+      <div className="card profile-card">        <div className="wrow">
           {avatar ? (
             <img className="avatar big" src={avatar} alt="" />
           ) : (
@@ -115,6 +130,12 @@ function WorkerProfile({
         <p className="sub" style={{ margin: "10px 0 0" }}>
           Contractors give stars for good work. More stars means more contractors call you.
         </p>
+        {missing.length > 0 && (
+          <div className="warn">
+            <b>Profile incomplete</b>
+            <p className="sub" style={{ margin: "2px 0 0" }}>Still needed: {missing.join(", ")}.</p>
+          </div>
+        )}
         <button className="ghost" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit my profile"}</button>
       </div>
 

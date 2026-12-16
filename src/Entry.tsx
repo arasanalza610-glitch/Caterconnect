@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supabase } from "./supabase";
-import { SERVICE_TYPES, uploadPhoto } from "./types";
+import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 
 export function AuthScreen() {
@@ -86,25 +86,38 @@ function PhotoPicker({
   photos,
   setPhotos,
   max,
+  person,
+  onPhotoOk,
 }: {
   photos: string[];
   setPhotos: (v: string[]) => void;
   max: number;
+  person?: boolean;
+  onPhotoOk?: (v: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
 
   const add = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setBusy(true);
     setErr("");
+    setNote("");
     try {
       const { data } = await supabase.auth.getUser();
       const uid = data.user?.id;
       if (!uid) throw new Error("Please log in again");
       const next: string[] = [];
       for (const file of Array.from(files).slice(0, max - photos.length)) {
-        next.push(await uploadPhoto(file, uid));
+        if (person) {
+          const res = await uploadWorkerPhoto(file, uid);
+          next.push(res.url);
+          onPhotoOk?.(res.photoOk);
+          if (!res.checked) setNote("Photo saved, but we could not check it here. The platform will look at it.");
+        } else {
+          next.push(await uploadPhoto(file, uid));
+        }
       }
       setPhotos([...photos, ...next].slice(0, max));
     } catch (e) {
@@ -115,12 +128,19 @@ function PhotoPicker({
 
   return (
     <div>
-      <label>{max === 1 ? "Your photo" : "Photos (1 or 2)"}</label>
+      <label>{max === 1 ? (person ? "Photo of yourself" : "Your photo") : "Photos (1 or 2)"}</label>
       <div className="thumbs">
         {photos.map((p) => (
           <div className="thumb" key={p}>
             <img src={p} alt="" />
-            <button type="button" className="link tiny" onClick={() => setPhotos(photos.filter((x) => x !== p))}>
+            <button
+              type="button"
+              className="link tiny"
+              onClick={() => {
+                setPhotos(photos.filter((x) => x !== p));
+                if (person) onPhotoOk?.(false);
+              }}
+            >
               Remove
             </button>
           </div>
@@ -128,10 +148,12 @@ function PhotoPicker({
       </div>
       {photos.length < max && (
         <label className="upload">
-          <span>{busy ? "Uploading…" : "Add photo"}</span>
-          <input type="file" accept="image/*" onChange={(e) => void add(e.target.files)} disabled={busy} />
+          <span>{busy ? "Checking photo…" : "Add photo"}</span>
+          <input type="file" accept="image/*" capture="user" onChange={(e) => void add(e.target.files)} disabled={busy} />
         </label>
       )}
+      {person && <p className="sub" style={{ margin: "6px 0 0" }}>Use a real photo of your face. A picture of a shop, a logo or a dish is not accepted.</p>}
+      {note && <p className="ok">{note}</p>}
       {err && <p className="err">{err}</p>}
     </div>
   );
@@ -214,6 +236,7 @@ function WorkerSetup({
   const [skills, setSkills] = useState(profile.skills ?? "");
   const [experience, setExperience] = useState(profile.experience ?? "");
   const [photos, setPhotos] = useState<string[]>(profile.avatar_url ? [profile.avatar_url] : []);
+  const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -225,6 +248,7 @@ function WorkerSetup({
     if (!districtId) return setErr("Pick your district");
     if (!area.trim()) return setErr("Type your area or town");
     if (!phone.trim()) return setErr("Put a phone number so contractors can reach you");
+    if (!photos[0]) return setErr("Add a photo of yourself. A worker cannot join without one.");
     setBusy(true);
     const { error } = await supabase
       .from("profiles")
@@ -237,6 +261,7 @@ function WorkerSetup({
         skills: skills.trim() || null,
         experience: experience.trim() || null,
         avatar_url: photos[0] ?? null,
+        photo_ok: photoOk,
         role: "worker",
         role_chosen: true,
       })
@@ -250,9 +275,9 @@ function WorkerSetup({
     <div className="app">
       <BackBar onBack={onBack} />
       <h1>Your worker profile</h1>
-      <p className="sub">Contractors see this when they look for workers in your district.</p>
+      <p className="sub">All of these are needed to join as a worker: a photo of yourself, your name, age, district, area and phone.</p>
       <div className="card">
-        <PhotoPicker photos={photos} setPhotos={setPhotos} max={1} />
+        <PhotoPicker photos={photos} setPhotos={setPhotos} max={1} person onPhotoOk={setPhotoOk} />
         <label>Name</label>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
         <div className="row">
