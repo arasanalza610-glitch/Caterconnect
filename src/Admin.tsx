@@ -215,7 +215,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         aria-label="Search people and requests"
       />
 
-      <div className="tabs">
+      <div className="tabs wrap">
         {menu.map((m) => (
           <button key={m.id} className={section === m.id ? "" : "ghost"} onClick={() => setSection(m.id)} aria-pressed={section === m.id}>
             {m.label}
@@ -230,7 +230,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
           <p className="sub" style={{ marginBottom: 8 }}>
             A contractor cannot get inside the site until you accept them here. Only you see this.
           </p>
-          {loading && <p className="sub">Loading…</p>}
+          {loading && pending.length === 0 && <p className="sub">Loading…</p>}
           {!loading && shownPending.length === 0 && nothing("Nothing is waiting right now.")}
           {shownPending.map((b) => (
             <div key={b.id} style={{ padding: "12px 0", borderTop: "1px solid var(--line)" }}>
