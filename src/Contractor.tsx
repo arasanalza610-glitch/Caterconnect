@@ -121,7 +121,7 @@ export function ContractorsList({ profile, districts }: { profile: Profile; dist
   return (
     <div>
       <div className="card">
-        <h2>Managers</h2>
+        <h2>Agents</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
           Every catering contractor on CaterConnect who is approved and open for work. Tap one to see their page.
         </p>

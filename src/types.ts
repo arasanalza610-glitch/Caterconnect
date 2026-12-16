@@ -91,7 +91,7 @@ export const SERVICE_TYPES = ["Veg", "Non-veg"];
 
 export const ROLE_LABEL: Record<Role, string> = {
   customer: "Customer",
-  owner: "Manager",
+  owner: "Agent",
   worker: "Worker",
   incharge: "Incharge",
 };

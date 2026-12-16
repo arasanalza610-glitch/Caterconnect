@@ -183,7 +183,7 @@ export function RoleGate({
   const [err, setErr] = useState("");
 
   const offers: { role: Role; title: string; sub: string; ico: string }[] = [
-    { role: "owner", title: "Manager", sub: "I take catering contracts. Your shop details go to the platform for approval first.", ico: "🍲" },
+    { role: "owner", title: "Agent", sub: "I take catering contracts. Your shop details go to the platform for approval first.", ico: "🍲" },
     { role: "worker", title: "Worker", sub: "I work in catering jobs. Join straight away, no approval needed.", ico: "👷" },
     { role: "customer", title: "Customer", sub: "I need catering. Straight in, no profile to fill.", ico: "📞" },
   ];
@@ -441,7 +441,7 @@ export function ContractorApply({
   return (
     <div className="app">
 
-      <h1>Manager sign up</h1>
+      <h1>Agent sign up</h1>
       <p className="sub">
         Fill your shop details and add a photo as proof. After you send it, the platform owner checks it and lets you in.
         You cannot get inside until it is approved.
@@ -511,7 +511,7 @@ export function PendingHold({
       <div className="head">
         <div>
           <h1>CaterConnect</h1>
-          <div className="who">{profile.full_name || "You"} · Manager</div>
+          <div className="who">{profile.full_name || "You"} · Agent</div>
         </div>
         <button className="link" onClick={() => void supabase.auth.signOut()}>Sign out</button>
       </div>
