@@ -62,10 +62,17 @@ function IconBtn({
   children: ReactNode;
 }) {
   const [tip, setTip] = useState(false);
+  // A quick flash on the icon the moment it is pressed, the same blue the bottom
+  // bar lights up with, so a tap never feels lost.
+  const [flash, setFlash] = useState(false);
+  const flashTimer = useRef<number | undefined>(undefined);
   const held = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const begin = () => {
     held.current = false;
+    setFlash(true);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(false), 220);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       held.current = true;
@@ -80,7 +87,7 @@ function IconBtn({
   }, [tip]);
   return (
     <button
-      className={className}
+      className={className + (flash ? " tap-flash" : "")}
       aria-label={ariaLabel ?? label}
       aria-current={ariaCurrent}
       onPointerDown={begin}

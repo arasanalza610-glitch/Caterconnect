@@ -278,3 +278,6 @@ h2{line-height:1.4}
 .bubble-key{background:#3f2d0b;border:1px solid #7a5a12}
 .lock-open{color:#3b82f6;font-size:16px}
 .lock-shut{color:#ef4444;font-size:16px}
+
+/* A tap on a top bar icon flashes it blue, like the bottom bar. */
+.tap-flash{background:rgba(59,130,246,.35)!important;border-color:#3b82f6!important;color:#dbeafe!important;transition:background .18s,border-color .18s,color .18s}
