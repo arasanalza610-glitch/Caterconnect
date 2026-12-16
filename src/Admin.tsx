@@ -435,22 +435,14 @@ export function AdminScreen({
       )}
       {onOpenPoints && (
         <div className="card">
-          <h2 style={{ marginBottom: 2 }}>Service points</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            {openPoints === 0 ? "No service point is open right now." : openPoints + (openPoints > 1 ? " service points open." : " service point open.")}
-            {" "}Incharges create them for their workers.
-          </p>
+          <h2 style={{ marginBottom: 8 }}>Service points</h2>
           <button className="small ghost" onClick={onOpenPoints}>Open service points</button>
         </div>
       )}
 
       {onOpenWorkers && (
         <div className="card">
-          <h2 style={{ marginBottom: 2 }}>Workers</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            {workers.length === 0 ? "No worker on the site yet." : workers.length + (workers.length > 1 ? " workers on the site." : " worker on the site.")}
-            {" "}Open the workers screen to reach them all at once or recommend one.
-          </p>
+          <h2 style={{ marginBottom: 8 }}>Workers</h2>
           <button className="small ghost" onClick={onOpenWorkers}>Open workers</button>
         </div>
       )}

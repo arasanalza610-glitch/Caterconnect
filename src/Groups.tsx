@@ -231,10 +231,6 @@ export function GroupsScreen({
             +
           </button>
         </div>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          Put many {who}s in one group for a big job. Only you see the groups you create.
-        </p>
-        {preview && <p className="sub" style={{ margin: "0 0 8px" }}></p>}
 
         {adding && (
           <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>

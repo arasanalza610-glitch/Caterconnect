@@ -234,7 +234,7 @@ export function SearchScreen({ profile, districts }: { profile: Profile; distric
       </div>
 
       {rows.length === 0 && !loading && (
-        <p className="empty">No caterers listed here yet. Agents who join in this district will show up here.</p>
+        <p className="empty">No caterers listed here yet.</p>
       )}
 
       <div className="list">

@@ -309,7 +309,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
       </div>
 
       {loading && <></>}
-      {!loading && open.length === 0 && <p className="empty">No service point is up right now. Your incharge creates them by date, so check again later.</p>}
+      {!loading && open.length === 0 && <p className="empty">No service point is up right now.</p>}
 
       <div className="list">
         {open.map((j) => {
