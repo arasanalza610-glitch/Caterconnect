@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { starText } from "./types";
+import { ROLE_LABEL, initials, starText } from "./types";
 import type { Business, District, InchargeCard, Profile, Promotion } from "./types";
 
 type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok"> & {
@@ -8,20 +8,21 @@ type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "di
   is_admin?: boolean;
 };
 
-type Section = "requests" | "promotions" | "incharges" | "workers" | "contractors";
+type Section = "contractors" | "customers" | "incharge" | "workers" | "requests" | "promotions";
 
 export function AdminScreen({ districts }: { districts: District[] }) {
   const [pending, setPending] = useState<Business[]>([]);
   const [reviewed, setReviewed] = useState<Business[]>([]);
   const [owners, setOwners] = useState<Record<string, string>>({});
-  const [workers, setWorkers] = useState<Person[]>([]);
-  const [contractors, setContractors] = useState<Person[]>([]);
-  const [incharges, setIncharges] = useState<InchargeCard[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [stars, setStars] = useState<Record<string, number>>({});
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [pick, setPick] = useState("");
   const [pickDistrict, setPickDistrict] = useState("");
-  const [section, setSection] = useState<Section>("requests");
+  // His sketch puts the four role lists first: Contractors, Customers, Incharge, Workers.
+  const [section, setSection] = useState<Section>("contractors");
+  const [open, setOpen] = useState<Person | null>(null);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -48,39 +49,45 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     setPending(rows.filter((r) => r.status === "pending"));
     setReviewed(rows.filter((r) => r.status !== "pending"));
 
-    const { data: people } = await supabase
+    // The site's own listing sits on a system account; keep it out of the people lists.
+    const { data: plat } = await supabase.from("businesses").select("owner_id").eq("is_platform", true).limit(5);
+    const systemIds = ((plat as { owner_id: string }[]) ?? []).map((r) => r.owner_id);
+
+    const { data: profiles } = await supabase
       .from("profiles")
       .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
       .order("created_at", { ascending: false })
       .limit(300);
-    // The owner's own account stays in the lists when it carries a worker profile,
-    // so "join as a worker" shows up under Workers.
-    const all = (people as Person[]) ?? [];
+    const all = ((profiles as Person[]) ?? []).filter((p) => !p.is_admin && !systemIds.includes(p.id));
+    setPeople(all);
     const map: Record<string, string> = {};
     all.forEach((p) => {
       map[p.id] = p.full_name ?? "";
     });
     setOwners(map);
-    setWorkers(all.filter((p) => p.role === "worker"));
-    setContractors(all.filter((p) => p.role === "owner" && !p.is_admin));
 
     const { data: starRows } = await supabase.from("worker_cards").select("id,stars");
     const smap: Record<string, number> = {};
     ((starRows as { id: string; stars: number }[]) ?? []).forEach((r) => {
       smap[r.id] = r.stars;
     });
-    setWorkers((prev) => prev.map((w) => ({ ...w, stars: smap[w.id] ?? 0 })));
+    setStars(smap);
 
+    // All districts, no filter: his note asks for every district to be listed.
     const { data: inch } = await supabase.rpc("incharge_list", { p_district: null });
-    setIncharges((inch as InchargeCard[]) ?? []);
+    const ismap: Record<string, number> = {};
+    ((inch as InchargeCard[]) ?? []).forEach((i) => {
+      ismap[i.id] = i.stars;
+    });
+    setStars((prev) => ({ ...prev, ...ismap }));
 
     const me = (await supabase.auth.getUser()).data.user?.id ?? "";
-    const { data: stars } = await supabase.from("incharge_stars").select("incharge_id").eq("given_by", me);
-    const stmap: Record<string, boolean> = {};
-    ((stars as { incharge_id: string }[]) ?? []).forEach((r) => {
-      stmap[r.incharge_id] = true;
+    const { data: given } = await supabase.from("incharge_stars").select("incharge_id").eq("given_by", me);
+    const gmap: Record<string, boolean> = {};
+    ((given as { incharge_id: string }[]) ?? []).forEach((r) => {
+      gmap[r.incharge_id] = true;
     });
-    setMyStars(stmap);
+    setMyStars(gmap);
 
     const { data: promo } = await supabase
       .from("promotions")
@@ -139,7 +146,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     void load();
   };
 
-  const giveStar = async (i: InchargeCard) => {
+  const giveStar = async (i: Person) => {
     setBusy(i.id);
     setErr("");
     setSaved("");
@@ -181,47 +188,96 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
   // Promotion only ever picks people already on the platform: existing workers,
   // most stars first, so the best ones sit at the top of the list.
-  const candidates = workers
-    .filter((p) => !p.removed_at && !p.is_admin)
+  const candidates = people
+    .filter((p) => p.role === "worker" && !p.removed_at)
     .slice()
-    .sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || (a.full_name || "").localeCompare(b.full_name || ""));
+    .sort((a, b) => (stars[b.id] ?? 0) - (stars[a.id] ?? 0) || (a.full_name || "").localeCompare(b.full_name || ""));
 
   const needle = q.trim().toLowerCase();
   const hit = (...parts: (string | number | null | undefined)[]) =>
     !needle || parts.filter(Boolean).join(" ").toLowerCase().includes(needle);
 
-  const shownPending = pending.filter((b) => hit(b.name, b.area, districtName(b.district_id), owners[b.owner_id], b.phone));
-  const shownPromotions = promotions.filter((p) => hit(p.worker_name, p.by_name, p.note));
-  const shownIncharges = incharges.filter((i) => hit(i.full_name, i.area, districtName(i.district_id), i.phone));
-  const shownWorkers = workers.filter((w) => hit(w.full_name, w.area, districtName(w.district_id), w.phone));
   const bizOf = (ownerId: string) =>
     reviewed.find((b) => b.owner_id === ownerId) ?? pending.find((b) => b.owner_id === ownerId);
-  const shownContractors = contractors.filter((c) =>
-    hit(c.full_name, c.area, districtName(c.district_id), c.phone, bizOf(c.id)?.name)
-  );
+
+  const byRole = (role: Person["role"]) => people.filter((p) => p.role === role);
+
+  const contractors = byRole("owner");
+  const customers = byRole("customer");
+  const incharges = byRole("incharge");
+  const workers = byRole("worker");
+
+  const list = (role: Person["role"]) =>
+    byRole(role).filter((p) =>
+      hit(p.full_name, p.area, districtName(p.district_id), p.phone, role === "owner" ? bizOf(p.id)?.name : "")
+    );
+
+  const shownPending = pending.filter((b) => hit(b.name, b.area, districtName(b.district_id), owners[b.owner_id], b.phone));
+  const shownPromotions = promotions.filter((p) => hit(p.worker_name, p.by_name, p.note));
 
   const menu: { id: Section; label: string; count: number }[] = [
-    { id: "requests", label: "Requests", count: pending.length },
-    { id: "promotions", label: "Promotions", count: promotions.length },
-    { id: "incharges", label: "Incharges", count: incharges.length },
-    { id: "workers", label: "Workers", count: workers.length },
     { id: "contractors", label: "Contractors", count: contractors.length },
+    { id: "customers", label: "Customers", count: customers.length },
+    { id: "incharge", label: "Incharge", count: incharges.length },
+    { id: "workers", label: "Workers", count: workers.length },
   ];
 
-  const nothing = (msg: string) => <p className="sub" style={{ margin: 0 }}>{needle ? "No match for “" + q.trim() + "” here." : msg}</p>;
+  const nothing = (msg: string) => (
+    <p className="sub" style={{ margin: 0 }}>
+      {needle ? "No match for “" + q.trim() + "” here." : msg}
+    </p>
+  );
+
+  const roleOf = (s: Section): Person["role"] | null =>
+    s === "contractors" ? "owner" : s === "customers" ? "customer" : s === "incharge" ? "incharge" : s === "workers" ? "worker" : null;
+
+  const personRow = (p: Person) => {
+    const biz = p.role === "owner" ? bizOf(p.id) : undefined;
+    const where = [p.area, districtName(p.district_id)].filter(Boolean).join(" · ");
+    return (
+      <button key={p.id} className="person-row" onClick={() => setOpen(p)} aria-label={"Open " + (p.full_name || ROLE_LABEL[p.role])}>
+        {p.avatar_url ? (
+          <img className="avatar" src={p.avatar_url} alt="" />
+        ) : (
+          <div className="avatar empty-avatar">{initials(p.full_name)}</div>
+        )}
+        <div className="person-main">
+          <b>{p.full_name || ROLE_LABEL[p.role]}</b>
+          <div className="meta">{where || "No area yet"}</div>
+          <div>
+            {p.role === "owner" && (
+              <span className="tag" style={biz?.status === "approved" ? { color: "var(--ok)" } : { color: "#fca5a5" }}>
+                {biz ? biz.status : "no listing"}
+              </span>
+            )}
+            {(p.role === "worker" || p.role === "incharge") && <span className="stars">{starText(stars[p.id] ?? 0)}</span>}
+            {p.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
+          </div>
+        </div>
+        <span className="chev" aria-hidden="true">›</span>
+      </button>
+    );
+  };
 
   return (
     <div>
       {err && <p className="err">{err}</p>}
       {saved && <p className="ok">{saved}</p>}
 
-      <input
-        type="search"
-        placeholder="Search by name or place"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        aria-label="Search people and requests"
-      />
+      {pending.length > 0 && (
+        <div className="card" style={{ borderColor: "var(--brand)" }}>
+          <h2 style={{ marginBottom: 2 }}>{pending.length} contractor request{pending.length > 1 ? "s" : ""} waiting</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>A contractor cannot get inside the site until you accept them.</p>
+          <button className="small" onClick={() => setSection("requests")}>Review requests</button>
+        </div>
+      )}
+      {promotions.length > 0 && (
+        <div className="card">
+          <h2 style={{ marginBottom: 2 }}>{promotions.length} promotion{promotions.length > 1 ? "s" : ""} waiting</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>An incharge recommended a worker. You decide.</p>
+          <button className="small ghost" onClick={() => setSection("promotions")}>Review promotions</button>
+        </div>
+      )}
 
       <div className="tabs wrap">
         {menu.map((m) => (
@@ -231,6 +287,68 @@ export function AdminScreen({ districts }: { districts: District[] }) {
           </button>
         ))}
       </div>
+
+      {(section === "requests" || section === "promotions") && (
+        <div className="tabs wrap">
+          <button className="ghost" onClick={() => setSection("contractors")}>← Back to people</button>
+        </div>
+      )}
+
+      {roleOf(section) && (
+        <input
+          type="search"
+          placeholder="Search by name or place"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Search people"
+        />
+      )}
+
+      {roleOf(section) && (
+        <div className="card">
+          {loading && people.length === 0 && <p className="sub">Loading…</p>}
+          {!loading && list(roleOf(section) as Person["role"]).length === 0 &&
+            nothing(
+              section === "contractors"
+                ? "No contractor yet."
+                : section === "customers"
+                ? "No customer has joined yet."
+                : section === "incharge"
+                ? "No incharge yet. Make one below."
+                : "No workers yet."
+            )}
+          {list(roleOf(section) as Person["role"]).map(personRow)}
+
+          {section === "incharge" && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+              <label>Make a worker an incharge</label>
+              <p className="sub" style={{ margin: "0 0 4px" }}>
+                Only workers already on the platform. The ones with the most stars are at the top.
+              </p>
+              <select value={pick} onChange={(e) => setPick(e.target.value)}>
+                <option value="">Choose a person</option>
+                {candidates.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {(p.full_name || "No name") +
+                      " · " +
+                      starText(stars[p.id] ?? 0) +
+                      (p.area ? " · " + p.area : "") +
+                      (districtName(p.district_id) ? ", " + districtName(p.district_id) : "")}
+                  </option>
+                ))}
+              </select>
+              <label>Their district</label>
+              <select value={pickDistrict} onChange={(e) => setPickDistrict(e.target.value)}>
+                <option value="">Keep their own district</option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
+              <button disabled={busy === "pick"} onClick={() => void makeIncharge()}>{busy === "pick" ? "Saving…" : "Make incharge"}</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {section === "requests" && (
         <div className="card">
@@ -294,149 +412,51 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         </div>
       )}
 
-      {section === "incharges" && (
-        <div className="card">
-          <h2>Incharges</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            Only you create incharges, and only you give them stars.
-          </p>
-          {shownIncharges.length === 0 && !loading && nothing("No incharge yet. Make one below.")}
-          {shownIncharges.map((i) => (
-            <div key={i.id} className="admin-row">
+      {open && (
+        <div className="sheet" onClick={() => setOpen(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              {open.avatar_url ? (
+                <img className="avatar big" src={open.avatar_url} alt="" />
+              ) : (
+                <div className="avatar big empty-avatar">{initials(open.full_name)}</div>
+              )}
               <div style={{ minWidth: 0 }}>
-                <b>{i.full_name || "Incharge"}</b>
-                <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
-                <div className="stars">{starText(i.stars)}</div>
+                <h2 style={{ margin: 0 }}>{open.full_name || ROLE_LABEL[open.role]}</h2>
+                <div className="meta">{ROLE_LABEL[open.role]}</div>
               </div>
-              <div className="row-actions">
-                {myStars[i.id] ? (
-                  <button className="ghost small" disabled>Star given</button>
-                ) : (
-                  <button className="small" disabled={busy === i.id} onClick={() => void giveStar(i)}>Give star</button>
-                )}
-              </div>
+              <button className="ghost small sheet-x" onClick={() => setOpen(null)} aria-label="Close">Close</button>
             </div>
-          ))}
 
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
-            <label>Make a worker an incharge</label>
-          <p className="sub" style={{ margin: "0 0 4px" }}>
-            Only workers already on the platform. The ones with the most stars are at the top.
-          </p>
-            <select value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">Choose a person</option>
-              {candidates.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {(p.full_name || "No name") +
-                    " · " +
-                    starText(p.stars ?? 0) +
-                    (p.area ? " · " + p.area : "") +
-                    (districtName(p.district_id) ? ", " + districtName(p.district_id) : "")}
-                </option>
-              ))}
-            </select>
-            <label>Their district</label>
-            <select value={pickDistrict} onChange={(e) => setPickDistrict(e.target.value)}>
-              <option value="">Keep their own district</option>
-              {districts.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </select>
-            <button disabled={busy === "pick"} onClick={() => void makeIncharge()}>{busy === "pick" ? "Saving…" : "Make incharge"}</button>
-          </div>
-        </div>
-      )}
-
-      {section === "workers" && (
-        <div className="card">
-          <h2>Workers</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>Anyone can join as a worker. Remove one here if needed.</p>
-          {shownWorkers.length === 0 && !loading && nothing("No workers yet.")}
-          {shownWorkers.map((w) => (
-            <div key={w.id} className="admin-row">
-              <div style={{ minWidth: 0 }}>
-                <b>{w.full_name || "Worker"}</b>
+            <div style={{ marginTop: 12 }}>
+              <div className="meta">{[open.area, districtName(open.district_id)].filter(Boolean).join(" · ") || "No area yet"}</div>
+              {open.phone && <div className="meta">Phone {open.phone}</div>}
+              {open.role === "worker" && open.age && <div className="meta">{open.age} yrs</div>}
+              {(open.role === "worker" || open.role === "incharge") && <div className="stars">{starText(stars[open.id] ?? 0)}</div>}
+              {open.role === "owner" && (
                 <div className="meta">
-                  {[w.age ? w.age + " yrs" : "", w.area, districtName(w.district_id)].filter(Boolean).join(" · ")}
+                  {bizOf(open.id) ? bizOf(open.id)?.name + " · " + (bizOf(open.id)?.status ?? "") : "No listing yet"}
                 </div>
-                {!w.avatar_url && <span className="tag" style={{ color: "#fca5a5" }}>No photo</span>}
-                {w.avatar_url && !w.photo_ok && <span className="tag" style={{ color: "#fbbf24" }}>Photo not checked</span>}
-                {w.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
-              </div>
-              <div className="row-actions">
-                {w.avatar_url && !w.photo_ok && (
-                  <button className="ghost small" disabled={busy === w.id} onClick={() => void verifyPhoto(w, true)}>
-                    Photo is a person
-                  </button>
-                )}
-                <button
-                  className="ghost small"
-                  disabled={busy === w.id}
-                  onClick={() => void removePerson(w, !w.removed_at)}
-                >
-                  {w.removed_at ? "Restore" : "Remove"}
-                </button>
-              </div>
+              )}
+              {open.avatar_url && !open.photo_ok && <span className="tag" style={{ color: "#fbbf24" }}>Photo not checked</span>}
+              {!open.avatar_url && <span className="tag" style={{ color: "#fca5a5" }}>No photo</span>}
+              {open.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
             </div>
-          ))}
-        </div>
-      )}
 
-      {section === "contractors" && (
-        <div className="card">
-          <h2>Contractors</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>Removing a contractor also takes their listing out of customer search.</p>
-          {shownContractors.length === 0 && !loading && nothing("No contractors yet.")}
-          {shownContractors.map((c) => {
-            const biz = bizOf(c.id);
-            return (
-              <div key={c.id} className="admin-row">
-                <div style={{ minWidth: 0 }}>
-                  <b>{c.full_name || "Contractor"}</b>
-                  <div className="meta">{[biz?.name, c.area, districtName(c.district_id)].filter(Boolean).join(" · ")}</div>
-                  <div>
-                    <span className="tag" style={biz?.status === "approved" ? { color: "var(--ok)" } : { color: "#fca5a5" }}>
-                      {biz ? biz.status : "no listing"}
-                    </span>
-                    {c.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
-                  </div>
-                </div>
-                <div className="row-actions">
-                  <button
-                    className="ghost small"
-                    disabled={busy === c.id}
-                    onClick={() => void removePerson(c, !c.removed_at)}
-                  >
-                    {c.removed_at ? "Restore" : "Remove"}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {section === "contractors" && (
-        <div className="card">
-          <h2>Reviewed listings</h2>
-          <div className="list">
-            {reviewed.filter((b) => hit(b.name, b.area, districtName(b.district_id), owners[b.owner_id])).length === 0 && (
-              <p className="sub" style={{ margin: 0 }}>{needle ? "No match here." : "Nothing reviewed yet."}</p>
-            )}
-            {reviewed
-              .filter((b) => hit(b.name, b.area, districtName(b.district_id), owners[b.owner_id]))
-              .map((b) => (
-                <div className="item" key={b.id}>
-                  <h3>{b.name}</h3>
-                  <div className="meta">{[b.area, districtName(b.district_id)].filter(Boolean).join(", ")}</div>
-                  <div>
-                    <span className="tag" style={b.status === "approved" ? { color: "var(--ok)" } : { color: "#fca5a5" }}>
-                      {b.status === "approved" ? "Approved" : "Rejected"}
-                    </span>
-                    {b.status === "approved" && !b.active && <span className="tag">Paused by owner</span>}
-                  </div>
-                </div>
-              ))}
+            <div className="row-actions" style={{ marginTop: 14, justifyContent: "flex-start" }}>
+              {open.role === "incharge" && !myStars[open.id] && (
+                <button className="small" disabled={busy === open.id} onClick={() => void giveStar(open)}>Give star</button>
+              )}
+              {open.role === "incharge" && myStars[open.id] && <button className="ghost small" disabled>Star given</button>}
+              {open.role === "worker" && open.avatar_url && !open.photo_ok && (
+                <button className="ghost small" disabled={busy === open.id} onClick={() => void verifyPhoto(open, true)}>
+                  Photo is a person
+                </button>
+              )}
+              <button className="ghost small" disabled={busy === open.id} onClick={() => void removePerson(open, !open.removed_at)}>
+                {open.removed_at ? "Restore" : "Remove"}
+              </button>
+            </div>
           </div>
         </div>
       )}
