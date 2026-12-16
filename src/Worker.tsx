@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
-import { DistrictPicker, districtNames, inDistricts, viewDistricts } from "./Districts";
+import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
 import type { District, Job, Profile } from "./types";
 
