@@ -109,7 +109,13 @@ export function CropSheet({
               draggable={false}
               onLoad={(e) => {
                 const el = e.currentTarget;
-                setNat({ w: el.naturalWidth, h: el.naturalHeight });
+                const w = el.naturalWidth;
+                const h = el.naturalHeight;
+                setNat({ w, h });
+                // Start at the top of the picture, not the middle: a head sits at
+                // the top, and that is the part that must never be cut.
+                const b = Math.max(VIEW / w, VIEW / h);
+                setOff({ x: 0, y: -Math.max(0, (h * b - VIEW) / 2) });
               }}
               style={{ width: dispW || "auto", height: dispH || "auto", left, top }}
             />
