@@ -21,7 +21,11 @@ export function usePreview() {
   return useContext(PreviewContext);
 }
 
-export function tabsForRole(role: Role): { id: string; label: string }[] {
+export type RoleTab = { id: string; label: string; hidden?: boolean };
+
+// A hidden tab is still reachable (the profile circle opens it) but it does not
+// take a slot in the strip.
+export function tabsForRole(role: Role): RoleTab[] {
   if (role === "owner") {
     return [
       { id: "search", label: "Search" },
@@ -29,7 +33,7 @@ export function tabsForRole(role: Role): { id: string; label: string }[] {
       { id: "groups", label: "Groups" },
       { id: "business", label: "My business" },
       { id: "messages", label: "Messages" },
-      { id: "me", label: "My details" },
+      { id: "me", label: "My details", hidden: true },
     ];
   }
   if (role === "incharge") {
@@ -39,20 +43,20 @@ export function tabsForRole(role: Role): { id: string; label: string }[] {
       { id: "groups", label: "Groups" },
       { id: "points", label: "Service points" },
       { id: "messages", label: "Messages" },
-      { id: "me", label: "My details" },
+      { id: "me", label: "My details", hidden: true },
     ];
   }
   if (role === "worker") {
     return [
       { id: "search", label: "Search" },
       { id: "points", label: "Service points" },
-      { id: "profile", label: "My profile" },
+      { id: "profile", label: "My profile", hidden: true },
       { id: "messages", label: "Messages" },
     ];
   }
   return [
     { id: "search", label: "Find caterers" },
     { id: "messages", label: "Messages" },
-    { id: "me", label: "My details" },
+    { id: "me", label: "My details", hidden: true },
   ];
 }

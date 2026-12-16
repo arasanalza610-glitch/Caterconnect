@@ -174,18 +174,21 @@ export default function App() {
   const workerPoints = previewing ? viewAs === "worker" : profile.role === "worker" && !isAdmin;
   const joinAsWorker = previewing && viewAs === "worker";
 
-  const adminTabs: { id: Tab; label: string }[] = [
+  const adminTabs: { id: Tab; label: string; hidden?: boolean }[] = [
     { id: "search", label: "Search" },
     { id: "incharges", label: "Incharges" },
     { id: "workers", label: "Workers" },
     { id: "points", label: "Service points" },
-    { id: "business", label: "Platform" },
+    // The platform's own listing is opened from the Admin panel now.
+    { id: "business", label: "Platform", hidden: true },
     { id: "admin", label: "Admin" },
     { id: "messages", label: "Messages" },
-    { id: "me", label: "My details" },
+    // The profile circle opens this one.
+    { id: "me", label: "My details", hidden: true },
   ];
 
-  const tabs: { id: Tab; label: string }[] = isAdmin && !previewing ? adminTabs : (tabsForRole(effectiveRole) as { id: Tab; label: string }[]);
+  const tabs: { id: Tab; label: string; hidden?: boolean }[] =
+    isAdmin && !previewing ? adminTabs : (tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[]);
 
   const chooseView = (next: ViewRole | null) => {
     setViewAs(next);
@@ -257,7 +260,7 @@ export default function App() {
       )}
 
       <div className="tabs">
-        {tabs.map((t) => (
+        {tabs.filter((t) => !t.hidden).map((t) => (
           <button
             key={t.id}
             className={activeTab === t.id ? "" : "ghost"}
@@ -315,7 +318,7 @@ export default function App() {
       ) : activeTab === "messages" ? (
         <MessagesScreen profile={profile} isAdmin={isAdmin && !previewing} />
       ) : (
-        <AdminScreen districts={districts} />
+        <AdminScreen districts={districts} onOpenPlatform={() => setTab("business")} />
       )}
       </PreviewContext.Provider>
 

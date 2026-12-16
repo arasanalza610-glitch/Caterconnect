@@ -40,7 +40,7 @@ type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "di
 
 type Section = "contractors" | "incharge" | "workers" | "requests" | "promotions" | "deals";
 
-export function AdminScreen({ districts }: { districts: District[] }) {
+export function AdminScreen({ districts, onOpenPlatform }: { districts: District[]; onOpenPlatform?: () => void }) {
   const [pending, setPending] = useState<Business[]>([]);
   const [reviewed, setReviewed] = useState<Business[]>([]);
   const [owners, setOwners] = useState<Record<string, string>>({});
@@ -49,6 +49,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
   const [myWorkerStars, setMyWorkerStars] = useState<Record<string, boolean>>({});
   const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [platform, setPlatform] = useState<Business | null>(null);
   const [deals, setDeals] = useState<{ key: string; a: string; b: string; aName: string; bName: string; last: string; at: string }[]>([]);
   const [dealOpen, setDealOpen] = useState<{ a: string; b: string; aName: string; bName: string } | null>(null);
   const [pick, setPick] = useState("");
@@ -85,8 +86,14 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     setReviewed(rows.filter((r) => r.status !== "pending"));
 
     // The site's own listing sits on a system account; keep it out of the people lists.
-    const { data: plat } = await supabase.from("businesses").select("owner_id").eq("is_platform", true).limit(5);
-    const systemIds = ((plat as { owner_id: string }[]) ?? []).map((r) => r.owner_id);
+    const { data: plat } = await supabase
+      .from("businesses")
+      .select("*")
+      .eq("is_platform", true)
+      .limit(5);
+    const platRows = (plat as Business[]) ?? [];
+    setPlatform(platRows[0] ?? null);
+    const systemIds = platRows.map((r) => r.owner_id);
 
     const { data: profiles } = await supabase
       .from("profiles")
@@ -373,6 +380,16 @@ export function AdminScreen({ districts }: { districts: District[] }) {
           <button className="small" onClick={() => setSection("requests")}>Review requests</button>
         </div>
       )}
+      {platform && (
+        <div className="card">
+          <h2 style={{ marginBottom: 2 }}>Platform listing</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>
+            {platform.name} · {platform.status} · {platform.active ? "showing to customers" : "paused"}
+          </p>
+          {onOpenPlatform && <button className="small ghost" onClick={onOpenPlatform}>Open and edit</button>}
+        </div>
+      )}
+
       <div className="card">
         <h2 style={{ marginBottom: 2 }}>Customer and contractor messages</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
