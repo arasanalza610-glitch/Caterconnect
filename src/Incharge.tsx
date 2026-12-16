@@ -203,9 +203,16 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [work, setWork] = useState("");
   const [payNote, setPayNote] = useState("");
+  const [rate, setRate] = useState("");
   const [phone, setPhone] = useState(profile.phone ?? "");
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
+
+  // The total is never typed: it follows the head count and the rate.
+  const peopleNum = Number(people);
+  const rateNum = Number(rate);
+  const totalNum =
+    people.trim() && rate.trim() && peopleNum > 0 && rateNum > 0 ? peopleNum * rateNum : null;
 
   const load = async () => {
     setLoading(true);
@@ -250,6 +257,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       area: area.trim(),
       work: work.trim(),
       pay_note: payNote.trim() || null,
+      rate_per_person: rate.trim() ? Number(rate) : null,
+      total_amount: totalNum,
       contact_phone: phone.trim() || null,
       status: "open",
     });
@@ -258,6 +267,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setSaved("Service point created. Workers in your district can see it and apply.");
     setWork("");
     setPeople("");
+    setRate("");
     setPayNote("");
     void load();
   };
@@ -351,6 +361,21 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Anna Nagar" />
           </div>
         </div>
+        <div className="row">
+          <div>
+            <label>Rate per person</label>
+            <input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="400" inputMode="numeric" />
+          </div>
+          <div>
+            <label>Total amount</label>
+            <input
+              value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
+              readOnly
+              placeholder="Fills itself"
+              style={{ opacity: 0.9 }}
+            />
+          </div>
+        </div>
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
           <option value="">Choose</option>
@@ -388,6 +413,11 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
+              {j.total_amount ? (
+                <div className="meta" style={{ marginTop: 4 }}>
+                  {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`}
+                </div>
+              ) : null}
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
               <div>
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>

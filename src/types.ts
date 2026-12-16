@@ -67,6 +67,10 @@ export type Job = {
   area: string;
   work: string;
   pay_note: string | null;
+  // What one person is paid, and the total that follows from it. The total is
+  // never typed: people x rate. A customer's post has neither.
+  rate_per_person?: number | null;
+  total_amount?: number | null;
   contact_phone: string | null;
   status: "open" | "closed";
   closed_at: string | null;

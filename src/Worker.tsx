@@ -453,6 +453,11 @@ function OpenWork({
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
+              {j.total_amount ? (
+                <div className="meta" style={{ marginTop: 4 }}>
+                  {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`}
+                </div>
+              ) : null}
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
               {f && (
                 <div className="meta" style={{ marginTop: 4 }}>
