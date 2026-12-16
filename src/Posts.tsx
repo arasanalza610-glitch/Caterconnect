@@ -403,8 +403,10 @@ export function PostsScreen({
             </button>
           )}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            {/* A taken post keeps the number to itself: the agent who took it is the
+                one who calls. The button stays, without the digits. */}
             <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
-              {`Call ${postPhone(p)}`}
+              {p.locked_by ? "Call" : `Call ${postPhone(p)}`}
             </a>
             {/* Message is the agent's: it writes to the customer who posted. It goes
                 away once the post is taken, and the customer never has it on his own. */}
