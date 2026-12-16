@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { Thread } from "./Messages";
-import type { District, Profile } from "./types";
+import { prettyDate, type District, type Profile } from "./types";
 
 // A customer's post: an event, the people needed, the food and the guest count,
 // with the customer's own profile on it, up for as many days as they choose.
@@ -11,6 +11,7 @@ type Post = {
   id: string;
   customer_id: string;
   event: string;
+  event_date: string | null;
   district_id: number | null;
   area: string | null;
   people_needed: number | null;
@@ -51,6 +52,7 @@ export function PostsScreen({
   const canRead = profile.role === "owner" || mine;
 
   const [event, setEvent] = useState("");
+  const [eventDate, setEventDate] = useState("");
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [area, setArea] = useState(profile.area ?? "");
   const [people, setPeople] = useState("");
@@ -94,7 +96,14 @@ export function PostsScreen({
   const daysNum = Number(days);
   const phoneOk = phone.replace(/\D/g, "").length >= 10;
   const ready =
-    event.trim() && districtId && area.trim() && phoneOk && days !== "" && daysNum >= 1 && daysNum <= 30;
+    event.trim() &&
+    eventDate !== "" &&
+    districtId &&
+    area.trim() &&
+    phoneOk &&
+    days !== "" &&
+    daysNum >= 1 &&
+    daysNum <= 30;
 
   const publish = async () => {
     setErr("");
@@ -107,6 +116,7 @@ export function PostsScreen({
     const { error } = await supabase.from("customer_posts").insert({
       customer_id: profile.id,
       event: event.trim(),
+      event_date: eventDate,
       district_id: Number(districtId),
       area: area.trim(),
       people_needed: people.trim() ? Number(people) : null,
@@ -121,6 +131,7 @@ export function PostsScreen({
     if (error) return setErr(error.message);
     setWriting(false);
     setEvent("");
+    setEventDate("");
     setPeople("");
     setFood("");
     setGuests("");
@@ -143,6 +154,8 @@ export function PostsScreen({
           <></>
           <label>Event</label>
           <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Wedding function" />
+          <label>Event date</label>
+          <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
           <label>District</label>
           <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
             <option value="">Choose district</option>
@@ -215,6 +228,11 @@ export function PostsScreen({
           <div className="meta">
             {[p.area, districts.find((d) => d.id === p.district_id)?.name].filter(Boolean).join(" · ")}
           </div>
+          {p.event_date && (
+            <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, marginTop: 4 }}>
+              {prettyDate(p.event_date)}
+            </div>
+          )}
           <div className="meta" style={{ marginTop: 6 }}>
             {[p.people_needed ? p.people_needed + " people" : ""].filter(Boolean).join(" · ")}
           </div>
