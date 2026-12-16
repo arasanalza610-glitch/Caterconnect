@@ -218,12 +218,18 @@ export default function App() {
         {tabs.filter((t) => !t.hidden).map((t) => (
           <button
             key={t.id}
-            className={activeTab === t.id ? "" : "ghost"}
+            className={activeTab === t.id ? "on" : "ghost"}
+            aria-current={activeTab === t.id ? "page" : undefined}
             onClick={() => setTab(t.id)}
           >
             {t.label}
           </button>
         ))}
+      </div>
+
+      {/* Says where you are, and stays there while the page scrolls. */}
+      <div className="screen-head">
+        <h1>{businessId ? "Caterer" : tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect"}</h1>
       </div>
 
       {businessId ? (
