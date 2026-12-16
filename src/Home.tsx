@@ -6,13 +6,19 @@ import { PostsScreen } from "./Posts";
 import { initials, starText } from "./types";
 import type { Business, District, InchargeCard, Profile } from "./types";
 
+type Section = "agents" | "incharges" | "posts";
+
 // The one home page every role opens on. The top half is who is who (the agents and
 // the incharges), which only changes when someone joins or leaves; the bottom half is
-// the customers' posts, which is the part that keeps moving.
+// the customers' posts, which is the part that keeps moving. A list of agents can run
+// long, so the three parts are picked from a row of chips instead of a long scroll.
 export function HomeScreen({ profile, districts }: { profile: Profile; districts: District[] }) {
+  const isWorker = profile.role === "worker";
+  const [section, setSection] = useState<Section>(isWorker ? "incharges" : "agents");
   const [agents, setAgents] = useState<Business[]>([]);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
-  const [openWith, setOpenWith] = useState<InchargeCard | null>(null);
+  const [open, setOpen] = useState<InchargeCard | null>(null);
+  const [threadWith, setThreadWith] = useState<InchargeCard | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
@@ -44,12 +50,16 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [districtId]);
 
+  // A worker lives on incharges, so that is what his home opens on.
+  const order: Section[] = isWorker ? ["incharges", "agents", "posts"] : ["agents", "incharges", "posts"];
+  const chipLabel: Record<Section, string> = { agents: "Agents", incharges: "Incharges", posts: "Customer posts" };
+
   return (
     <div>
       <div className="card">
-        <h2>Agents and incharges</h2>
+        <h2>Who is who</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
-          The agents who take catering work, and the incharges who run the workers, in the district you pick.
+          The agents who take catering work, and the incharges who run the workers.
         </p>
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
@@ -59,73 +69,125 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
           ))}
         </select>
         {err && <p className="err">{err}</p>}
-      </div>
-
-      {loading && <p className="sub">Loading…</p>}
-      {!loading && agents.length === 0 && incharges.length === 0 && (
-        <p className="empty">Nobody is listed in this district yet.</p>
-      )}
-
-      {agents.length > 0 && (
-        <div className="card">
-          <h2 style={{ fontSize: 15 }}>Agents</h2>
-          {agents.map((b) => (
-            <button className="person-row" key={b.id} onClick={() => openBusiness(b.id)}>
-              <div className="avatar empty-avatar">{initials(b.name)}</div>
-              <div className="person-main">
-                <b>{b.name}</b>
-                <div className="meta">
-                  {[b.area, districtName(b.district_id)].filter(Boolean).join(" · ")}
-                </div>
-                {b.service_types && b.service_types.length > 0 && (
-                  <div className="meta">{b.service_types.slice(0, 2).join(", ")}</div>
-                )}
-              </div>
-              <span className="chev">›</span>
+        <div style={{ marginTop: 10 }}>
+          {order.map((s) => (
+            <button
+              key={s}
+              className={"chip" + (section === s ? " on" : "")}
+              style={{ width: "auto" }}
+              onClick={() => setSection(s)}
+            >
+              {chipLabel[s]}
             </button>
           ))}
         </div>
+      </div>
+
+      {section !== "posts" && loading && <p className="sub">Loading…</p>}
+
+      {section === "agents" && (
+        <>
+          {!loading && agents.length === 0 && <p className="empty">No agent is listed in this district yet.</p>}
+          {agents.length > 0 && (
+            <div className="card">
+              {agents.map((b) => (
+                <button className="person-row" key={b.id} onClick={() => openBusiness(b.id)}>
+                  <div className="avatar empty-avatar">{initials(b.name)}</div>
+                  <div className="person-main">
+                    <b>{b.name}</b>
+                    <div className="meta">{[b.area, districtName(b.district_id)].filter(Boolean).join(" · ")}</div>
+                    {b.service_types && b.service_types.length > 0 && (
+                      <div className="meta">{b.service_types.slice(0, 2).join(", ")}</div>
+                    )}
+                  </div>
+                  <span className="chev">›</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
 
-      {incharges.length > 0 && (
-        <div className="card">
-          <h2 style={{ fontSize: 15 }}>Incharges</h2>
-          {incharges.map((i) => (
-            <div key={i.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 10 }}>
-              <div className="wrow">
-                <div className="avatar empty-avatar">{initials(i.full_name)}</div>
-                <div style={{ minWidth: 0 }}>
-                  <h3 style={{ margin: 0 }}>{i.full_name || "Incharge"}</h3>
-                  <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
-                  <div className="stars">{starText(i.stars)}</div>
-                </div>
-              </div>
-              <div className="row" style={{ marginTop: 8 }}>
-                <button className="ghost" onClick={() => setOpenWith(openWith?.id === i.id ? null : i)}>
-                  {openWith?.id === i.id ? "Close message" : "Message"}
+      {section === "incharges" && (
+        <>
+          {!loading && incharges.length === 0 && <p className="empty">No incharge is listed in this district yet.</p>}
+          {incharges.length > 0 && (
+            <div className="card">
+              {incharges.map((i) => (
+                <button className="person-row" key={i.id} onClick={() => setOpen(i)}>
+                  <div className="avatar empty-avatar">{initials(i.full_name)}</div>
+                  <div className="person-main">
+                    <b>{i.full_name || "Incharge"}</b>
+                    <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
+                    <div className="stars">{starText(i.stars)}</div>
+                  </div>
+                  <span className="chev">›</span>
                 </button>
-                {i.phone ? (
-                  <a className="call" href={"tel:" + i.phone} style={{ flex: 1 }}>Call {i.phone}</a>
-                ) : (
-                  <button className="ghost" disabled>No number</button>
-                )}
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {section === "posts" && (
+        <>
+          <div className="card">
+            <h2 style={{ fontSize: 15 }}>Customer posts</h2>
+            <p className="sub" style={{ marginBottom: 0 }}>
+              Events where a customer needs people. Each post carries the person who wrote it, so you can contact them.
+            </p>
+          </div>
+          <PostsScreen profile={profile} districts={districts} embedded />
+        </>
+      )}
+
+      {open && (
+        <div className="sheet" onClick={() => setOpen(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <div className="avatar big empty-avatar">{initials(open.full_name)}</div>
+              <div style={{ minWidth: 0 }}>
+                <h2 style={{ margin: 0 }}>{open.full_name || "Incharge"}</h2>
+                <div className="meta">Incharge</div>
               </div>
-              {openWith?.id === i.id && (
-                <Thread profile={profile} other={i.id} otherName={i.full_name || "Incharge"} onClose={() => setOpenWith(null)} />
+              <button className="link sheet-x" onClick={() => setOpen(null)}>Close</button>
+            </div>
+            <div className="meta" style={{ marginTop: 8 }}>
+              {[open.area, districtName(open.district_id)].filter(Boolean).join(" · ")}
+            </div>
+            <div className="stars" style={{ marginTop: 4 }}>{starText(open.stars)}</div>
+            <div className="row" style={{ marginTop: 12 }}>
+              <button
+                className="ghost"
+                onClick={() => {
+                  setThreadWith(open);
+                  setOpen(null);
+                }}
+              >
+                Message
+              </button>
+              {open.phone ? (
+                <a className="call" href={"tel:" + open.phone} style={{ flex: 1 }}>Call {open.phone}</a>
+              ) : (
+                <button className="ghost" disabled>No number</button>
               )}
             </div>
-          ))}
+          </div>
         </div>
       )}
 
-      <div className="card" style={{ marginTop: 14 }}>
-        <h2>Customer posts</h2>
-        <p className="sub" style={{ marginBottom: 0 }}>
-          Events where a customer needs people. Each post carries the person who wrote it, so you can contact them.
-        </p>
-      </div>
-
-      <PostsScreen profile={profile} districts={districts} embedded />
+      {threadWith && (
+        <div className="sheet" onClick={() => setThreadWith(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <Thread
+              profile={profile}
+              other={threadWith.id}
+              otherName={threadWith.full_name || "Incharge"}
+              onClose={() => setThreadWith(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
