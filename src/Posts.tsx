@@ -398,7 +398,7 @@ export function PostsScreen({
             </a>
             {/* Message is the agent's: it writes to the customer who posted. It goes
                 away once the post is taken, and the customer never has it on his own. */}
-            {!p.locked_by && p.customer_id !== profile.id && (
+            {!p.locked_by && profile.role !== "customer" && (
               <button
                 className="small"
                 style={{ flex: 1 }}
