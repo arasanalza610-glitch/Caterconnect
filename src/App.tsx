@@ -189,6 +189,7 @@ export default function App() {
   const [searchFrom, setSearchFrom] = useState<Tab>("search");
   const [meFrom, setMeFrom] = useState<Tab>("incharges");
   const [adminFrom, setAdminFrom] = useState<Tab>("incharges");
+  const [settingsFrom, setSettingsFrom] = useState<Tab>("incharges");
   // The last main tab he was on. Back from a page opened inside another page (his
   // profile from the admin panel, the admin panel from search) goes to that tab,
   // never to the page he came from, so one tap always takes him back out.
@@ -400,9 +401,13 @@ export default function App() {
   // The strip follows the role he is in, the way switching an account changes the
   // whole page. Only he can open the admin pages, so those ride along hidden.
   const roleTabs = tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean; icon?: TabIconName }[];
-  const tabs: { id: Tab; label: string; hidden?: boolean; icon?: TabIconName }[] = isAdmin
-    ? [...roleTabs, ...adminTabs.filter((a) => a.hidden && !roleTabs.some((t) => t.id === a.id))]
-    : roleTabs;
+  const tabs: { id: Tab; label: string; hidden?: boolean; icon?: TabIconName }[] = [
+    ...(isAdmin
+      ? [...roleTabs, ...adminTabs.filter((a) => a.hidden && !roleTabs.some((t) => t.id === a.id))]
+      : roleTabs),
+    // Settings belongs to every role and is opened from the gear, so it never takes a slot.
+    { id: "settings" as Tab, label: "Settings", hidden: true },
+  ];
 
   const stripTabs = tabs.filter((t) => !t.hidden);
   const activeTab: Tab = tab && tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";
@@ -420,6 +425,8 @@ export default function App() {
       ? null
       : activeTab === "me" || activeTab === "profile"
       ? { label: "Back", run: () => setTab(meFrom) }
+      : activeTab === "settings"
+      ? { label: "Back", run: () => setTab(settingsFrom) }
       : activeTab === "admin"
       ? { label: "Back", run: () => setTab(adminFrom) }
       : { label: "Back", run: () => setTab("admin") };
@@ -513,7 +520,7 @@ export default function App() {
             className="iconbtn"
             label="Settings"
             onClick={() => {
-              setMeFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
+              setSettingsFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
               setTab("settings");
             }}
           >
@@ -551,10 +558,7 @@ export default function App() {
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "settings" ? (
-        <SettingsScreen
-          profile={profile}
-          onBack={() => setTab(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab)}
-        />
+        <SettingsScreen profile={profile} onBack={() => setTab(settingsFrom)} />
       ) : activeTab === "home" ? (
         <HomeScreen profile={profile} districts={districts} />
       ) : activeTab === "search" ? (
