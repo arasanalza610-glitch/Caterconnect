@@ -83,7 +83,7 @@ export function HomeScreen({
   const order: Section[] = isIncharge
     ? ["work", "incharges", "workers", "agents"]
     : isWorker
-    ? ["work", "workers", "incharges", "agents"]
+    ? ["work", "incharges", "agents"]
     : isAgent
     ? ["work", "agents", "incharges"]
     : // A customer deals with the agents. The incharges are the workers' business, so

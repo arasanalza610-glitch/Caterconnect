@@ -407,7 +407,7 @@ function OpenWork({
     if (error) return setErr(error.message);
     if (data === "taken") return setErr("Another incharge took this work already.");
     if (data === "closed") return setErr("This work is closed.");
-    setSaved("This work is yours now. It is off the other incharges' lists until the work date passes.");
+    setSaved("This work is yours now. Other incharges still see it, marked taken, and cannot take it from you.");
     void load();
   };
 
