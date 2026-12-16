@@ -209,8 +209,16 @@ export default function App() {
               </svg>
             </button>
           )}
-          {tabs.some((t) => t.id === "admin") && (
-            <button className="iconbtn" aria-label="Admin" onClick={() => setTab("admin")}>
+          {isAdmin && (
+            <button
+              className="iconbtn"
+              aria-label="Admin"
+              onClick={() => {
+                setViewAs(null);
+                localStorage.removeItem(VIEW_AS_KEY);
+                setTab("admin");
+              }}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 17.5l-1-9 5 3.2L12 5l4 6.7 5-3.2-1 9z" />
                 <path d="M4.2 20.5h15.6" />
