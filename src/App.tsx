@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { ROLE_LABEL, initials } from "./types";
 import type { Business, District, Profile, Role } from "./types";
-import { AuthScreen, ContractorApply, PendingHold, RemovedScreen, RoleGate } from "./Entry";
+import { AuthScreen, ContractorApply, LanguageGate, PendingHold, RemovedScreen, RoleGate } from "./Entry";
 import { BusinessDetail, SearchScreen } from "./Customer";
 import { SearchAll } from "./Search";
 import { MyProfile } from "./Profile";
@@ -312,7 +312,7 @@ export default function App() {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,district_id,district_ids,area,skills,experience,is_admin,age,avatar_url,owner_photo_url,photo_ok,can_give_stars,role_chosen,removed_at")
+      .select("id,full_name,phone,role,district_id,district_ids,area,skills,experience,is_admin,age,avatar_url,owner_photo_url,photo_ok,can_give_stars,role_chosen,removed_at,language_chosen")
       .eq("id", session.user.id)
       .maybeSingle();
     setProfile((data as Profile) ?? null);
@@ -402,6 +402,11 @@ export default function App() {
 
   if (profile.removed_at && !isAdmin) {
     return <RemovedScreen onSignOut={() => void supabase.auth.signOut()} />;
+  }
+
+  // A brand new account picks the language it is read in before it picks a role.
+  if (profile.language_chosen === false) {
+    return <LanguageGate profile={profile} onDone={async () => { await loadProfile(); }} />;
   }
 
   if (!profile.role_chosen && !isAdmin && profile.role !== "incharge") {

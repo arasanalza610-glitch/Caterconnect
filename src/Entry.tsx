@@ -5,6 +5,8 @@ import { supabase } from "./supabase";
 import { CropSheet } from "./Crop";
 import { PhotoInput } from "./PhotoInput";
 import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
+import { LANG_LABEL, useLang } from "./i18n";
+import type { Lang } from "./i18n";
 import type { Business, District, Profile, Role } from "./types";
 
 export function AuthScreen() {
@@ -165,6 +167,40 @@ function PhotoPicker({
       {person && <></>}
       {note && <p className="ok">{note}</p>}
       {err && <p className="err">{err}</p>}
+    </div>
+  );
+}
+
+// The one screen a new account sees before anything else: the language it will be
+// read in. Tapping a row is the whole choice, and the page switches as it is tapped.
+export function LanguageGate({ profile, onDone }: { profile: Profile; onDone: () => void | Promise<void> }) {
+  const { lang, setLang } = useLang();
+  const [busy, setBusy] = useState(false);
+  const pick = async (l: Lang) => {
+    setLang(l);
+    if (busy) return;
+    setBusy(true);
+    await supabase.from("profiles").update({ language: l, language_chosen: true }).eq("id", profile.id);
+    await onDone();
+  };
+  return (
+    <div className="app">
+      <h1>Choose your language</h1>
+      <div className="setlist" data-no-i18n>
+        {(["ta", "en", "mix"] as Lang[]).map((l) => (
+          <button
+            key={l}
+            type="button"
+            className="setrow"
+            aria-pressed={l === lang}
+            disabled={busy}
+            onClick={() => void pick(l)}
+          >
+            <span>{LANG_LABEL[l]}</span>
+            {l === lang ? <span className="setval">✓</span> : null}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
