@@ -207,10 +207,13 @@ export default function App() {
               </svg>
             </button>
           )}
-          {tabs.some((t) => t.id === "messages") && (
-            <button className="iconbtn" aria-label="Messages" onClick={() => setTab("messages")}>
+          {tabs.some((t) => t.id === "admin") && (
+            <button className="iconbtn" aria-label="Admin" onClick={() => setTab("admin")}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-6.2A8 8 0 0 1 13 4a8 8 0 0 1 8 8z" />
+                <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+                <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+                <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
               </svg>
             </button>
           )}
