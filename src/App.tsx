@@ -47,6 +47,9 @@ export default function App() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [businessLoaded, setBusinessLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("search");
+  const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
+  // Called here, above every early return, so the hook count never changes.
+  const childBack = useBack();
   const businessId = useBusinessParam();
 
   const clearBusiness = () => {
@@ -160,7 +163,6 @@ export default function App() {
   }
 
   const effectiveRole: ViewRole = profile.role;
-  const back = useBack();
   const workerPoints = profile.role === "worker" && !isAdmin;
 
   // His own account is a contractor's account. The strip is the same as any other
@@ -190,6 +192,8 @@ export default function App() {
     : (tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[]);
 
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
+  const pushedGroups = isAdmin && activeTab === "groups";
+  const back = pushedGroups ? { label: "Back", run: () => setTab(groupsFrom) } : childBack;
 
   return (
     <div className="app">
@@ -209,7 +213,14 @@ export default function App() {
             </button>
           )}
           {isAdmin && (
-            <button className="iconbtn" aria-label="Groups" onClick={() => setTab("groups")}>
+            <button
+              className="iconbtn"
+              aria-label="Groups"
+              onClick={() => {
+                setGroupsFrom(activeTab);
+                setTab("groups");
+              }}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 5v14" />
                 <path d="M5 12h14" />
@@ -248,7 +259,7 @@ export default function App() {
       </div>
       </div>
 
-      <div className="tabs">
+      <div className="tabs" style={pushedGroups ? { display: "none" } : undefined}>
         {tabs.filter((t) => !t.hidden).map((t) => (
           <button
             key={t.id}
