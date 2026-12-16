@@ -293,24 +293,24 @@ export function HomeScreen({
               {[open.area, districtName(open.district_id)].filter(Boolean).join(" · ")}
             </div>
             <div className="stars" style={{ marginTop: 4 }}>{starText(open.stars)}</div>
-            {open.id !== profile.id && (
-              <div className="row" style={{ marginTop: 12 }}>
-                <button
-                  className="ghost"
-                  onClick={() => {
-                    setThreadWith(open);
-                    setOpen(null);
-                  }}
-                >
-                  Message
-                </button>
-                {open.phone ? (
-                  <a className="call" href={"tel:" + open.phone} style={{ flex: 1 }}>Call {open.phone}</a>
-                ) : (
-                  <button className="ghost" disabled>No number</button>
-                )}
-              </div>
-            )}
+            {/* Every incharge card carries the way to reach him, his own card too: the
+                row is the same on every card, so nothing looks missing. */}
+            <div className="row" style={{ marginTop: 12 }}>
+              <button
+                className="ghost"
+                onClick={() => {
+                  setThreadWith(open);
+                  setOpen(null);
+                }}
+              >
+                Message
+              </button>
+              {open.phone ? (
+                <a className="call" href={"tel:" + open.phone} style={{ flex: 1 }}>Call {open.phone}</a>
+              ) : (
+                <button className="ghost" disabled>No number</button>
+              )}
+            </div>
           </div>
         </div>
       )}
