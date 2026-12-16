@@ -40,7 +40,15 @@ type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "di
 
 type Section = "contractors" | "incharge" | "workers" | "requests" | "promotions" | "deals";
 
-export function AdminScreen({ districts, onOpenPlatform }: { districts: District[]; onOpenPlatform?: () => void }) {
+export function AdminScreen({
+  districts,
+  onOpenPlatform,
+  onOpenPoints,
+}: {
+  districts: District[];
+  onOpenPlatform?: () => void;
+  onOpenPoints?: () => void;
+}) {
   const [pending, setPending] = useState<Business[]>([]);
   const [reviewed, setReviewed] = useState<Business[]>([]);
   const [owners, setOwners] = useState<Record<string, string>>({});
@@ -50,6 +58,7 @@ export function AdminScreen({ districts, onOpenPlatform }: { districts: District
   const [myWorkerStars, setMyWorkerStars] = useState<Record<string, boolean>>({});
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [platform, setPlatform] = useState<Business | null>(null);
+  const [openPoints, setOpenPoints] = useState(0);
   const [deals, setDeals] = useState<{ key: string; a: string; b: string; aName: string; bName: string; last: string; at: string }[]>([]);
   const [dealOpen, setDealOpen] = useState<{ a: string; b: string; aName: string; bName: string } | null>(null);
   const [pick, setPick] = useState("");
@@ -148,6 +157,14 @@ export function AdminScreen({ districts, onOpenPlatform }: { districts: District
       .eq("status", "pending")
       .order("created_at");
     const plist = (promo as Promotion[]) ?? [];
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const { count: pointCount } = await supabase
+      .from("jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open")
+      .gte("work_date", today);
+    setOpenPoints(pointCount ?? 0);
+
     // Conversations between a customer and a contractor, so the owner can read the dealings.
     const { data: msgs } = await supabase
       .from("messages")
@@ -380,6 +397,17 @@ export function AdminScreen({ districts, onOpenPlatform }: { districts: District
           <button className="small" onClick={() => setSection("requests")}>Review requests</button>
         </div>
       )}
+      {onOpenPoints && (
+        <div className="card">
+          <h2 style={{ marginBottom: 2 }}>Service points</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>
+            {openPoints === 0 ? "No service point is open right now." : openPoints + (openPoints > 1 ? " service points open." : " service point open.")}
+            {" "}Incharges create them for their workers.
+          </p>
+          <button className="small ghost" onClick={onOpenPoints}>Open service points</button>
+        </div>
+      )}
+
       {platform && (
         <div className="card">
           <h2 style={{ marginBottom: 2 }}>Platform listing</h2>

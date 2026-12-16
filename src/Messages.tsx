@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import type { ChatMessage, Profile } from "./types";
-import { PREVIEW_SHORT, usePreview } from "./preview";
+
 
 function timeShort(iso: string) {
   return new Date(iso).toLocaleString("en-IN", {
@@ -27,7 +27,7 @@ export function Thread({
   onClose?: () => void;
   readOnly?: boolean;
 }) {
-  const preview = usePreview();
+  const preview = false;
   const [rows, setRows] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,7 +104,7 @@ export function Thread({
           Send
         </button>
       </div>}
-      {preview && <p className="sub" style={{ margin: "6px 0 0" }}>{PREVIEW_SHORT}</p>}
+      
     </div>
   );
 }

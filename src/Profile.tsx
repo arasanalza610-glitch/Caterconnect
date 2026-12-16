@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
-import { PREVIEW_SHORT, usePreview } from "./preview";
+
 
 // The profile behind the corner circle. Each role sees its own, with the
 // place and the services that role carries.
@@ -21,7 +21,6 @@ export function MyProfile({
   onProfileChange: () => Promise<void>;
   onOpenBusiness?: () => void;
 }) {
-  const preview = usePreview();
   const [name, setName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [area, setArea] = useState(profile.area ?? "");
@@ -69,7 +68,7 @@ export function MyProfile({
   const save = async () => {
     setErr("");
     setSaved("");
-    if (preview) return setErr(PREVIEW_SHORT);
+    
     if (!name.trim()) return setErr("Put your name");
     if (!isCustomer) {
       if (!districtId) return setErr("Pick your district");

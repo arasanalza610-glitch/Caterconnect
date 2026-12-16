@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { prettyDate } from "./types";
-import { PREVIEW_SHORT, usePreview } from "./preview";
+
 import type { InchargeCard, Profile, WorkerCard } from "./types";
 
 type Group = {
@@ -17,7 +17,7 @@ type Candidate = { id: string; full_name: string | null; area: string | null; di
 
 // Groups belong to a contractor (holds incharges) or an incharge (holds workers).
 export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner" | "incharge" }) {
-  const preview = usePreview();
+  const preview = false;
   const [groups, setGroups] = useState<Group[]>([]);
   const [members, setMembers] = useState<Record<string, string[]>>({});
   const [people, setPeople] = useState<Candidate[]>([]);
@@ -211,7 +211,7 @@ export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner
         <p className="sub" style={{ marginBottom: 8 }}>
           Put many {who}s in one group for a big job. Only you see the groups you create.
         </p>
-        {preview && <p className="sub" style={{ margin: "0 0 8px" }}>{PREVIEW_SHORT}</p>}
+        {preview && <p className="sub" style={{ margin: "0 0 8px" }}></p>}
 
         {adding && (
           <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>

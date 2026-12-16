@@ -13,7 +13,7 @@ import { WorkerHome } from "./Worker";
 import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
 import { GroupsScreen } from "./Groups";
-import { PreviewContext, PREVIEW_NOTE, VIEW_AS_KEY, VIEW_ROLES, tabsForRole } from "./preview";
+import { tabsForRole } from "./preview";
 import type { Role as ViewRole } from "./types";
 
 type Tab = "search" | "incharges" | "groups" | "workers" | "points" | "business" | "profile" | "me" | "admin" | "messages";
@@ -45,7 +45,6 @@ export default function App() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [businessLoaded, setBusinessLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("search");
-  const [viewAs, setViewAs] = useState<ViewRole | null>(null);
   const businessId = useBusinessParam();
 
   const clearBusiness = () => {
@@ -94,17 +93,6 @@ export default function App() {
   const isAdmin = profile?.is_admin === true;
   const isContractor = profile?.role === "owner";
 
-  // The platform owner can look at the site as any role. It is remembered between visits.
-  useEffect(() => {
-    if (!isAdmin) {
-      setViewAs(null);
-      return;
-    }
-    const saved = localStorage.getItem(VIEW_AS_KEY);
-    if (saved === "worker" || saved === "owner" || saved === "incharge" || saved === "customer") {
-      setViewAs(saved);
-    }
-  }, [isAdmin]);
 
   useEffect(() => {
     if (!profile) {
@@ -169,17 +157,15 @@ export default function App() {
     }
   }
 
-  const previewing = isAdmin && viewAs !== null;
-  const effectiveRole: ViewRole = previewing ? (viewAs as ViewRole) : profile.role;
-  const workerPoints = previewing ? viewAs === "worker" : profile.role === "worker" && !isAdmin;
-  const joinAsWorker = previewing && viewAs === "worker";
+  const effectiveRole: ViewRole = profile.role;
+  const workerPoints = profile.role === "worker" && !isAdmin;
 
   const adminTabs: { id: Tab; label: string; hidden?: boolean }[] = [
     { id: "search", label: "Search" },
     { id: "incharges", label: "Incharges" },
     { id: "workers", label: "Workers" },
-    { id: "points", label: "Service points" },
-    // The platform's own listing is opened from the Admin panel now.
+    // Service points and the platform listing are opened from the Admin panel now.
+    { id: "points", label: "Service points", hidden: true },
     { id: "business", label: "Platform", hidden: true },
     { id: "admin", label: "Admin" },
     { id: "messages", label: "Messages" },
@@ -187,15 +173,9 @@ export default function App() {
     { id: "me", label: "My details", hidden: true },
   ];
 
-  const tabs: { id: Tab; label: string; hidden?: boolean }[] =
-    isAdmin && !previewing ? adminTabs : (tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[]);
-
-  const chooseView = (next: ViewRole | null) => {
-    setViewAs(next);
-    if (next) localStorage.setItem(VIEW_AS_KEY, next);
-    else localStorage.removeItem(VIEW_AS_KEY);
-    setTab(next ? ((tabsForRole(next)[0].id) as Tab) : "search");
-  };
+  const tabs: { id: Tab; label: string; hidden?: boolean }[] = isAdmin
+    ? adminTabs
+    : (tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[]);
 
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
 
@@ -216,11 +196,7 @@ export default function App() {
             <button
               className="iconbtn"
               aria-label="Admin"
-              onClick={() => {
-                setViewAs(null);
-                localStorage.removeItem(VIEW_AS_KEY);
-                setTab("admin");
-              }}
+              onClick={() => setTab("admin")}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 17.5l-1-9 5 3.2L12 5l4 6.7 5-3.2-1 9z" />
@@ -238,27 +214,6 @@ export default function App() {
         </div>
       </div>
 
-      {isAdmin && activeTab !== "admin" && (
-        <div className={previewing ? "viewas on" : "viewas"}>
-          <div className="viewas-row">
-            <span className="viewas-label">View as</span>
-            {VIEW_ROLES.map((r) => (
-              <button key={r.id} className={viewAs === r.id ? "chip on" : "chip"} onClick={() => chooseView(r.id)}>
-                {r.label}
-              </button>
-            ))}
-          </div>
-          {previewing && (
-            <div className="viewas-back">
-              <span>{PREVIEW_NOTE}</span>
-              <button className="small" onClick={() => chooseView(null)}>
-                Back to Admin
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
       <div className="tabs">
         {tabs.filter((t) => !t.hidden).map((t) => (
           <button
@@ -271,7 +226,6 @@ export default function App() {
         ))}
       </div>
 
-      <PreviewContext.Provider value={previewing}>
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "search" ? (
@@ -299,12 +253,12 @@ export default function App() {
           <ServicePoints profile={profile} districts={districts} />
         )
       ) : activeTab === "business" ? (
-        <MyBusiness profile={profile} districts={districts} business={business} isAdmin={isAdmin && !previewing} onBusinessChange={setBusiness} />
+        <MyBusiness profile={profile} districts={districts} business={business} isAdmin={isAdmin} onBusinessChange={setBusiness} />
       ) : activeTab === "profile" ? (
-        <WorkerHome profile={profile} districts={districts} mode="profile" joinAsWorker={joinAsWorker} onProfileChange={loadProfile} />
+        <WorkerHome profile={profile} districts={districts} mode="profile" onProfileChange={loadProfile} />
       ) : activeTab === "me" ? (
         effectiveRole === "worker" ? (
-          <WorkerHome profile={profile} districts={districts} mode="profile" joinAsWorker={joinAsWorker} onProfileChange={loadProfile} />
+          <WorkerHome profile={profile} districts={districts} mode="profile" onProfileChange={loadProfile} />
         ) : (
           <MyProfile
             profile={profile}
@@ -316,15 +270,18 @@ export default function App() {
           />
         )
       ) : activeTab === "messages" ? (
-        <MessagesScreen profile={profile} isAdmin={isAdmin && !previewing} />
+        <MessagesScreen profile={profile} isAdmin={isAdmin} />
       ) : (
-        <AdminScreen districts={districts} onOpenPlatform={() => setTab("business")} />
+        <AdminScreen
+          districts={districts}
+          onOpenPlatform={() => setTab("business")}
+          onOpenPoints={() => setTab("points")}
+        />
       )}
-      </PreviewContext.Provider>
 
       <div className="foot">
         <span>
-          {profile.full_name || "You"} · {previewing ? ROLE_LABEL[effectiveRole] : isAdmin ? "Admin" : ROLE_LABEL[profile.role]}
+          {profile.full_name || "You"} · {isAdmin ? "Admin" : ROLE_LABEL[profile.role]}
         </span>
         <button className="link" onClick={() => void supabase.auth.signOut()}>
           Sign out

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
 import type { District, Job, Profile } from "./types";
-import { PREVIEW_SHORT, usePreview } from "./preview";
+
 
 export function WorkerHome({
   profile,
@@ -56,7 +56,7 @@ function WorkerProfile({
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
-  const preview = usePreview();
+  const preview = false;
 
   const changePhoto = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -219,7 +219,7 @@ function WorkerProfile({
 }
 
 function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; districts: District[]; onOpenProfile?: () => void }) {
-  const preview = usePreview();
+  const preview = false;
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, string>>({});
@@ -347,7 +347,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
                   <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void vote(j)}>
                     நான் வரேன் · I&apos;ll come
                   </button>
-                  {preview && <p className="sub" style={{ margin: "6px 0 0" }}>{PREVIEW_SHORT}</p>}
+                  
                 </>
               )}
             </div>

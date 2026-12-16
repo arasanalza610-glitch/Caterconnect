@@ -3,10 +3,10 @@ import { supabase } from "./supabase";
 import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
 import type { Application, District, Job, Profile, WorkerCard } from "./types";
 import { Thread } from "./Messages";
-import { PREVIEW_SHORT, usePreview } from "./preview";
+
 
 export function InchargeWorkers({ profile, districts }: { profile: Profile; districts: District[] }) {
-  const preview = usePreview();
+  const preview = false;
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [pending, setPending] = useState<Record<string, string>>({});
@@ -129,7 +129,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
             <button disabled={bulkBusy || preview} onClick={() => void messageAll()}>
               {bulkBusy ? "Sending…" : "Send to all " + rows.length + " workers"}
             </button>
-            {preview && <p className="sub" style={{ marginTop: 8 }}>{PREVIEW_SHORT}</p>}
+            
           </div>
         )}
       </div>
@@ -189,7 +189,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
 }
 
 export function ServicePoints({ profile, districts }: { profile: Profile; districts: District[] }) {
-  const preview = usePreview();
+  const preview = false;
   const [mine, setMine] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [workers, setWorkers] = useState<WorkerCard[]>([]);
@@ -375,7 +375,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           </div>
         </div>
         <button disabled={busy || preview} onClick={() => void post()}>{busy ? "Creating…" : "Create service point"}</button>
-        {preview && <p className="sub" style={{ marginTop: 8 }}>{PREVIEW_SHORT}</p>}
+        
       </div>
 
       <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>My service points</h2>
