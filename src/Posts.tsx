@@ -18,6 +18,7 @@ type Post = {
   guests: number | null;
   days_up: number;
   note: string | null;
+  contact_phone: string | null;
   expires_at: string;
   profiles: { full_name: string | null; area: string | null; phone: string | null } | null;
 };
@@ -54,6 +55,7 @@ export function PostsScreen({
   const [food, setFood] = useState("");
   const [guests, setGuests] = useState("");
   const [note, setNote] = useState("");
+  const [phone, setPhone] = useState(profile.phone ?? "");
   const [days, setDays] = useState("");
 
   // The plus in the top bar opens the write-a-post form straight away.
@@ -88,11 +90,16 @@ export function PostsScreen({
   }, []);
 
   const daysNum = Number(days);
-  const ready = event.trim() && districtId && area.trim() && days !== "" && daysNum >= 1 && daysNum <= 30;
+  const phoneOk = phone.replace(/\D/g, "").length >= 10;
+  const ready =
+    event.trim() && districtId && area.trim() && phoneOk && days !== "" && daysNum >= 1 && daysNum <= 30;
 
   const publish = async () => {
     setErr("");
-    if (!ready) return setErr("Fill the event, district and area, and set how many days it stays up.");
+    if (!ready) {
+      if (!phoneOk) return setErr("Give a contact number the agents can call.");
+      return setErr("Fill the event, district and area, and set how many days it stays up.");
+    }
     setBusy(true);
     const expires = new Date(Date.now() + daysNum * 24 * 60 * 60 * 1000).toISOString();
     const { error } = await supabase.from("customer_posts").insert({
@@ -105,6 +112,7 @@ export function PostsScreen({
       guests: guests.trim() ? Number(guests) : null,
       days_up: daysNum,
       note: note.trim() || null,
+      contact_phone: phone.trim(),
       expires_at: expires,
     });
     setBusy(false);
@@ -116,6 +124,7 @@ export function PostsScreen({
     setGuests("");
     setNote("");
     setDays("");
+    setPhone(profile.phone ?? "");
     setSent(true);
     await load();
   };
@@ -155,6 +164,13 @@ export function PostsScreen({
             onChange={(e) => setGuests(e.target.value)}
             placeholder="300 guests"
             inputMode="numeric"
+          />
+          <label>Contact number</label>
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Phone the agents can call"
+            inputMode="tel"
           />
           <label>Your line to them</label>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="If you do this service, contact me" />
@@ -209,13 +225,20 @@ export function PostsScreen({
             {`Posted by ${p.profiles?.full_name || "a customer"}${p.profiles?.area ? " · " + p.profiles.area : ""} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
           </div>
           {p.customer_id !== profile.id && (
-            <button
-              className="small"
-              style={{ marginTop: 10 }}
-              onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })}
-            >
-              Message
-            </button>
+            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+              {p.contact_phone ? (
+                <a className="call" href={"tel:" + p.contact_phone} style={{ flex: 1 }}>
+                  {`Call ${p.contact_phone}`}
+                </a>
+              ) : null}
+              <button
+                className="small"
+                style={{ flex: 1 }}
+                onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })}
+              >
+                Message
+              </button>
+            </div>
           )}
         </div>
       ))}
