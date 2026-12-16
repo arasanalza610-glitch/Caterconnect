@@ -1,0 +1,83 @@
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase";
+import { useBackHandler } from "./back";
+import type { Profile } from "./types";
+
+type Note = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+
+function when(iso: string) {
+  const then = new Date(iso).getTime();
+  const mins = Math.round((Date.now() - then) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return mins + (mins === 1 ? " minute ago" : " minutes ago");
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return hours + (hours === 1 ? " hour ago" : " hours ago");
+  const days = Math.round(hours / 24);
+  if (days < 7) return days + (days === 1 ? " day ago" : " days ago");
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+}
+
+// Notifications are their own thing: what happened around this account, newest first.
+export function NotificationsScreen({ profile, onBack }: { profile: Profile; onBack: () => void }) {
+  const [rows, setRows] = useState<Note[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+
+  useBackHandler("Back", onBack);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id,kind,title,body,created_at,read_at")
+        .eq("user_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (!alive) return;
+      if (error) {
+        setErr(error.message);
+        setLoading(false);
+        return;
+      }
+      const list = (data as Note[]) ?? [];
+      setRows(list);
+      setLoading(false);
+      // Opening the list is reading it.
+      const unread = list.filter((n) => !n.read_at).map((n) => n.id);
+      if (unread.length > 0) {
+        await supabase.from("notifications").update({ read_at: new Date().toISOString() }).in("id", unread);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [profile.id]);
+
+  return (
+    <div>
+      {err && <p className="err">{err}</p>}
+      {loading && <p className="sub">Loading…</p>}
+      {!loading && rows.length === 0 && <p className="empty">Nothing yet. Messages and visits to your listing land here.</p>}
+      <div className="list">
+        {rows.map((n) => (
+          <div className={n.read_at ? "item" : "item note-unread"} key={n.id}>
+            <div style={{ minWidth: 0 }}>
+              <b>{n.title}</b>
+              {n.body && <div className="meta">{n.body}</div>}
+              <div className="meta">{when(n.created_at)}</div>
+            </div>
+            {!n.read_at && <span className="dot" />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

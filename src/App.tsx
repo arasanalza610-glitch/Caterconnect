@@ -14,11 +14,12 @@ import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
 import { GroupsScreen } from "./Groups";
 import { tabsForRole } from "./preview";
+import { NotificationsScreen } from "./Notifications";
 import { BackButton } from "./Back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "search" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
+type Tab = "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -49,6 +50,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("search");
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
+  const [notesFrom, setNotesFrom] = useState<Tab>("search");
   // Called here, above every early return, so the hook count never changes.
   const childBack = useBack();
   const businessId = useBusinessParam();
@@ -79,9 +81,9 @@ export default function App() {
     let alive = true;
     const refresh = async () => {
       const { count } = await supabase
-        .from("messages")
+        .from("notifications")
         .select("id", { count: "exact", head: true })
-        .eq("to_id", me)
+        .eq("user_id", me)
         .is("read_at", null);
       if (alive) setUnread(count ?? 0);
     };
@@ -89,7 +91,7 @@ export default function App() {
     const timer = setInterval(() => void refresh(), 30000);
     const channel = supabase
       .channel("unread-" + me)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `to_id=eq.${me}` }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${me}` }, () => void refresh())
       .subscribe();
     return () => {
       alive = false;
@@ -213,6 +215,7 @@ export default function App() {
     { id: "points", label: "Service points", hidden: true },
     { id: "platform", label: "Platform listing", hidden: true },
     { id: "admin", label: "Admin", hidden: true },
+    { id: "notifications", label: "Notifications", hidden: true },
     // The profile circle opens this one.
     { id: "me", label: "My details", hidden: true },
   ];
@@ -223,7 +226,13 @@ export default function App() {
 
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
   const pushedGroups = isAdmin && activeTab === "groups";
-  const back = pushedGroups ? { label: "Back", run: () => setTab(groupsFrom) } : childBack;
+  const pushedNotes = activeTab === "notifications";
+  const pushed = pushedGroups || pushedNotes;
+  const back = pushedGroups
+    ? { label: "Back", run: () => setTab(groupsFrom) }
+    : pushedNotes
+    ? { label: "Back", run: () => setTab(notesFrom) }
+    : childBack;
 
   return (
     <div className="app">
@@ -259,9 +268,10 @@ export default function App() {
           )}
           <button
             className="iconbtn bell"
-            aria-label={unread > 0 ? unread + " unread messages" : "Messages"}
+            aria-label={unread > 0 ? unread + " new notifications" : "Notifications"}
             onClick={() => {
-              setTab("messages");
+              setNotesFrom(activeTab);
+              setTab("notifications");
               setUnread(0);
             }}
           >
@@ -311,7 +321,7 @@ export default function App() {
       })()}
       </div>
 
-      <div className="tabs" style={pushedGroups ? { display: "none" } : undefined}>
+      <div className="tabs" style={pushed ? { display: "none" } : undefined}>
         {tabs.filter((t) => !t.hidden).map((t) => (
           <button
             key={t.id}
@@ -337,6 +347,8 @@ export default function App() {
         <GroupsScreen profile={profile} role={effectiveRole === "incharge" ? "incharge" : "owner"} />
       ) : activeTab === "incharges" ? (
         <InchargesBrowse profile={profile} districts={districts} />
+      ) : activeTab === "notifications" ? (
+        <NotificationsScreen profile={profile} onBack={() => setTab(notesFrom)} />
       ) : activeTab === "contractors" ? (
         <ContractorsList profile={profile} districts={districts} />
       ) : activeTab === "workers" ? (

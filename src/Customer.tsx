@@ -60,6 +60,31 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
 
   useBackHandler("Back to search", onBack);
 
+  // Opening someone's listing is a visit they hear about.
+  useEffect(() => {
+    if (!b || !b.owner_id || b.owner_id === profile.id) return;
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    void (async () => {
+      const { count } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", b.owner_id)
+        .eq("actor_id", profile.id)
+        .eq("kind", "visit")
+        .gte("created_at", dayStart.toISOString());
+      if ((count ?? 0) > 0) return;
+      await supabase.from("notifications").insert({
+        user_id: b.owner_id,
+        actor_id: profile.id,
+        kind: "visit",
+        business_id: b.id,
+        title: (profile.full_name || "Someone") + " viewed your listing",
+        body: b.name,
+      });
+    })();
+  }, [b, profile.id, profile.full_name]);
+
   return (
     <div>
 

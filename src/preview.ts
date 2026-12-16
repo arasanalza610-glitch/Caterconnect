@@ -14,6 +14,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "business", label: "My business" },
       { id: "messages", label: "Messages" },
       { id: "me", label: "My details", hidden: true },
+      { id: "notifications", label: "Notifications", hidden: true },
     ];
   }
   if (role === "incharge") {
@@ -25,6 +26,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "points", label: "Service points" },
       { id: "messages", label: "Messages" },
       { id: "me", label: "My details", hidden: true },
+      { id: "notifications", label: "Notifications", hidden: true },
     ];
   }
   if (role === "worker") {
@@ -33,11 +35,13 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "points", label: "Service points" },
       { id: "profile", label: "My profile", hidden: true },
       { id: "messages", label: "Messages" },
+      { id: "notifications", label: "Notifications", hidden: true },
     ];
   }
   return [
     { id: "search", label: "Find caterers" },
     { id: "messages", label: "Messages" },
     { id: "me", label: "My details", hidden: true },
+    { id: "notifications", label: "Notifications", hidden: true },
   ];
 }
