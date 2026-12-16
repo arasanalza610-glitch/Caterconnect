@@ -24,6 +24,7 @@ export function usePreview() {
 export function tabsForRole(role: Role): { id: string; label: string }[] {
   if (role === "owner") {
     return [
+      { id: "search", label: "Search" },
       { id: "incharges", label: "Incharges" },
       { id: "groups", label: "Groups" },
       { id: "business", label: "My business" },
@@ -33,6 +34,7 @@ export function tabsForRole(role: Role): { id: string; label: string }[] {
   }
   if (role === "incharge") {
     return [
+      { id: "search", label: "Search" },
       { id: "workers", label: "Workers" },
       { id: "groups", label: "Groups" },
       { id: "points", label: "Service points" },
@@ -42,6 +44,7 @@ export function tabsForRole(role: Role): { id: string; label: string }[] {
   }
   if (role === "worker") {
     return [
+      { id: "search", label: "Search" },
       { id: "points", label: "Service points" },
       { id: "profile", label: "My profile" },
       { id: "messages", label: "Messages" },

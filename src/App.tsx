@@ -5,6 +5,7 @@ import { ROLE_LABEL, initials } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 import { AuthScreen, ContractorApply, PendingHold, RemovedScreen, RoleGate } from "./Entry";
 import { BusinessDetail, CustomerDetails, SearchScreen } from "./Customer";
+import { SearchAll } from "./Search";
 import { InchargesBrowse, MyBusiness } from "./Contractor";
 import { InchargeWorkers, ServicePoints } from "./Incharge";
 import { WorkerHome } from "./Worker";
@@ -231,9 +232,6 @@ export default function App() {
         <div className={previewing ? "viewas on" : "viewas"}>
           <div className="viewas-row">
             <span className="viewas-label">View as</span>
-            <button className={previewing ? "chip" : "chip on"} onClick={() => chooseView(null)}>
-              Admin
-            </button>
             {VIEW_ROLES.map((r) => (
               <button key={r.id} className={viewAs === r.id ? "chip on" : "chip"} onClick={() => chooseView(r.id)}>
                 {r.label}
@@ -267,7 +265,11 @@ export default function App() {
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "search" ? (
-        <SearchScreen profile={profile} districts={districts} />
+        effectiveRole === "customer" ? (
+          <SearchScreen profile={profile} districts={districts} />
+        ) : (
+          <SearchAll profile={profile} districts={districts} role={effectiveRole} />
+        )
       ) : activeTab === "groups" ? (
         <GroupsScreen profile={profile} role={effectiveRole === "incharge" ? "incharge" : "owner"} />
       ) : activeTab === "incharges" ? (
@@ -276,7 +278,13 @@ export default function App() {
         <InchargeWorkers profile={profile} districts={districts} />
       ) : activeTab === "points" ? (
         workerPoints ? (
-          <WorkerHome profile={profile} districts={districts} mode="work" onProfileChange={loadProfile} />
+          <WorkerHome
+            profile={profile}
+            districts={districts}
+            mode="work"
+            onProfileChange={loadProfile}
+            onOpenProfile={() => setTab("profile")}
+          />
         ) : (
           <ServicePoints profile={profile} districts={districts} />
         )
@@ -295,7 +303,7 @@ export default function App() {
 
       <div className="foot">
         <span>
-          {profile.full_name || "You"} · {isAdmin ? "Admin" : ROLE_LABEL[profile.role]}
+          {profile.full_name || "You"} · {previewing ? ROLE_LABEL[effectiveRole] : isAdmin ? "Admin" : ROLE_LABEL[profile.role]}
         </span>
         <button className="link" onClick={() => void supabase.auth.signOut()}>
           Sign out

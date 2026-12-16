@@ -23,6 +23,8 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   // His sketch puts the four role lists first: Contractors, Customers, Incharge, Workers.
   const [section, setSection] = useState<Section>("contractors");
   const [open, setOpen] = useState<Person | null>(null);
+  // Each role tab keeps its own district filter, so one role's pick never moves another's.
+  const [roleDistrict, setRoleDistrict] = useState<Record<string, string>>({});
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -207,10 +209,16 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const incharges = byRole("incharge");
   const workers = byRole("worker");
 
-  const list = (role: Person["role"]) =>
-    byRole(role).filter((p) =>
-      hit(p.full_name, p.area, districtName(p.district_id), p.phone, role === "owner" ? bizOf(p.id)?.name : "")
+  const districtPick = (key: string) => roleDistrict[key] ?? "";
+
+  const list = (role: Person["role"], key: string) => {
+    const want = districtPick(key);
+    return byRole(role).filter(
+      (p) =>
+        (!want || String(p.district_id ?? "") === want) &&
+        hit(p.full_name, p.area, districtName(p.district_id), p.phone, role === "owner" ? bizOf(p.id)?.name : "")
     );
+  };
 
   const shownPending = pending.filter((b) => hit(b.name, b.area, districtName(b.district_id), owners[b.owner_id], b.phone));
   const shownPromotions = promotions.filter((p) => hit(p.worker_name, p.by_name, p.note));
@@ -283,7 +291,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         {menu.map((m) => (
           <button key={m.id} className={section === m.id ? "" : "ghost"} onClick={() => setSection(m.id)} aria-pressed={section === m.id}>
             {m.label}
-            {m.count > 0 && <span className="count">{m.count}</span>}
+            <span className="count">{m.count}</span>
           </button>
         ))}
       </div>
@@ -295,19 +303,37 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       )}
 
       {roleOf(section) && (
-        <input
-          type="search"
-          placeholder="Search by name or place"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="Search people"
-        />
+        <div className="row">
+          <div>
+            <label>District</label>
+            <select
+              value={districtPick(section)}
+              onChange={(e) => setRoleDistrict((prev) => ({ ...prev, [section]: e.target.value }))}
+              aria-label="Filter by district"
+            >
+              <option value="">All districts</option>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label>Name or area</label>
+            <input
+              type="search"
+              placeholder="Search by name or place"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Search people"
+            />
+          </div>
+        </div>
       )}
 
       {roleOf(section) && (
         <div className="card">
           {loading && people.length === 0 && <p className="sub">Loading…</p>}
-          {!loading && list(roleOf(section) as Person["role"]).length === 0 &&
+          {!loading && list(roleOf(section) as Person["role"], section).length === 0 &&
             nothing(
               section === "contractors"
                 ? "No contractor yet."
@@ -317,7 +343,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
                 ? "No incharge yet. Make one below."
                 : "No workers yet."
             )}
-          {list(roleOf(section) as Person["role"]).map(personRow)}
+          {list(roleOf(section) as Person["role"], section).map(personRow)}
 
           {section === "incharge" && (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>

@@ -10,14 +10,16 @@ export function WorkerHome({
   mode,
   joinAsWorker,
   onProfileChange,
+  onOpenProfile,
 }: {
   profile: Profile;
   districts: District[];
   mode: "profile" | "work";
   joinAsWorker?: boolean;
   onProfileChange: () => Promise<void>;
+  onOpenProfile?: () => void;
 }) {
-  if (mode === "work") return <OpenWork profile={profile} districts={districts} />;
+  if (mode === "work") return <OpenWork profile={profile} districts={districts} onOpenProfile={onOpenProfile} />;
 
   return (
     <WorkerProfile
@@ -54,6 +56,7 @@ function WorkerProfile({
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
+  const preview = usePreview();
 
   const changePhoto = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -102,7 +105,7 @@ function WorkerProfile({
       avatar_url: avatar,
       photo_ok: photoOk,
     };
-    const becomingWorker = joinAsWorker === true && profile.role !== "worker";
+    const becomingWorker = joinAsWorker === true && profile.role !== "worker" && !preview;
     if (becomingWorker) patch.role = "worker";
     const { error } = await supabase.from("profiles").update(patch).eq("id", profile.id);
     setBusy(false);
@@ -197,7 +200,12 @@ function WorkerProfile({
           <label>Experience</label>
           <textarea value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="3 years of wedding catering work" />
           {err && <p className="err">{err}</p>}
-          {joinAsWorker && profile.role !== "worker" && (
+          {preview && (
+            <p className="sub" style={{ marginTop: 8 }}>
+              These worker details save on your own profile. You stay admin and contractor, and this is the same profile, not a second one.
+            </p>
+          )}
+          {!preview && joinAsWorker && profile.role !== "worker" && (
             <p className="sub" style={{ marginTop: 8 }}>
               Saving here makes your own account a worker profile, so it shows up in Admin &gt; Workers. You stay admin.
             </p>
@@ -210,7 +218,7 @@ function WorkerProfile({
   );
 }
 
-function OpenWork({ profile, districts }: { profile: Profile; districts: District[] }) {
+function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; districts: District[]; onOpenProfile?: () => void }) {
   const preview = usePreview();
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
@@ -273,6 +281,19 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
 
   return (
     <div>
+      {onOpenProfile && (
+        <div className="card">
+          <h2>Your worker profile</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>
+            {profile.age && profile.area && profile.avatar_url
+              ? "Your worker profile is ready. Your name, photo, place and work show here and to the incharge."
+              : "You do not have a worker profile yet. Create it once and it is your own profile, the same one everywhere."}
+          </p>
+          <button className="small" onClick={onOpenProfile}>
+            {profile.age && profile.area ? "Edit my worker profile" : "Create my worker profile"}
+          </button>
+        </div>
+      )}
       <div className="card">
         <h2>Service points</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
