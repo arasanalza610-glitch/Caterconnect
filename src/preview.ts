@@ -1,6 +1,6 @@
 import type { Role } from "./types";
 
-export type TabIconName = "users" | "shop" | "bag" | "megaphone" | "chat" | "calendar" | "tool";
+export type TabIconName = "home" | "users" | "shop" | "bag" | "megaphone" | "chat" | "calendar" | "tool";
 export type RoleTab = { id: string; label: string; hidden?: boolean; icon?: TabIconName };
 
 // A hidden tab is still reachable (an icon in the top bar, the profile circle or a
@@ -10,6 +10,7 @@ export type RoleTab = { id: string; label: string; hidden?: boolean; icon?: TabI
 export function tabsForRole(role: Role): RoleTab[] {
   if (role === "owner") {
     return [
+      { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
       { id: "incharges", label: "Incharges", icon: "users" },
       { id: "contractors", label: "Agents", icon: "shop" },
@@ -22,6 +23,7 @@ export function tabsForRole(role: Role): RoleTab[] {
   }
   if (role === "incharge") {
     return [
+      { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
       { id: "incharges", label: "Incharges", icon: "users" },
       { id: "workers", label: "Workers", icon: "tool" },
@@ -34,6 +36,7 @@ export function tabsForRole(role: Role): RoleTab[] {
   }
   if (role === "worker") {
     return [
+      { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
       { id: "points", label: "Work", icon: "bag" },
       { id: "profile", label: "My profile", hidden: true },
@@ -42,6 +45,7 @@ export function tabsForRole(role: Role): RoleTab[] {
     ];
   }
   return [
+    { id: "home", label: "Home", icon: "home" },
     { id: "search", label: "Find caterers", hidden: true },
     { id: "posts", label: "Posts", icon: "megaphone" },
     { id: "messages", label: "Messages", icon: "chat" },

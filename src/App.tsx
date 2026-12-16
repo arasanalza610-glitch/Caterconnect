@@ -18,11 +18,12 @@ import { tabsForRole } from "./preview";
 import type { TabIconName } from "./preview";
 import { NotificationsScreen } from "./Notifications";
 import { PostsScreen } from "./Posts";
+import { HomeScreen } from "./Home";
 import { BackButton } from "./Back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "posts" | "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
+type Tab = "home" | "posts" | "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -102,6 +103,13 @@ function IconBtn({
 
 // The bottom bar is icons, the way a phone app works, with the name under each one.
 function TabIcon({ name }: { name?: TabIconName }) {
+  if (name === "home")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 11l8-6.6 8 6.6" />
+        <path d="M6.6 10v9.2h10.8V10" />
+      </svg>
+    );
   if (name === "users")
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -541,6 +549,8 @@ export default function App() {
 
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
+      ) : activeTab === "home" ? (
+        <HomeScreen profile={profile} districts={districts} />
       ) : activeTab === "search" ? (
         effectiveRole === "customer" ? (
           <SearchScreen profile={profile} districts={districts} />

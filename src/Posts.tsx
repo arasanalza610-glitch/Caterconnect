@@ -27,11 +27,13 @@ export function PostsScreen({
   districts,
   startWriting,
   onStartDone,
+  embedded,
 }: {
   profile: Profile;
   districts: District[];
   startWriting?: boolean;
   onStartDone?: () => void;
+  embedded?: boolean;
 }) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -162,13 +164,15 @@ export function PostsScreen({
 
   return (
     <div>
-      <div className="card">
-        <h2>Posts</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          Events where someone needs people. Each post carries the person who posted it, so you can contact them.
-        </p>
-        <button onClick={() => setWriting(true)}>Write a post</button>
-      </div>
+      {!embedded && (
+        <div className="card">
+          <h2>Posts</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>
+            Events where someone needs people. Each post carries the person who posted it, so you can contact them.
+          </p>
+          <button onClick={() => setWriting(true)}>Write a post</button>
+        </div>
+      )}
 
       {err && <p className="err">{err}</p>}
       {loading && <p className="sub">Loading…</p>}
