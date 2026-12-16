@@ -81,7 +81,9 @@ export function HomeScreen({
     ? ["work", "incharges", "agents"]
     : canSeePosts
     ? ["work", "agents", "incharges", "posts"]
-    : ["work", "agents", "incharges"];
+    : // A customer deals with the agents. The incharges are the workers' business, so
+      // that chip is not on his page at all.
+      ["work", "agents"];
   const chipLabel: Record<Section, string> = {
     work: "Work",
     agents: "Agents",
