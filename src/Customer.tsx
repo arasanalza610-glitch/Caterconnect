@@ -1,0 +1,234 @@
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase";
+import { openBusiness } from "./App";
+import type { Business, District, Profile } from "./types";
+
+function districtName(districts: District[], id: number | null) {
+  return districts.find((d) => d.id === id)?.name ?? "";
+}
+
+function CallButton({ phone }: { phone: string | null }) {
+  if (!phone) return null;
+  return (
+    <a className="call" href={"tel:" + phone}>
+      Call {phone}
+    </a>
+  );
+}
+
+function Photos({ photos }: { photos: string[] | null }) {
+  if (!photos || photos.length === 0) return null;
+  return (
+    <div className="gallery">
+      {photos.map((p) => (
+        <img key={p} src={p} alt="" />
+      ))}
+    </div>
+  );
+}
+
+export function BusinessDetail({ id, onBack, districts }: { id: string; onBack: () => void; districts: District[] }) {
+  const [state, setState] = useState<"loading" | "missing" | "closed" | "pending" | "rejected" | "open">("loading");
+  const [b, setB] = useState<Business | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { data } = await supabase.from("businesses").select("*").eq("id", id).maybeSingle();
+      if (!alive) return;
+      const row = (data as Business) ?? null;
+      setB(row);
+      if (!row) {
+        const { data: st } = await supabase.rpc("business_state", { business_id: id });
+        if (!alive) return;
+        if (st === "pending") return setState("pending");
+        if (st === "rejected") return setState("rejected");
+        return setState("missing");
+      }
+      if (row.status === "pending") return setState("pending");
+      if (row.status === "rejected") return setState("rejected");
+      if (!row.active) return setState("closed");
+      setState("open");
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  return (
+    <div>
+      <button className="link" onClick={onBack} style={{ marginBottom: 10 }}>
+        Back to search
+      </button>
+      {state === "loading" && <p className="sub">Loading…</p>}
+      {state === "pending" && (
+        <div className="card">
+          <h2>Waiting for approval</h2>
+          <p className="sub" style={{ margin: 0 }}>
+            This caterer has listed with CaterConnect and the listing is being checked. It will show up in search once it is approved.
+          </p>
+        </div>
+      )}
+      {state === "rejected" && (
+        <div className="card">
+          <h2>This listing is not available</h2>
+          <p className="sub" style={{ margin: 0 }}>
+            This caterer&apos;s listing was not approved, so it is not shown to customers.
+          </p>
+        </div>
+      )}
+      {(state === "missing" || state === "closed") && (
+        <div className="card">
+          <h2>This business is not available</h2>
+          <p className="sub" style={{ margin: 0 }}>
+            {state === "closed"
+              ? "The owner has paused this listing. It is not taking customers right now."
+              : "This listing has been removed. Try searching your district again."}
+          </p>
+        </div>
+      )}
+      {state === "open" && b && (
+        <div className="item">
+          <Photos photos={b.photos} />
+          {b.is_platform && <span className="tag platform">CaterConnect team</span>}
+          <h3>{b.name}</h3>
+          <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>
+          {b.description && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{b.description}</p>}
+          <div>
+            {b.service_types?.map((t) => (
+              <span className="tag" key={t}>{t}</span>
+            ))}
+            {b.min_plates ? <span className="tag">From {b.min_plates} plates</span> : null}
+          </div>
+          {b.is_platform && (
+            <p className="sub" style={{ margin: "10px 0 0" }}>
+              This is the platform&apos;s own catering team. We use our own workers and take the order directly.
+            </p>
+          )}
+          <CallButton phone={b.phone} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SearchScreen({ profile, districts }: { profile: Profile; districts: District[] }) {
+  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
+  const [area, setArea] = useState(profile.area ?? "");
+  const [rows, setRows] = useState<Business[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+
+  const search = async () => {
+    setLoading(true);
+    setErr("");
+    let q = supabase
+      .from("businesses")
+      .select("*")
+      .eq("active", true)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false });
+    if (districtId) q = q.eq("district_id", Number(districtId));
+    if (area.trim()) q = q.ilike("area", `%${area.trim()}%`);
+    const { data, error } = await q.limit(50);
+    setLoading(false);
+    if (error) return setErr(error.message);
+    const list = (data as Business[]) ?? [];
+    list.sort((a, b) => (a.is_platform === b.is_platform ? 0 : a.is_platform ? -1 : 1));
+    setRows(list);
+  };
+
+  useEffect(() => {
+    void search();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div>
+      <div className="card">
+        <h2>Find a caterer near you</h2>
+        <div className="row">
+          <div>
+            <label>District</label>
+            <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
+              <option value="">All districts</option>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label>Area</label>
+            <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
+          </div>
+        </div>
+        {err && <p className="err">{err}</p>}
+        <button disabled={loading} onClick={() => void search()}>{loading ? "Searching…" : "Search"}</button>
+      </div>
+
+      {rows.length === 0 && !loading && (
+        <p className="empty">No caterers listed here yet. Contractors who join in this district will show up here.</p>
+      )}
+
+      <div className="list">
+        {rows.map((b) => (
+          <div className="item" key={b.id}>
+            <Photos photos={b.photos} />
+            {b.is_platform && <span className="tag platform">CaterConnect team</span>}
+            <h3>{b.name}</h3>
+            <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>
+            {b.description && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{b.description}</p>}
+            <div>
+              {b.service_types?.map((s) => (
+                <span className="tag" key={s}>{s}</span>
+              ))}
+              {b.min_plates ? <span className="tag">From {b.min_plates} plates</span> : null}
+            </div>
+            <CallButton phone={b.phone} />
+            <button className="link" style={{ marginLeft: 14 }} onClick={() => openBusiness(b.id)}>
+              Open
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function CustomerDetails({ profile, onProfileChange }: { profile: Profile; onProfileChange: () => Promise<void> }) {
+  const [name, setName] = useState(profile.full_name ?? "");
+  const [phone, setPhone] = useState(profile.phone ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [saved, setSaved] = useState("");
+
+  const save = async () => {
+    setErr("");
+    setSaved("");
+    if (!name.trim()) return setErr("Put your name");
+    if (!phone.trim()) return setErr("Put your phone number");
+    setBusy(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: name.trim(), phone: phone.trim() })
+      .eq("id", profile.id);
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setSaved("Saved.");
+    await onProfileChange();
+  };
+
+  return (
+    <div className="card">
+      <h2>My details</h2>
+      <p className="sub" style={{ marginBottom: 8 }}>Caterers see your name and number when you call them, so they can call you back.</p>
+      <label>Name</label>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+      <label>Phone</label>
+      <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
+      {err && <p className="err">{err}</p>}
+      {saved && <p className="ok">{saved}</p>}
+      <button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</button>
+    </div>
+  );
+}
