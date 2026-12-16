@@ -68,8 +68,9 @@ export function MyProfile({
     (async () => {
       const table = role === "incharge" ? "incharge_stars" : "worker_stars";
       const col = role === "incharge" ? "incharge_id" : "worker_id";
-      const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq(col, profile.id);
-      if (alive) setStars(count ?? 0);
+      // A giver can give one, two or three stars, so the total is the sum, not a row count.
+      const { data: rows } = await supabase.from(table).select("stars").eq(col, profile.id);
+      if (alive) setStars(((rows as { stars: number }[]) ?? []).reduce((n, r) => n + (r.stars ?? 1), 0));
     })();
     return () => {
       alive = false;

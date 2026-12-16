@@ -33,7 +33,7 @@ function DealThread({ a, b, aName, bName }: { a: string; b: string; aName: strin
 }
 import { Thread } from "./Messages";
 import { ROLE_LABEL, initials, starText } from "./types";
-import type { Business, District, InchargeCard, Profile, Promotion } from "./types";
+import type { Business, District, Profile, Promotion } from "./types";
 
 type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok"> & {
   stars?: number;
@@ -63,8 +63,10 @@ export function AdminScreen({
   const [owners, setOwners] = useState<Record<string, string>>({});
   const [people, setPeople] = useState<Person[]>([]);
   const [stars, setStars] = useState<Record<string, number>>({});
-  const [myStars, setMyStars] = useState<Record<string, boolean>>({});
-  const [myWorkerStars, setMyWorkerStars] = useState<Record<string, boolean>>({});
+  // How many stars the owner has given each person right now, so the star control
+  // shows his own pick and he can take them back again.
+  const [myStars, setMyStars] = useState<Record<string, number>>({});
+  const [myWorkerStars, setMyWorkerStars] = useState<Record<string, number>>({});
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [platform, setPlatform] = useState<Business | null>(null);
   const [openPoints, setOpenPoints] = useState(0);
@@ -156,34 +158,31 @@ export function AdminScreen({
     });
     setOwners(map);
 
-    // Count stars straight from the star rows, so a removed worker still shows theirs.
-    const { data: starRows } = await supabase.from("worker_stars").select("worker_id");
+    // Stars come straight from the star rows, so a removed worker still shows theirs.
+    // A giver can give one, two or three stars, so a person's count is the sum.
+    const { data: starRows } = await supabase.from("worker_stars").select("worker_id,stars");
     const smap: Record<string, number> = {};
-    ((starRows as { worker_id: string }[]) ?? []).forEach((r) => {
-      smap[r.worker_id] = (smap[r.worker_id] ?? 0) + 1;
+    ((starRows as { worker_id: string; stars: number }[]) ?? []).forEach((r) => {
+      smap[r.worker_id] = (smap[r.worker_id] ?? 0) + (r.stars ?? 1);
+    });
+    const { data: inchRows } = await supabase.from("incharge_stars").select("incharge_id,stars");
+    ((inchRows as { incharge_id: string; stars: number }[]) ?? []).forEach((r) => {
+      smap[r.incharge_id] = (smap[r.incharge_id] ?? 0) + (r.stars ?? 1);
     });
     setStars(smap);
 
-    // All districts, no filter: his note asks for every district to be listed.
-    const { data: inch } = await supabase.rpc("incharge_list", { p_district: null });
-    const ismap: Record<string, number> = {};
-    ((inch as InchargeCard[]) ?? []).forEach((i) => {
-      ismap[i.id] = i.stars;
-    });
-    setStars((prev) => ({ ...prev, ...ismap }));
-
     const me = (await supabase.auth.getUser()).data.user?.id ?? "";
-    const { data: given } = await supabase.from("incharge_stars").select("incharge_id").eq("given_by", me);
-    const gmap: Record<string, boolean> = {};
-    ((given as { incharge_id: string }[]) ?? []).forEach((r) => {
-      gmap[r.incharge_id] = true;
+    const { data: given } = await supabase.from("incharge_stars").select("incharge_id,stars").eq("given_by", me);
+    const gmap: Record<string, number> = {};
+    ((given as { incharge_id: string; stars: number }[]) ?? []).forEach((r) => {
+      gmap[r.incharge_id] = r.stars ?? 1;
     });
     setMyStars(gmap);
 
-    const { data: wgiven } = await supabase.from("worker_stars").select("worker_id").eq("given_by", me);
-    const wgmap: Record<string, boolean> = {};
-    ((wgiven as { worker_id: string }[]) ?? []).forEach((r) => {
-      wgmap[r.worker_id] = true;
+    const { data: wgiven } = await supabase.from("worker_stars").select("worker_id,stars").eq("given_by", me);
+    const wgmap: Record<string, number> = {};
+    ((wgiven as { worker_id: string; stars: number }[]) ?? []).forEach((r) => {
+      wgmap[r.worker_id] = r.stars ?? 1;
     });
     setMyWorkerStars(wgmap);
 
@@ -287,27 +286,45 @@ export function AdminScreen({
     void load();
   };
 
-  const giveStar = async (i: Person) => {
-    setBusy(i.id);
+  const holdsRole = (p: Person, role: string) => (p.roles ?? [p.role]).includes(role);
+
+  // The owner gives one, two or three stars to a person, and takes them back again.
+  // An incharge's stars live on incharge_stars, a worker's on worker_stars.
+  const setStarsFor = async (p: Person, n: number) => {
+    setBusy(p.id);
     setErr("");
     setSaved("");
     const me = (await supabase.auth.getUser()).data.user?.id ?? "";
-    const { error } = await supabase.from("incharge_stars").insert({ incharge_id: i.id, given_by: me });
+    const asIncharge = holdsRole(p, "incharge");
+    const { error } = asIncharge
+      ? n === 0
+        ? await supabase.from("incharge_stars").delete().eq("incharge_id", p.id).eq("given_by", me)
+        : await supabase
+            .from("incharge_stars")
+            .upsert({ incharge_id: p.id, given_by: me, stars: n }, { onConflict: "incharge_id,given_by" })
+      : n === 0
+      ? await supabase.from("worker_stars").delete().eq("worker_id", p.id).eq("given_by", me)
+      : await supabase
+          .from("worker_stars")
+          .upsert({ worker_id: p.id, given_by: me, stars: n }, { onConflict: "worker_id,given_by" });
     setBusy("");
     if (error) return setErr(error.message);
-    setSaved("Star given to " + (i.full_name || "this incharge") + ".");
+    const who = p.full_name || "this person";
+    setSaved(n === 0 ? "Stars removed from " + who + "." : n + (n === 1 ? " star given to " : " stars given to ") + who + ".");
     void load();
   };
 
-  const giveWorkerStar = async (w: Person) => {
-    setBusy(w.id);
+  // One tap on a worker's own card turns them into an incharge, and the role row
+  // goes in with it so they turn up in the Incharges list straight away.
+  const makeInchargeFor = async (p: Person) => {
+    setBusy(p.id);
     setErr("");
     setSaved("");
-    const me = (await supabase.auth.getUser()).data.user?.id ?? "";
-    const { error } = await supabase.from("worker_stars").insert({ worker_id: w.id, given_by: me });
+    const { error } = await supabase.rpc("admin_set_role", { p_user: p.id, p_role: "incharge", p_district: null });
     setBusy("");
     if (error) return setErr(error.message);
-    setSaved("Star given to " + (w.full_name || "this worker") + ".");
+    setSaved((p.full_name || "That worker") + " is an incharge now.");
+    setOpen(null);
     void load();
   };
 
@@ -342,7 +359,7 @@ export function AdminScreen({
   // Promotion only ever picks people already on the platform: existing workers,
   // most stars first, so the best ones sit at the top of the list.
   const candidates = people
-    .filter((p) => p.role === "worker" && !p.removed_at)
+    .filter((p) => holdsRole(p, "worker") && !holdsRole(p, "incharge") && !p.removed_at)
     .slice()
     .sort((a, b) => (stars[b.id] ?? 0) - (stars[a.id] ?? 0) || (a.full_name || "").localeCompare(b.full_name || ""));
 
@@ -618,13 +635,11 @@ export function AdminScreen({
                 ? "No incharge yet. Make one below."
                 : "No workers yet."
             )}
-          {list(roleOf(section) as Person["role"], section).map(personRow)}
-
           {section === "incharge" && (
-            <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+            <div style={{ margin: "0 0 14px", paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>
               <label>Make a worker an incharge</label>
               <></>
-              <select value={pick} onChange={(e) => setPick(e.target.value)}>
+              <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Choose a person">
                 <option value="">Choose a person</option>
                 {candidates.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -637,7 +652,7 @@ export function AdminScreen({
                 ))}
               </select>
               <label>Their district</label>
-              <select value={pickDistrict} onChange={(e) => setPickDistrict(e.target.value)}>
+              <select value={pickDistrict} onChange={(e) => setPickDistrict(e.target.value)} aria-label="Their district">
                 <option value="">Keep their own district</option>
                 {districts.map((d) => (
                   <option key={d.id} value={d.id}>{d.name}</option>
@@ -646,6 +661,7 @@ export function AdminScreen({
               <button disabled={busy === "pick"} onClick={() => void makeIncharge()}>{busy === "pick" ? "Saving…" : "Make incharge"}</button>
             </div>
           )}
+          {list(roleOf(section) as Person["role"], section).map(personRow)}
         </div>
       )}
 
@@ -739,14 +755,37 @@ export function AdminScreen({
             </div>
 
             <div className="row-actions" style={{ marginTop: 14, justifyContent: "flex-start" }}>
-              {open.role === "worker" && !myWorkerStars[open.id] && (
-                <button className="small" disabled={busy === open.id} onClick={() => void giveWorkerStar(open)}>Give star</button>
+              {(holdsRole(open, "worker") || holdsRole(open, "incharge")) && (
+                <div className="row-actions" style={{ marginTop: 0, justifyContent: "flex-start" }}>
+                  {[1, 2, 3].map((n) => {
+                    const mine = holdsRole(open, "incharge") ? myStars[open.id] ?? 0 : myWorkerStars[open.id] ?? 0;
+                    return (
+                      <button
+                        key={n}
+                        className={mine === n ? "small" : "ghost small"}
+                        disabled={busy === open.id}
+                        onClick={() => void setStarsFor(open, n)}
+                        aria-label={"Give " + n + (n === 1 ? " star" : " stars")}
+                      >
+                        {"★".repeat(n)}
+                      </button>
+                    );
+                  })}
+                  {(stars[open.id] ?? 0) > 0 && (
+                    <button
+                      className="ghost small"
+                      style={{ color: "#fca5a5" }}
+                      disabled={busy === open.id}
+                      onClick={() => void setStarsFor(open, 0)}
+                    >
+                      Remove stars
+                    </button>
+                  )}
+                </div>
               )}
-              {open.role === "worker" && myWorkerStars[open.id] && <button className="ghost small" disabled>Star given</button>}
-              {open.role === "incharge" && !myStars[open.id] && (
-                <button className="small" disabled={busy === open.id} onClick={() => void giveStar(open)}>Give star</button>
+              {holdsRole(open, "worker") && !holdsRole(open, "incharge") && (
+                <button className="small" disabled={busy === open.id} onClick={() => void makeInchargeFor(open)}>Make incharge</button>
               )}
-              {open.role === "incharge" && myStars[open.id] && <button className="ghost small" disabled>Star given</button>}
               {open.role === "worker" && open.avatar_url && !open.photo_ok && (
                 <button className="ghost small" disabled={busy === open.id} onClick={() => void verifyPhoto(open, true)}>
                   Photo is a person
