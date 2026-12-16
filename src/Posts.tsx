@@ -391,7 +391,9 @@ export function PostsScreen({
               {`Already claimed by ${lockNames[p.locked_by] || "an agent"}`}
             </p>
           )}
-          {!p.locked_by && profile.role === "owner" && p.customer_id !== profile.id && keyed.includes(p.id) && (
+          {/* The agent role sees the lock on every post he holds a key for, his own post
+              included: on one account the same person can be the customer and the agent. */}
+          {!p.locked_by && profile.role === "owner" && keyed.includes(p.id) && (
             <button
               style={{ marginTop: 10 }}
               disabled={lockBusy === p.id}
