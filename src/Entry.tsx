@@ -193,7 +193,9 @@ export function RoleGate({
   const offers: { role: Role; title: string; sub: string; ico: string }[] = [
     { role: "owner", title: "Agent", sub: "I take catering contracts. Your shop details go to the platform for approval first.", ico: "🍲" },
     { role: "worker", title: "Worker", sub: "I work in catering jobs. Join straight away, no approval needed.", ico: "👷" },
-    { role: "customer", title: "Work", sub: "I need catering. Straight in, no profile to fill.", ico: "📞" },
+    // The Add role list keeps the word Customer here; everywhere else the role is
+    // labelled Work.
+    { role: "customer", title: "Customer", sub: "I need catering. Straight in, no profile to fill.", ico: "📞" },
   ];
   // One more way to come in as a customer. The name for it is not decided yet, so it
   // shows as a placeholder and cannot be picked.
