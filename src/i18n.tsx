@@ -53,6 +53,8 @@ const PATTERNS: Pattern[] = [
     ta: (m) => `${m[1]} வேலை இடம் திறந்திருக்கு.`,
   },
   { re: /^(\d+) people needed$/i, ta: (m) => `${m[1]} ஆட்கள் தேவை` },
+  { re: /^(\d+) people to cook for$/i, ta: (m) => `${m[1]} பேருக்கு சமைக்கணும்` },
+  { re: /^Food: (.+)$/i, ta: (m) => `சாப்பாடு: ${m[1]}` },
   { re: /^(\d+) new notifications?$/i, ta: (m) => `${m[1]} புதிய அறிவிப்பு` },
   { re: /^(\d+) (star|stars)$/i, ta: (m) => `${m[1]} நட்சத்திரம்` },
 ];
