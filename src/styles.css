@@ -75,3 +75,9 @@ button.tiny{padding:2px 6px;font-size:11px;margin:2px 0 0}
 .thread-send button{width:auto;margin:0;padding:0 16px}
 .thread-row{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);margin:0;font-weight:400}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--brand);flex:0 0 auto}
+
+/* admin sections */
+.tabs button .count{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:999px;background:rgba(0,0,0,.28);font-size:12px;line-height:18px;text-align:center}
+.tabs button.ghost .count{background:#1b2740;color:var(--muted)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;align-items:center}
+.row-actions button{margin:0}
