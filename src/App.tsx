@@ -351,6 +351,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [tab]);
 
+  // An account with no profile row would sit on a blank page for ever, so it is
+  // signed out and sent back to the sign-in screen.
+  useEffect(() => {
+    if (profileLoaded && !profile && session) void supabase.auth.signOut();
+  }, [profileLoaded, profile, session]);
+
   if (!ready) return <div className="app"><></></div>;
   if (!session) return <AuthScreen />;
   if (!profileLoaded || !profile) return <div className="app"><></></div>;
