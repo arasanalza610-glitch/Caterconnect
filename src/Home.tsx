@@ -27,6 +27,7 @@ export function HomeScreen({
   const isWorker = profile.role === "worker";
   const isIncharge = profile.role === "incharge";
   const isAgent = profile.role === "owner";
+  const isCustomer = !isWorker && !isIncharge && !isAgent;
   // Every role opens on what belongs to it: an incharge on his own incharges, a
   // worker on the incharges over him, an agent on the agents around him.
   // Home opens on the work itself; the other lists are one tap away in the same page.
@@ -74,13 +75,17 @@ export function HomeScreen({
   // A worker lives on incharges, so that is what his home opens on.
   // Customer posts are for agents only, so the chip is the agent's alone. Every role
   // starts on Work, and the lists it needs sit behind the other chips on this page.
-  const canSeePosts = isAgent;
+  // The chain is Customer -> Agent -> Incharge -> Worker. Each one's Work is the work
+  // the one above him gives him: a customer posts what he needs, an agent works the
+  // customers' posts, an incharge works the points he and the other incharges post, and
+  // a worker works the points an incharge puts up. Nobody sees the work of a step that
+  // is not his.
   const order: Section[] = isIncharge
     ? ["work", "incharges", "workers", "agents"]
     : isWorker
     ? ["work", "workers", "incharges", "agents"]
-    : canSeePosts
-    ? ["work", "agents", "incharges", "posts"]
+    : isAgent
+    ? ["work", "agents", "incharges"]
     : // A customer deals with the agents. The incharges are the workers' business, so
       // that chip is not on his page at all.
       ["work", "agents"];
@@ -166,15 +171,26 @@ export function HomeScreen({
         </>
       )}
 
-      {section === "work" && (
-        <WorkerHome
-          profile={profile}
-          districts={districts}
-          mode="work"
-          canVote={isWorker}
-          onProfileChange={async () => {}}
-        />
-      )}
+      {section === "work" &&
+        (isAgent || isCustomer ? (
+          // An agent's work is what the customers put up; a customer's work is putting
+          // up what he needs. The points an incharge posts are for workers, so they are
+          // not on either page.
+          <PostsScreen
+            profile={profile}
+            districts={districts}
+            embedded
+            onlyDistricts={viewDistricts(profile)}
+          />
+        ) : (
+          <WorkerHome
+            profile={profile}
+            districts={districts}
+            mode="work"
+            canVote={isWorker}
+            onProfileChange={async () => {}}
+          />
+        ))}
 
       {section === "workers" && (
         <>
@@ -198,16 +214,6 @@ export function HomeScreen({
               ))}
             </div>
           )}
-        </>
-      )}
-
-      {section === "posts" && canSeePosts && (
-        <>
-          <div className="card">
-            <h2 style={{ fontSize: 15 }}>Customer posts</h2>
-            <></>
-          </div>
-          <PostsScreen profile={profile} districts={districts} embedded onlyDistricts={viewDistricts(profile)} />
         </>
       )}
 
