@@ -390,7 +390,7 @@ function OpenWork({
     if (data === "full") return setErr("Catering full. This event has enough people now.");
     if (data === "closed") return setErr("This event is closed.");
     setMyApps((p) => ({ ...p, [job.id]: "applied" }));
-    setSaved("நான் வரேன் noted. The incharge will message you to confirm, and then add you to the event group.");
+    setSaved("Noted. The incharge will message you to confirm, and then add you to the event group.");
     void load();
   };
 
@@ -424,7 +424,7 @@ function OpenWork({
       delete next[job.id];
       return next;
     });
-    setSaved("நான் வரல noted. You can say நான் வரேன் again any time.");
+    setSaved("Noted. You can say I will come again any time.");
     void load();
   };
 
@@ -486,21 +486,21 @@ function OpenWork({
               ) : mine && canVote ? (
                 <div className="row" style={{ marginTop: 10 }}>
                   <button className="small" disabled={busy || preview} onClick={() => void vote(j)}>
-                    நான் வரேன் · I&apos;ll come ✓
+                    I&apos;ll come ✓
                   </button>
                   <button className="ghost small" disabled={busy || preview} onClick={() => void unvote(j)}>
-                    நான் வரல · I&apos;m not coming
+                    I&apos;m not coming
                   </button>
                 </div>
               ) : mine ? (
                 <p className="ok" style={{ margin: "8px 0 0" }}>
-                  நான் வரேன் · waiting for the incharge to message and confirm
+                  I&apos;ll come · waiting for the incharge to message and confirm
                 </p>
               ) : full || !canVote ? (
                 <></>
               ) : (
                 <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void vote(j)}>
-                  நான் வரேன் · I&apos;ll come
+                  I&apos;ll come
                 </button>
               )}
             </div>
