@@ -192,22 +192,24 @@ export function RoleGate({
   const toggle = (role: Role) =>
     setPicked((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]));
 
-  const finishAll = async () => {
+  // The queue is passed in rather than read from state: a fresh pick has not landed
+  // in state yet, and reading the old empty queue skipped every role's own form.
+  const finishAll = async (q: Role[]) => {
     // Land in a role that is usable straight away: a contractor still waiting for
     // approval should not be the role the app opens on.
-    const ready = queue.find((r) => r !== "owner") ?? queue[0];
+    const ready = q.find((r) => r !== "owner") ?? q[0];
     if (ready) await supabase.rpc("set_active_role", { p_role: ready });
     await onDone();
   };
 
-  const runFrom = async (start: number) => {
+  const runFrom = async (q: Role[], start: number) => {
     let i = start;
-    while (i < queue.length && queue[i] === "customer") {
+    while (i < q.length && q[i] === "customer") {
       await supabase.from("profiles").update({ role: "customer", role_chosen: true }).eq("id", profile.id);
       i += 1;
     }
-    if (i >= queue.length) {
-      await finishAll();
+    if (i >= q.length) {
+      await finishAll(q);
       return;
     }
     setStep(i);
@@ -220,16 +222,16 @@ export function RoleGate({
     const order: Role[] = (["owner", "worker", "customer"] as Role[]).filter((r) => picked.includes(r));
     setQueue(order);
     setBusy(false);
-    await runFrom(0);
+    await runFrom(order, 0);
   };
 
   if (queue.length > 0) {
     const current = queue[step];
     if (current === "worker") {
-      return <WorkerSetup profile={profile} districts={districts} onDone={() => runFrom(step + 1)} onBack={mode === "add" ? onCancel : undefined} />;
+      return <WorkerSetup profile={profile} districts={districts} onDone={() => runFrom(queue, step + 1)} onBack={mode === "add" ? onCancel : undefined} />;
     }
     if (current === "owner") {
-      return <ContractorApply profile={profile} districts={districts} onDone={() => runFrom(step + 1)} onBack={mode === "add" ? onCancel : undefined} />;
+      return <ContractorApply profile={profile} districts={districts} onDone={() => runFrom(queue, step + 1)} onBack={mode === "add" ? onCancel : undefined} />;
     }
   }
 
