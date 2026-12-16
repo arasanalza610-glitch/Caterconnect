@@ -125,7 +125,11 @@ export function MyProfile({
     await onProfileChange();
   };
 
-  useBackHandler("Back to profile", settings ? () => setSettings(false) : editing ? () => setEditing(false) : null);
+  useBackHandler(
+    "Back to profile",
+    settings ? () => setSettings(false) : editing ? () => setEditing(false) : null,
+    settings ? "Settings" : editing ? "Edit my profile" : undefined
+  );
 
   if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
 

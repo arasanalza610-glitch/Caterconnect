@@ -373,7 +373,10 @@ export default function App() {
         </div>
       )}
       {(() => {
-        const label = businessId ? "Caterer" : tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect";
+        // A sub-page inside a tab names itself, so the heading never says one thing
+        // while the screen shows another.
+        const label =
+          businessId ? "Caterer" : childBack?.title ?? tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect";
         // The magnifier is the way into search, so that screen carries no word of its own.
         const quiet = !businessId && activeTab === "search" && label === "Search";
         if (quiet) return null;

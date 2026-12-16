@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 
 // One back action at a time, owned by whichever screen is open, shown once in the
 // pinned bar at the top of the app.
-type Entry = { id: number; label: string; run: () => void } | null;
+type Entry = { id: number; label: string; run: () => void; title?: string } | null;
 
 let current: Entry = null;
 let seq = 0;
@@ -27,7 +27,7 @@ export function useBack() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
-export function useBackHandler(label: string, run: (() => void) | null | undefined) {
+export function useBackHandler(label: string, run: (() => void) | null | undefined, title?: string) {
   const held = useRef(run);
   held.current = run ?? null;
   const active = !!run;
@@ -38,6 +38,7 @@ export function useBackHandler(label: string, run: (() => void) | null | undefin
     current = {
       id,
       label,
+      title,
       run: () => {
         held.current?.();
       },
@@ -49,5 +50,5 @@ export function useBackHandler(label: string, run: (() => void) | null | undefin
         emit();
       }
     };
-  }, [active, label]);
+  }, [active, label, title]);
 }
