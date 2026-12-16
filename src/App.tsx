@@ -14,6 +14,8 @@ import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
 import { GroupsScreen } from "./Groups";
 import { tabsForRole } from "./preview";
+import { BackButton } from "./Back";
+import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
 type Tab = "search" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
@@ -158,6 +160,7 @@ export default function App() {
   }
 
   const effectiveRole: ViewRole = profile.role;
+  const back = useBack();
   const workerPoints = profile.role === "worker" && !isAdmin;
 
   // His own account is a contractor's account. The strip is the same as any other
@@ -235,6 +238,11 @@ export default function App() {
         </div>
       </div>
 
+      {back && (
+        <div className="backrow">
+          <BackButton onClick={back.run} label={back.label} />
+        </div>
+      )}
       <div className="screen-head">
         <h1>{businessId ? "Caterer" : tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect"}</h1>
       </div>

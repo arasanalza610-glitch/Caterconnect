@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BackButton } from "./Back";
+import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { SettingsScreen } from "./Settings";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
@@ -106,6 +106,8 @@ export function MyProfile({
     await onProfileChange();
   };
 
+  useBackHandler("Back to profile", settings ? () => setSettings(false) : editing ? () => setEditing(false) : null);
+
   if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
 
   const details = (
@@ -167,7 +169,6 @@ export function MyProfile({
   if (editing) {
     return (
       <div>
-        <BackButton onClick={() => setEditing(false)} label="Back to profile" />
         {details}
       </div>
     );

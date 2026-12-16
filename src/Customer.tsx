@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BackButton } from "./Back";
+import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { openBusiness } from "./App";
 import type { Business, District, Profile } from "./types";
@@ -58,9 +58,11 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
     };
   }, [id]);
 
+  useBackHandler("Back to search", onBack);
+
   return (
     <div>
-      <BackButton onClick={onBack} label="Back to search" />
+
       {state === "loading" && <p className="sub">Loading…</p>}
       {state === "pending" && (
         <div className="card">

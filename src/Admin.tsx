@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BackButton } from "./Back";
+import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 type DealMessage = { id: string; from_id: string; body: string; created_at: string };
 
@@ -75,6 +75,21 @@ export function AdminScreen({
   // His sketch puts the four role lists first: Contractors, Customers, Incharge, Workers.
   const [section, setSection] = useState<Section>("contractors");
   const [open, setOpen] = useState<Person | null>(null);
+  // The back arrow in the top bar follows whichever sub-view is open.
+  const backLabel = msgOpen ? "Back to messages" : dealOpen ? "Back to dealings" : section === "requests" || section === "promotions" ? "Back to people" : "";
+  useBackHandler(
+    backLabel || "Back",
+    msgOpen
+      ? () => setMsgOpen(null)
+      : dealOpen
+      ? () => setDealOpen(null)
+      : section === "requests" || section === "promotions"
+      ? () => {
+          setSection("contractors");
+          setDealOpen(null);
+        }
+      : null
+  );
   // Each role tab keeps its own district filter, so one role's pick never moves another's.
   const [roleDistrict, setRoleDistrict] = useState<Record<string, string>>({});
   const [q, setQ] = useState("");
@@ -465,20 +480,20 @@ export function AdminScreen({
 
       {(section === "requests" || section === "promotions") && (
         <div className="tabs wrap">
-          <BackButton onClick={() => setSection("contractors")} label="Back to people" />
+
         </div>
       )}
 
       {section === "deals" && dealOpen && (
         <div className="card">
-          <BackButton onClick={() => setDealOpen(null)} label="Back to dealings" />
+
           <DealThread a={dealOpen.a} b={dealOpen.b} aName={dealOpen.aName} bName={dealOpen.bName} />
         </div>
       )}
 
       {section === "deals" && msgOpen && (
         <div className="card">
-          <BackButton onClick={() => setMsgOpen(null)} label="Back to messages" />
+
           <Thread profile={profile} other={msgOpen.id} otherName={msgOpen.name} onClose={() => setMsgOpen(null)} />
         </div>
       )}
@@ -533,7 +548,7 @@ export function AdminScreen({
 
       {section === "deals" && (
         <div className="tabs wrap">
-          <BackButton onClick={() => { setSection("contractors"); setDealOpen(null); }} label="Back to people" />
+
         </div>
       )}
 

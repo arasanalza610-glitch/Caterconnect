@@ -136,6 +136,8 @@ button.avatar-btn{width:38px;height:38px;padding:0;margin:0;border-radius:999px;
 .prof-act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .prof-act:active{opacity:.7}
 
+/* back row: sits in the pinned bar directly above the section heading */
+.backrow{display:flex;align-items:center;min-height:44px;margin:-4px 0 0}
 /* back control: arrow only, 44px tap target */
 button.backbtn{width:44px;height:44px;padding:0;margin:0 0 6px -10px;background:transparent;border:0;border-radius:12px;color:var(--text);display:flex;align-items:center;justify-content:center}
 button.backbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

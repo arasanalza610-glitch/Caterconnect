@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BackButton } from "./Back";
+import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
@@ -221,9 +221,8 @@ export function RoleGate({
   );
 }
 
-function BackBar({ onBack }: { onBack?: () => void }) {
-  if (!onBack) return null;
-  return <BackButton onClick={onBack} />;
+function useBackBar(onBack?: () => void) {
+  useBackHandler("Back", onBack);
 }
 
 function WorkerSetup({
@@ -248,6 +247,8 @@ function WorkerSetup({
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+
+  useBackBar(onBack);
 
   const save = async () => {
     setErr("");
@@ -282,7 +283,7 @@ function WorkerSetup({
 
   return (
     <div className="app">
-      <BackBar onBack={onBack} />
+      {null}
       <h1>Your worker profile</h1>
       <p className="sub">All of these are needed to join as a worker: a photo of yourself, your name, age, district, area and phone.</p>
       <div className="card">
@@ -337,6 +338,8 @@ export function ContractorApply({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
+  useBackBar(onBack);
+
   const toggleType = (t: string) => setTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
 
   const submit = async () => {
@@ -387,7 +390,7 @@ export function ContractorApply({
 
   return (
     <div className="app">
-      <BackBar onBack={onBack} />
+
       <h1>Contractor sign up</h1>
       <p className="sub">
         Fill your shop details and add a photo as proof. After you send it, the platform owner checks it and lets you in.
