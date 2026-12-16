@@ -164,7 +164,9 @@ export default function App() {
   // contractor's; everything only he can do is opened from the Admin panel the
   // crown leads to, so none of those tabs take a slot here.
   const adminTabs: { id: Tab; label: string; hidden?: boolean }[] = [
-    { id: "search", label: "Search" },
+    // The magnifier in the top bar opens search, so it takes no slot in the strip.
+    // It is still the screen he lands on, and its heading still says Search.
+    { id: "search", label: "Search", hidden: true },
     { id: "incharges", label: "Incharges" },
     { id: "groups", label: "Groups" },
     { id: "business", label: "My business" },
