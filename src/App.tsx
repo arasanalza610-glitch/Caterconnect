@@ -181,6 +181,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="topbar">
       <div className="appbar">
         <div className="brand">CaterConnect</div>
         <div className="appbar-actions">
@@ -214,6 +215,11 @@ export default function App() {
         </div>
       </div>
 
+      <div className="screen-head">
+        <h1>{businessId ? "Caterer" : tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect"}</h1>
+      </div>
+      </div>
+
       <div className="tabs">
         {tabs.filter((t) => !t.hidden).map((t) => (
           <button
@@ -227,10 +233,6 @@ export default function App() {
         ))}
       </div>
 
-      {/* Says where you are, and stays there while the page scrolls. */}
-      <div className="screen-head">
-        <h1>{businessId ? "Caterer" : tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect"}</h1>
-      </div>
 
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
