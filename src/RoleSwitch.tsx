@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { ROLE_LABEL } from "./types";
 import type { Profile, Role } from "./types";
@@ -19,8 +19,9 @@ export function RoleSwitch({
 }) {
   const [roles, setRoles] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
-  // The role picked to give up, held here so the sheet can ask first.
-  const [drop, setDrop] = useState("");
+  // Long press on a role opens a small menu on that role, with Remove in it.
+  const [menu, setMenu] = useState<{ role: string; x: number; y: number } | null>(null);
+  const press = useRef<{ timer: number | null; held: boolean }>({ timer: null, held: false });
 
   useEffect(() => {
     let alive = true;
@@ -59,7 +60,7 @@ export function RoleSwitch({
       if (left.length > 0) await supabase.rpc("set_active_role", { p_role: left[0] });
     }
     setBusy("");
-    setDrop("");
+    setMenu(null);
     await onChanged();
   };
 
@@ -79,47 +80,69 @@ export function RoleSwitch({
       </div>
       <div style={{ marginTop: 6 }}>
         {shown.map((r) => (
-          <span key={r} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <button
-              type="button"
-              className={r === profile.role ? "chip on" : "chip"}
-              disabled={!!busy}
-              onClick={() => void pick(r)}
-            >
-              {ROLE_LABEL[r as keyof typeof ROLE_LABEL] ?? r}
-              {r === profile.role ? " · current" : ""}
-            </button>
-            {shown.length > 1 && (
-              <button
-                type="button"
-                className="chip"
-                aria-label={`Give up ${r}`}
-                disabled={!!busy}
-                onClick={() => setDrop(r)}
-                style={{ padding: "2px 8px" }}
-              >
-                ×
-              </button>
-            )}
-          </span>
+          <button
+            key={r}
+            type="button"
+            className={r === profile.role ? "chip on" : "chip"}
+            disabled={!!busy}
+            onPointerDown={(e) => {
+              press.current.held = false;
+              const x = e.clientX;
+              const y = e.clientY;
+              press.current.timer = window.setTimeout(() => {
+                press.current.held = true;
+                setMenu({ role: r, x, y });
+              }, 500);
+            }}
+            onPointerUp={() => {
+              if (press.current.timer) window.clearTimeout(press.current.timer);
+              press.current.timer = null;
+            }}
+            onPointerLeave={() => {
+              if (press.current.timer) window.clearTimeout(press.current.timer);
+              press.current.timer = null;
+            }}
+            onClick={() => {
+              // The tap that opened the menu does not also switch the role.
+              if (press.current.held) {
+                press.current.held = false;
+                return;
+              }
+              void pick(r);
+            }}
+          >
+            {ROLE_LABEL[r as keyof typeof ROLE_LABEL] ?? r}
+            {r === profile.role ? " · current" : ""}
+          </button>
         ))}
       </div>
 
-      {drop && (
-        <div className="sheet" onClick={() => setDrop("")}>
-          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Give up {ROLE_LABEL[drop as keyof typeof ROLE_LABEL] ?? drop}?</h3>
-            <p className="sub" style={{ marginTop: 4 }}>
-              இந்த பாத்திரத்தை விட்டு விலகணுமா? அதன் பக்கங்கள் மட்டும் போகும், கணக்கு அப்படியே இருக்கும்.
-            </p>
-            <button type="button" disabled={!!busy} onClick={() => void giveUp(drop)}>
-              Give up
-            </button>
-            <button className="ghost" type="button" onClick={() => setDrop("")}>
-              Keep it
+      {menu && (
+        <>
+          <div style={{ position: "fixed", inset: 0, zIndex: 59 }} onClick={() => setMenu(null)} />
+          <div
+            style={{
+              position: "fixed",
+              left: Math.min(menu.x, (window.innerWidth || 360) - 150),
+              top: menu.y + 6,
+              zIndex: 61,
+              background: "var(--card)",
+              border: "1px solid var(--line)",
+              borderRadius: 12,
+              padding: 6,
+              boxShadow: "0 8px 24px rgba(0,0,0,.45)",
+            }}
+          >
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => void giveUp(menu.role)}
+              style={{ margin: 0, background: "transparent", color: "#f87171", padding: "8px 14px" }}
+            >
+              Remove {ROLE_LABEL[menu.role as keyof typeof ROLE_LABEL] ?? menu.role}
             </button>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
