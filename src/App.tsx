@@ -168,7 +168,8 @@ export default function App() {
     // It is still the screen he lands on, and its heading still says Search.
     { id: "search", label: "Search", hidden: true },
     { id: "incharges", label: "Incharges" },
-    { id: "groups", label: "Groups" },
+    // The plus in the top bar opens the groups list and its create form.
+    { id: "groups", label: "Groups", hidden: true },
     { id: "business", label: "My business" },
     { id: "messages", label: "Messages" },
     // Opened from the Admin panel.
@@ -197,6 +198,14 @@ export default function App() {
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.6-3.6" />
+              </svg>
+            </button>
+          )}
+          {isAdmin && (
+            <button className="iconbtn" aria-label="Groups" onClick={() => setTab("groups")}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
               </svg>
             </button>
           )}
