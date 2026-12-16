@@ -15,6 +15,7 @@ export type Profile = {
   age: number | null;
   avatar_url: string | null;
   photo_ok: boolean;
+  can_give_stars: boolean;
   role_chosen: boolean;
   removed_at: string | null;
 };

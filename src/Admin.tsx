@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { starText } from "./types";
 import type { Business, District, Profile } from "./types";
 
-type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok"> & {
+type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok" | "can_give_stars"> & {
   stars?: number;
 };
 
@@ -40,7 +40,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
     const { data: people } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
+      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok,can_give_stars")
       .order("created_at", { ascending: false })
       .limit(300);
     const all = ((people as (Person & { is_admin: boolean })[]) ?? []).filter((p) => !p.is_admin);
@@ -88,6 +88,17 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     setBusy("");
     if (error) return setErr(error.message);
     setSaved((w.full_name || "Worker") + (ok ? " photo accepted." : " photo marked as not a person."));
+    void load();
+  };
+
+  const setStars = async (c: Person, ok: boolean) => {
+    setBusy(c.id);
+    setErr("");
+    setSaved("");
+    const { error } = await supabase.rpc("admin_set_can_give_stars", { p_user: c.id, p_ok: ok });
+    setBusy("");
+    if (error) return setErr(error.message);
+    setSaved((c.full_name || "Contractor") + (ok ? " can give stars now." : " can no longer give stars."));
     void load();
   };
 
@@ -180,7 +191,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
       <div className="card">
         <h2>Contractors</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>Removing a contractor also takes their listing out of customer search.</p>
+        <p className="sub" style={{ marginBottom: 8 }}>Removing a contractor also takes their listing out of customer search. Only contractors you allow can give stars.</p>
         {contractors.length === 0 && !loading && <p className="sub" style={{ margin: 0 }}>No contractors yet.</p>}
         {contractors.map((c) => {
           const biz = reviewed.find((b) => b.owner_id === c.id) ?? pending.find((b) => b.owner_id === c.id);
@@ -193,16 +204,24 @@ export function AdminScreen({ districts }: { districts: District[] }) {
                   <span className="tag" style={biz?.status === "approved" ? { color: "var(--ok)" } : { color: "#fca5a5" }}>
                     {biz ? biz.status : "no listing"}
                   </span>
+                  <span className="tag" style={c.can_give_stars ? { color: "var(--ok)" } : {}}>
+                    Stars {c.can_give_stars ? "on" : "off"}
+                  </span>
                   {c.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
                 </div>
               </div>
-              <button
-                className="ghost small"
-                disabled={busy === c.id}
-                onClick={() => void removePerson(c, !c.removed_at)}
-              >
-                {c.removed_at ? "Restore" : "Remove"}
-              </button>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <button className="ghost small" disabled={busy === c.id} onClick={() => void setStars(c, !c.can_give_stars)}>
+                  {c.can_give_stars ? "Stop stars" : "Allow stars"}
+                </button>
+                <button
+                  className="ghost small"
+                  disabled={busy === c.id}
+                  onClick={() => void removePerson(c, !c.removed_at)}
+                >
+                  {c.removed_at ? "Restore" : "Remove"}
+                </button>
+              </div>
             </div>
           );
         })}

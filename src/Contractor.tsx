@@ -36,6 +36,8 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [districtId, profile.id]);
 
+  const canStar = profile.can_give_stars || profile.is_admin;
+
   const giveStar = async (w: WorkerCard) => {
     setBusy(w.id);
     setErr("");
@@ -65,6 +67,11 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
         {err && <p className="err">{err}</p>}
         {note && <p className="ok">{note}</p>}
         <button className="ghost" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh list"}</button>
+        {!canStar && (
+          <p className="sub" style={{ margin: "8px 0 0" }}>
+            Giving stars is switched off for your account. Ask the platform owner to turn it on.
+          </p>
+        )}
       </div>
 
       {!loading && rows.length === 0 && <p className="empty">No workers in this district yet.</p>}
@@ -92,13 +99,14 @@ export function WorkersBrowse({ profile, districts }: { profile: Profile; distri
             {w.skills && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{w.skills}</p>}
             {w.experience && <p className="sub" style={{ margin: "4px 0 0" }}>{w.experience}</p>}
             <div className="row" style={{ marginTop: 8 }}>
-              {given[w.id] ? (
-                <button className="ghost" disabled>Star given</button>
-              ) : (
-                <button disabled={busy === w.id} onClick={() => void giveStar(w)}>
-                  {busy === w.id ? "Saving…" : "Give a star"}
-                </button>
-              )}
+              {canStar &&
+                (given[w.id] ? (
+                  <button className="ghost" disabled>Star given</button>
+                ) : (
+                  <button disabled={busy === w.id} onClick={() => void giveStar(w)}>
+                    {busy === w.id ? "Saving…" : "Give a star"}
+                  </button>
+                ))}
               {w.phone ? (
                 <a className="call" href={"tel:" + w.phone} style={{ flex: 1 }}>Call {w.phone}</a>
               ) : (

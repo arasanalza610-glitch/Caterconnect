@@ -72,7 +72,7 @@ export default function App() {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,district_id,area,skills,experience,is_admin,age,avatar_url,photo_ok,role_chosen,removed_at")
+      .select("id,full_name,phone,role,district_id,area,skills,experience,is_admin,age,avatar_url,photo_ok,can_give_stars,role_chosen,removed_at")
       .eq("id", session.user.id)
       .maybeSingle();
     setProfile((data as Profile) ?? null);
