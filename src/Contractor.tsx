@@ -330,7 +330,9 @@ export function MyBusiness({
           Status:{" "}
           <b style={{ color: row.is_platform || (row.status === "approved" && row.active) ? "var(--ok)" : "#fca5a5" }}>
             {row.is_platform
-              ? "Shown at the top of the customer list"
+              ? row.active
+                ? "Shown at the top of the customer list"
+                : "Hidden from customers until the platform turns it on"
               : row.status !== "approved"
                 ? "Hidden from search until it is approved"
                 : row.active
