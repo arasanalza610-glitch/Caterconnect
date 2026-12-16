@@ -307,7 +307,7 @@ export function PostsScreen({
               {lockBusy === p.id ? "Locking…" : "🔒 Lock this post"}
             </button>
           )}
-          {p.customer_id !== profile.id && !p.locked_by && (
+          {!p.locked_by && (
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
                 {`Call ${postPhone(p)}`}
@@ -315,6 +315,10 @@ export function PostsScreen({
               <button
                 className="small"
                 style={{ flex: 1 }}
+                // His own post: the button is there, the way it is on every post, but
+                // there is nobody to write to on it.
+                disabled={p.customer_id === profile.id}
+                title={p.customer_id === profile.id ? "This is your own post" : undefined}
                 onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })}
               >
                 Message
