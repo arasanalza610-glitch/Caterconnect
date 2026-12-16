@@ -387,6 +387,8 @@ export default function App() {
         onDone={async () => {
           localStorage.removeItem("hh_role_exit");
           setRoleExit(false);
+          // A role opens at its own first page, not wherever the last role was left.
+          setTab("home");
           await loadProfile();
         }}
         onSignOut={() => {
