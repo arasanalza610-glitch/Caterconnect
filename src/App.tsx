@@ -48,6 +48,7 @@ export default function App() {
   const [businessLoaded, setBusinessLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("search");
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
+  const [unread, setUnread] = useState(0);
   // Called here, above every early return, so the hook count never changes.
   const childBack = useBack();
   const businessId = useBusinessParam();
@@ -67,6 +68,35 @@ export default function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Unread messages for this account: a live watch plus a slow poll as a backstop.
+  useEffect(() => {
+    const me = profile?.id;
+    if (!me) {
+      setUnread(0);
+      return;
+    }
+    let alive = true;
+    const refresh = async () => {
+      const { count } = await supabase
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("to_id", me)
+        .is("read_at", null);
+      if (alive) setUnread(count ?? 0);
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 30000);
+    const channel = supabase
+      .channel("unread-" + me)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `to_id=eq.${me}` }, () => void refresh())
+      .subscribe();
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [profile?.id]);
 
   useEffect(() => {
     supabase
@@ -227,6 +257,20 @@ export default function App() {
               </svg>
             </button>
           )}
+          <button
+            className="iconbtn bell"
+            aria-label={unread > 0 ? unread + " unread messages" : "Messages"}
+            onClick={() => {
+              setTab("messages");
+              setUnread(0);
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5s1.5-1.5 1.5-5.5z" />
+              <path d="M10 18.5a2 2 0 0 0 4 0" />
+            </svg>
+            {unread > 0 && <span className="bell-dot">{unread > 9 ? "9+" : unread}</span>}
+          </button>
           {isAdmin && (
             <button
               className="iconbtn"
