@@ -234,9 +234,9 @@ export function PostsScreen({
               .join(" · ")}
           </div>
           {p.food_details && (
-            <div className="meta" style={{ marginTop: 6 }}>Food: {p.food_details}</div>
+            <div className="meta" style={{ marginTop: 6 }}>{`Food: ${p.food_details}`}</div>
           )}
-          {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{p.guests} people to cook for</div> : null}
+          {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{`${p.guests} people to cook for`}</div> : null}
           {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{p.note}</p>}
           <div className="meta" style={{ marginTop: 8 }}>
             Posted by {p.profiles?.full_name || "a customer"}
