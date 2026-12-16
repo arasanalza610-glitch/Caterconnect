@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import { ROLE_LABEL } from "./types";
+import { ROLE_LABEL, initials } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 import { AuthScreen, ContractorApply, PendingHold, RemovedScreen, RoleGate } from "./Entry";
 import { BusinessDetail, CustomerDetails, SearchScreen } from "./Customer";
@@ -179,6 +179,8 @@ export default function App() {
     { id: "points", label: "Service points" },
     { id: "business", label: "Platform" },
     { id: "admin", label: "Admin" },
+    { id: "messages", label: "Messages" },
+    { id: "me", label: "My details" },
   ];
 
   const tabs: { id: Tab; label: string }[] = isAdmin && !previewing ? adminTabs : (tabsForRole(effectiveRole) as { id: Tab; label: string }[]);
@@ -194,16 +196,32 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="head">
-        <div>
-          <h1>CaterConnect</h1>
-          <div className="who">
-            {profile.full_name || "You"} · {isAdmin ? "Admin" : ROLE_LABEL[profile.role]}
-          </div>
+      <div className="appbar">
+        <div className="brand">CaterConnect</div>
+        <div className="appbar-actions">
+          {tabs.some((t) => t.id === "search") && (
+            <button className="iconbtn" aria-label="Search" onClick={() => setTab("search")}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.6-3.6" />
+              </svg>
+            </button>
+          )}
+          {tabs.some((t) => t.id === "messages") && (
+            <button className="iconbtn" aria-label="Messages" onClick={() => setTab("messages")}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-6.2A8 8 0 0 1 13 4a8 8 0 0 1 8 8z" />
+              </svg>
+            </button>
+          )}
+          <button
+            className="avatar-btn"
+            aria-label="Profile"
+            onClick={() => setTab(tabs.some((t) => t.id === "me") ? "me" : "profile")}
+          >
+            {initials(profile.full_name)}
+          </button>
         </div>
-        <button className="link" onClick={() => void supabase.auth.signOut()}>
-          Sign out
-        </button>
       </div>
 
       {isAdmin && (
@@ -271,6 +289,15 @@ export default function App() {
         <AdminScreen districts={districts} />
       )}
       </PreviewContext.Provider>
+
+      <div className="foot">
+        <span>
+          {profile.full_name || "You"} · {isAdmin ? "Admin" : ROLE_LABEL[profile.role]}
+        </span>
+        <button className="link" onClick={() => void supabase.auth.signOut()}>
+          Sign out
+        </button>
+      </div>
     </div>
   );
 }

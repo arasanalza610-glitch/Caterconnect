@@ -97,3 +97,14 @@ button.tiny{padding:2px 6px;font-size:11px;margin:2px 0 0}
 .ghead h2{margin:0}
 button.plus{width:36px;height:36px;padding:0;margin:0;border-radius:999px;font-size:20px;line-height:1;flex:0 0 auto}
 .tag button.link{color:var(--muted);padding:0 0 0 4px;font-size:12px}
+
+/* top app bar */
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0 10px}
+.brand{font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--brand)}
+.appbar-actions{display:flex;align-items:center;gap:8px}
+button.iconbtn{width:38px;height:38px;padding:0;margin:0;border-radius:999px;background:#0f1728;border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center}
+button.iconbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.avatar-btn{width:38px;height:38px;padding:0;margin:0;border-radius:999px;background:var(--brand);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;border:0;flex:0 0 auto}
+.viewas{top:56px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot button.link{width:auto;margin:0}
