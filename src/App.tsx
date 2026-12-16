@@ -20,6 +20,7 @@ import { NotificationsScreen } from "./Notifications";
 import { PostsScreen } from "./Posts";
 import { HomeScreen } from "./Home";
 import { SettingsScreen } from "./Settings";
+import { RoleHome } from "./RoleHome";
 import { BackButton } from "./Back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
@@ -189,6 +190,9 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
+  // Logging out ends the role you are in, not the account. The flag keeps the
+  // account signed in and lands on the role list, on this device only.
+  const [roleExit, setRoleExit] = useState(() => localStorage.getItem("hh_role_exit") === "1");
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [districts, setDistricts] = useState<District[]>([]);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -375,6 +379,24 @@ export default function App() {
   if (!ready) return <div className="app"><></></div>;
   if (!session) return <AuthScreen />;
   if (!profileLoaded || !profile) return <div className="app"><></></div>;
+
+  if (roleExit && !isAdmin) {
+    return (
+      <RoleHome
+        profile={profile}
+        onDone={async () => {
+          localStorage.removeItem("hh_role_exit");
+          setRoleExit(false);
+          await loadProfile();
+        }}
+        onSignOut={() => {
+          localStorage.removeItem("hh_role_exit");
+          setRoleExit(false);
+          void supabase.auth.signOut();
+        }}
+      />
+    );
+  }
 
   if (profile.removed_at && !isAdmin) {
     return <RemovedScreen onSignOut={() => void supabase.auth.signOut()} />;
@@ -605,7 +627,14 @@ export default function App() {
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "settings" ? (
-        <SettingsScreen profile={profile} onBack={() => setTab(settingsFrom)} />
+        <SettingsScreen
+          profile={profile}
+          onBack={() => setTab(settingsFrom)}
+          onLogout={() => {
+            localStorage.setItem("hh_role_exit", "1");
+            setRoleExit(true);
+          }}
+        />
       ) : activeTab === "home" ? (
         <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} />
       ) : activeTab === "search" ? (

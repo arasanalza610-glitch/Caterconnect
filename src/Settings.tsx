@@ -25,7 +25,17 @@ function isIos() {
 
 // Settings is a short list of rows. Each row says what it is and nothing more;
 // the explaining lives on the screen the row opens.
-export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: () => void }) {
+export function SettingsScreen({
+  profile,
+  onBack,
+  onLogout,
+}: {
+  profile: Profile;
+  onBack: () => void;
+  // Leaving a role is not leaving the account: this hands the person back to the
+  // role list, still signed in.
+  onLogout?: () => void;
+}) {
   const [ownerId, setOwnerId] = useState("");
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -166,7 +176,7 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
 
       {note && <p className="sub" style={{ margin: "10px 2px 0" }}>{note}</p>}
 
-      <button className="setrow danger" type="button" style={{ marginTop: 18 }} onClick={() => void supabase.auth.signOut()}>
+      <button className="setrow danger" type="button" style={{ marginTop: 18 }} onClick={() => (onLogout ? onLogout() : void supabase.auth.signOut())}>
         Log out
       </button>
 
