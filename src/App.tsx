@@ -344,6 +344,13 @@ export default function App() {
       });
   }, [profile, isAdmin, isContractor]);
 
+  // Every screen opens at its own top, so its first card cannot sit hidden behind
+  // the sticky header when the previous screen was scrolled down. This sits above
+  // the early returns below, because a hook after them breaks the render.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [tab]);
+
   if (!ready) return <div className="app"><></></div>;
   if (!session) return <AuthScreen />;
   if (!profileLoaded || !profile) return <div className="app"><></></div>;
@@ -424,10 +431,6 @@ export default function App() {
   const stripTabs = tabs.filter((t) => !t.hidden);
   const activeTab: Tab = tab && tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";
 
-  // Same rule for every other way a screen opens: back, a notification, a sheet.
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [activeTab]);
   if (stripTabs.some((t) => t.id === activeTab)) lastStrip.current = activeTab;
   const pushedGroups = isAdmin && activeTab === "groups";
   const pushedNotes = activeTab === "notifications";
