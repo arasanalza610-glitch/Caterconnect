@@ -108,16 +108,6 @@ export function HomeScreen({
         </div>
       )}
 
-      {isIncharge && (
-        <div className="card">
-          <h2>Workers</h2>
-          <div className="row">
-            <button onClick={() => onOpen?.("workers")}>Workers</button>
-            <button className="ghost" onClick={() => onOpen?.("points")}>Points</button>
-          </div>
-        </div>
-      )}
-
       {isWorker && (
         <div className="card">
           <h2>Work</h2>
