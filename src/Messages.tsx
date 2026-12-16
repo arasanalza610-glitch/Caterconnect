@@ -191,8 +191,6 @@ export function MessagesScreen({
 
   return (
     <div>
-      <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Messages</h2>
-
       {loading && <p className="sub">Loading…</p>}
       {!loading && rows.length === 0 && <p className="empty">No messages yet.</p>}
       <div className="list">

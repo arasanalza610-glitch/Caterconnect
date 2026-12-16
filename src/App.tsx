@@ -47,7 +47,9 @@ export default function App() {
   const [districts, setDistricts] = useState<District[]>([]);
   const [business, setBusiness] = useState<Business | null>(null);
   const [businessLoaded, setBusinessLoaded] = useState(false);
-  const [tab, setTab] = useState<Tab>("search");
+  // No tab until the role is known: the app opens on the role's own main page, which
+  // is also where the home icon goes.
+  const [tab, setTab] = useState<Tab | null>(null);
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
@@ -267,7 +269,7 @@ export default function App() {
     : roleTabs;
 
   const stripTabs = tabs.filter((t) => !t.hidden);
-  const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";
+  const activeTab: Tab = tab && tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";
   if (stripTabs.some((t) => t.id === activeTab)) lastStrip.current = activeTab;
   const pushedGroups = isAdmin && activeTab === "groups";
   const pushedNotes = activeTab === "notifications";
