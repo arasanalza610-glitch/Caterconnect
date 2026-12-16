@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { CropSheet } from "./Crop";
+import { PhotoInput } from "./PhotoInput";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
@@ -77,12 +78,6 @@ export function MyProfile({
 
   const isCustomer = role === "customer";
   const isContractor = role === "owner";
-
-  const changePhoto = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setErr("");
-    setPendingPhoto(files[0]);
-  };
 
   const uploadFramed = async (file: File) => {
     setUploading(true);
@@ -218,10 +213,11 @@ export function MyProfile({
         </div>
       )}
       {isContractor && (
-        <label className="upload">
-          <span>{uploading ? "Uploading…" : avatar ? "Change photo" : "Add your photo"}</span>
-          <input type="file" accept="image/*" onChange={(e) => void changePhoto(e.target.files)} disabled={uploading} />
-        </label>
+        <PhotoInput
+          label={uploading ? "Uploading…" : avatar ? "Change photo" : "Add your photo"}
+          disabled={uploading}
+          onPick={(f) => setPendingPhoto(f)}
+        />
       )}
       <label>Name</label>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
@@ -305,18 +301,13 @@ export function MyProfile({
             ) : (
               <div className="avatar big empty-avatar">{initials(profile.full_name)}</div>
             )}
-            <label className="upload" style={{ flex: 1 }}>
-              <span>{ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add your photo"}</span>
-              <input
-                type="file"
-                accept="image/*"
-                                disabled={ownerBusy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) setPendingOwnerPhoto(f);
-                }}
+            <div style={{ flex: 1 }}>
+              <PhotoInput
+                label={ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add your photo"}
+                disabled={ownerBusy}
+                onPick={(f) => setPendingOwnerPhoto(f)}
               />
-            </label>
+            </div>
           </div>
         </div>
       )}

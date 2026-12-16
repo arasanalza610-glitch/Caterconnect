@@ -233,3 +233,8 @@ button.setrow.danger:hover{background:rgba(248,113,113,.08)}
 /* Tamil letters carry tall marks, so headings need room above and below them. */
 h1{line-height:1.45}
 h2{line-height:1.4}
+
+/* Two ways to add a photo: the camera, or what is already on the phone. */
+.photoinput-label{font-size:12px;color:var(--muted);margin:10px 0 6px}
+.photoinput-row{display:flex;gap:8px}
+.photoinput-row .upload{margin:0;flex:1}

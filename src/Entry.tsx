@@ -3,6 +3,7 @@ import { useBackHandler } from "./back";
 import { ROLE_LABEL } from "./types";
 import { supabase } from "./supabase";
 import { CropSheet } from "./Crop";
+import { PhotoInput } from "./PhotoInput";
 import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 
@@ -103,14 +104,6 @@ function PhotoPicker({
   const [note, setNote] = useState("");
   const [pending, setPending] = useState<File | null>(null);
 
-  // A picked file is framed first, then uploaded, so the circle never crops a face.
-  const add = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setErr("");
-    setNote("");
-    setPending(files[0]);
-  };
-
   const upload = async (file: File) => {
     setBusy(true);
     setErr("");
@@ -156,10 +149,7 @@ function PhotoPicker({
         ))}
       </div>
       {photos.length < max && (
-        <label className="upload">
-          <span>{busy ? "Checking photo…" : "Add photo"}</span>
-          <input type="file" accept="image/*" onChange={(e) => add(e.target.files)} disabled={busy} />
-        </label>
+        <PhotoInput label={busy ? "Checking photo…" : "Add photo"} disabled={busy} onPick={(f) => setPending(f)} />
       )}
       {pending && (
         <CropSheet
