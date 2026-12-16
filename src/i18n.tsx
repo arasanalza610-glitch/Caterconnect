@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
+import { LABELS, TA } from "./i18n.ta";
 
 // Three ways to read CaterConnect.
 //   ta  - Tamil only
@@ -14,93 +15,47 @@ export const LANG_LABEL: Record<Lang, string> = {
   mix: "தமிழ் & English",
 };
 
-// One entry per English string the app shows. `label` marks a short interface
-// word, which is the only thing the mixed mode keeps in English.
-type Entry = { ta: string; label?: boolean };
-
 // A string that carries a number or a name needs a pattern instead of a fixed
 // entry. `label` works the same way: keep the English word in the mixed mode.
 type Pattern = { re: RegExp; ta: (m: RegExpMatchArray) => string; label?: boolean };
 
-const DICT: Record<string, Entry> = {
-  // Shell
-  CaterConnect: { ta: "CaterConnect", label: true },
-  Home: { ta: "முகப்பு", label: true },
-  Posts: { ta: "பதிவுகள்", label: true },
-  Messages: { ta: "செய்திகள்", label: true },
-  Settings: { ta: "அமைப்புகள்", label: true },
-  Profile: { ta: "சுயவிவரம்", label: true },
-  Search: { ta: "தேடல்", label: true },
-  Notifications: { ta: "அறிவிப்புகள்", label: true },
-  Work: { ta: "வேலை", label: true },
-  Business: { ta: "கடை", label: true },
-  Admin: { ta: "நிர்வாகம்", label: true },
-  Groups: { ta: "குழுக்கள்", label: true },
-  Points: { ta: "புள்ளிகள்", label: true },
-  Back: { ta: "பின்", label: true },
-  Cancel: { ta: "ரத்து", label: true },
-  Save: { ta: "சேமி", label: true },
-  Add: { ta: "சேர்", label: true },
-  Delete: { ta: "நீக்கு", label: true },
-  Close: { ta: "மூடு", label: true },
-  Send: { ta: "அனுப்பு", label: true },
-  Edit: { ta: "திருத்து", label: true },
-  Next: { ta: "அடுத்து", label: true },
-  Done: { ta: "முடிந்தது", label: true },
-  Continue: { ta: "தொடரவும்", label: true },
-  Call: { ta: "கூப்பிடு", label: true },
-  Message: { ta: "செய்தி", label: true },
+// One entry per English string the app shows.
+type Entry = { ta: string; label?: boolean };
 
-  // Sign in and sign up
-  "Log in": { ta: "உள்நுழை", label: true },
-  "Log out": { ta: "வெளியேறு", label: true },
-  "Create an account": { ta: "புது கணக்கு", label: true },
-  "Create account": { ta: "கணக்கை உருவாக்கு", label: true },
-  Email: { ta: "மின்னஞ்சல்", label: true },
-  Password: { ta: "கடவுச்சொல்", label: true },
-  "Your name": { ta: "உங்கள் பெயர்", label: true },
-  "Catering customers, catering contractors and catering workers, district by district.": {
-    ta: "சமையல் வாடிக்கையாளர்கள், ஒப்பந்ததாரர்கள், வேலையாட்கள் - மாவட்டம் வாரியாக.",
+// One entry per English string the app shows, plus the list of short interface
+// words that the mixed mode keeps in English. The sheet lives in i18n.ta.ts.
+const DICT: Record<string, Entry> = {};
+for (const [en, ta] of Object.entries(TA)) DICT[en] = { ta, label: LABELS[en] === true };
+
+const PATTERNS: Pattern[] = [
+  // Numbers inside a sentence need a pattern; the rest of the wording is fixed.
+  {
+    re: /^(\d+) minutes? ago$/,
+    ta: (m) => (m[1] === "1" ? "1 நிமிஷத்துக்கு முன்னாடி" : `${m[1]} நிமிஷங்களுக்கு முன்னாடி`),
+    label: true,
   },
-  "Already have an account? Log in": { ta: "ஏற்கனவே கணக்கு இருக்கா? உள்நுழை" },
-  "New here? Create an account": { ta: "புதுசா? கணக்கு உருவாக்கு" },
-
-  // Roles
-  Roles: { ta: "பாத்திரங்கள்", label: true },
-  "+ Add a role": { ta: "+ பாத்திரம் சேர்", label: true },
-  "Add a role": { ta: "பாத்திரம் சேர்" },
-  Customer: { ta: "வாடிக்கையாளர்", label: true },
-  Worker: { ta: "வேலையாள்", label: true },
-  Agent: { ta: "முகவர்", label: true },
-  Incharge: { ta: "பொறுப்பாளர்", label: true },
-  "Customer · current": { ta: "வாடிக்கையாளர் · தற்போதைய", label: true },
-
-  // Settings
-  Language: { ta: "மொழி", label: true },
-  "Which language should CaterConnect use? This is remembered for your account.": {
-    ta: "CaterConnect எந்த மொழியில் இருக்கணும்? இது உங்க கணக்குக்கு நினைவில் இருக்கும்.",
+  {
+    re: /^(\d+) hours? ago$/,
+    ta: (m) => (m[1] === "1" ? "1 மணி நேரத்துக்கு முன்னாடி" : `${m[1]} மணி நேரங்களுக்கு முன்னாடி`),
+    label: true,
   },
-  "Message owner": { ta: "உரிமையாளருக்கு செய்தி" },
-  "Install app": { ta: "செயலியை நிறுவு" },
-  "Turn alerts on": { ta: "அறிவிப்பை ஆன் செய்" },
-  "Turn alerts off": { ta: "அறிவிப்பை ஆஃப் செய்" },
-  Working: { ta: "வேலை நடக்குது…" },
-  "Working…": { ta: "வேலை நடக்குது…" },
-
-  // Home
-  "Who is who": { ta: "யார் யார்" },
-  "The agents who take catering work, and the incharges who run the workers.": {
-    ta: "சமையல் வேலையை எடுக்கிற முகவர்கள், வேலையாட்களை நடத்துற பொறுப்பாளர்கள்.",
+  {
+    re: /^(\d+) days? ago$/,
+    ta: (m) => (m[1] === "1" ? "1 நாளுக்கு முன்னாடி" : `${m[1]} நாட்களுக்கு முன்னாடி`),
+    label: true,
   },
-  "Showing every district.": { ta: "எல்லா மாவட்டமும் காட்டுது." },
-  Agents: { ta: "முகவர்கள்", label: true },
-  Incharges: { ta: "பொறுப்பாளர்கள்", label: true },
-  "Customer posts": { ta: "வாடிக்கையாளர் பதிவுகள்", label: true },
-  "My details": { ta: "என் விவரங்கள்" },
-  "Edit profile": { ta: "சுயவிவரம் திருத்து" },
-};
-
-const PATTERNS: Pattern[] = [];
+  {
+    re: /^(\d+) (worker|workers) on the site\.$/,
+    ta: (m) => `${m[1]} வேலையாள் தளத்தில் இருக்காங்க.`,
+  },
+  {
+    re: /^(\d+) (service point|service points) open\.$/,
+    ta: (m) => `${m[1]} வேலை இடம் திறந்திருக்கு.`,
+  },
+  { re: /^(\d+) people needed$/i, ta: (m) => `${m[1]} ஆட்கள் தேவை` },
+  { re: /^(\d+) new notifications?$/i, ta: (m) => `${m[1]} புதிய அறிவிப்பு` },
+  { re: /^(\d+) (star|stars)$/i, ta: (m) => `${m[1]} நட்சத்திரம்` },
+];
 
 const ATTRS = ["placeholder", "title", "aria-label", "alt"] as const;
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "CODE", "SVG"]);
