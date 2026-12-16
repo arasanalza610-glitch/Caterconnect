@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { ROLE_LABEL, initials } from "./types";
@@ -54,6 +54,10 @@ export default function App() {
   const [searchFrom, setSearchFrom] = useState<Tab>("search");
   const [meFrom, setMeFrom] = useState<Tab>("incharges");
   const [adminFrom, setAdminFrom] = useState<Tab>("incharges");
+  // The last main tab he was on. Back from a page opened inside another page (his
+  // profile from the admin panel, the admin panel from search) goes to that tab,
+  // never to the page he came from, so one tap always takes him back out.
+  const lastStrip = useRef<Tab | null>(null);
   const [heldRoles, setHeldRoles] = useState<string[]>([]);
   const [threadWith, setThreadWith] = useState<string | null>(null);
   // Called here, above every early return, so the hook count never changes.
@@ -261,6 +265,7 @@ export default function App() {
 
   const stripTabs = tabs.filter((t) => !t.hidden);
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";
+  if (stripTabs.some((t) => t.id === activeTab)) lastStrip.current = activeTab;
   const pushedGroups = isAdmin && activeTab === "groups";
   const pushedNotes = activeTab === "notifications";
   const pushedSearch = activeTab === "search" && !businessId;
@@ -344,7 +349,7 @@ export default function App() {
               className="iconbtn"
               aria-label="Admin"
               onClick={() => {
-                setAdminFrom(activeTab);
+                setAdminFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
                 setTab("admin");
               }}
             >
@@ -358,7 +363,7 @@ export default function App() {
             className="avatar-btn"
             aria-label="Profile"
             onClick={() => {
-              setMeFrom(activeTab === "me" || activeTab === "profile" ? homeTab : activeTab);
+              setMeFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
               setTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
             }}
           >
