@@ -283,6 +283,8 @@ export type InchargeCard = {
   district_id: number | null;
   phone: string | null;
   stars: number;
+  avatar_url?: string | null;
+  owner_photo_url?: string | null;
 };
 
 export type Promotion = {

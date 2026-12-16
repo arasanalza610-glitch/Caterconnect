@@ -10,6 +10,7 @@ import { openBusiness } from "./App";
 export function InchargesBrowse({ profile, districts }: { profile: Profile; districts: District[] }) {
   const [rows, setRows] = useState<InchargeCard[]>([]);
   const [open, setOpen] = useState<InchargeCard | null>(null);
+  const [showing, setShowing] = useState<InchargeCard | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
@@ -45,16 +46,21 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
       <div className="list">
         {rows.map((i) => (
           <div className="item" key={i.id}>
-            <div className="wrow">
-              <div className="avatar empty-avatar">{initials(i.full_name)}</div>
-              <div style={{ minWidth: 0 }}>
-                <h3 style={{ margin: 0 }}>{i.full_name || "Incharge"}</h3>
+            <button className="person-row" onClick={() => setShowing(i)} aria-label={"Open " + (i.full_name || "Incharge")}>
+              {i.avatar_url ? (
+                <img className="avatar" src={i.avatar_url} alt="" />
+              ) : (
+                <div className="avatar empty-avatar">{initials(i.full_name)}</div>
+              )}
+              <div className="person-main">
+                <b>{i.full_name || "Incharge"}</b>
                 <div className="meta">
                   {[i.area, districts.find((d) => d.id === i.district_id)?.name].filter(Boolean).join(" · ")}
                 </div>
                 <div className="stars">{starText(i.stars)}</div>
               </div>
-            </div>
+              <span className="chev" aria-hidden="true">›</span>
+            </button>
             <div className="row" style={{ marginTop: 8 }}>
               <button className="ghost" onClick={() => setOpen(open?.id === i.id ? null : i)}>
                 {open?.id === i.id ? "Close message" : "Message"}
@@ -71,6 +77,55 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
           </div>
         ))}
       </div>
+
+      {showing && (
+        <div className="sheet" onClick={() => setShowing(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              {showing.avatar_url ? (
+                <img className="avatar big" src={showing.avatar_url} alt="" />
+              ) : (
+                <div className="avatar big empty-avatar">{initials(showing.full_name)}</div>
+              )}
+              <div style={{ minWidth: 0 }}>
+                <h2 style={{ margin: 0 }}>{showing.full_name || "Incharge"}</h2>
+                <div className="meta">Incharge</div>
+              </div>
+              <button className="ghost small sheet-x" onClick={() => setShowing(null)} aria-label="Close">Close</button>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <div className="meta">
+                {[showing.area, districts.find((d) => d.id === showing.district_id)?.name].filter(Boolean).join(" · ") || "No area yet"}
+              </div>
+              {showing.phone && <div className="meta">Phone {showing.phone}</div>}
+              <div className="stars">{starText(showing.stars)}</div>
+            </div>
+            {showing.owner_photo_url && (
+              <div className="thumbs" style={{ marginTop: 10 }}>
+                <div className="thumb">
+                  <img src={showing.owner_photo_url} alt="" />
+                </div>
+              </div>
+            )}
+            <div className="row" style={{ marginTop: 14 }}>
+              <button
+                className="ghost"
+                onClick={() => {
+                  setOpen(showing);
+                  setShowing(null);
+                }}
+              >
+                Message
+              </button>
+              {showing.phone ? (
+                <a className="call" href={"tel:" + showing.phone} style={{ flex: 1 }}>Call {showing.phone}</a>
+              ) : (
+                <button className="ghost" disabled>No number</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
