@@ -328,15 +328,17 @@ export function MyBusiness({
       <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
         <p className="sub" style={{ margin: 0 }}>
           Status:{" "}
-          <b style={{ color: row.status === "approved" && row.active ? "var(--ok)" : "#fca5a5" }}>
-            {row.status !== "approved"
-              ? "Hidden from search until it is approved"
-              : row.active
-                ? "Open, customers can find you"
-                : "Paused, hidden from search"}
+          <b style={{ color: row.is_platform || (row.status === "approved" && row.active) ? "var(--ok)" : "#fca5a5" }}>
+            {row.is_platform
+              ? "Shown at the top of the customer list"
+              : row.status !== "approved"
+                ? "Hidden from search until it is approved"
+                : row.active
+                  ? "Open, customers can find you"
+                  : "Paused, hidden from search"}
           </b>
         </p>
-        {row.status === "approved" && (
+        {row.status === "approved" && !row.is_platform && (
           <button className="ghost" disabled={busy} onClick={() => void setActive(!row.active)}>
             {row.active ? "Pause my listing" : "Reopen my listing"}
           </button>

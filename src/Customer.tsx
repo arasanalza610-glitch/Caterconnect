@@ -47,7 +47,7 @@ export function BusinessDetail({ id, onBack, districts }: { id: string; onBack: 
       }
       if (row.status === "pending") return setState("pending");
       if (row.status === "rejected") return setState("rejected");
-      if (!row.active) return setState("closed");
+      if (!row.active && !row.is_platform) return setState("closed");
       setState("open");
     })();
     return () => {
@@ -122,11 +122,13 @@ export function SearchScreen({ profile, districts }: { profile: Profile; distric
   const search = async () => {
     setLoading(true);
     setErr("");
+    // The platform's own listing is shown here even while it is paused in the
+    // database, so the site's own card stays available to customers.
     let q = supabase
       .from("businesses")
       .select("*")
-      .eq("active", true)
       .eq("status", "approved")
+      .or("active.eq.true,is_platform.eq.true")
       .order("created_at", { ascending: false });
     if (districtId) q = q.eq("district_id", Number(districtId));
     if (area.trim()) q = q.ilike("area", `%${area.trim()}%`);
