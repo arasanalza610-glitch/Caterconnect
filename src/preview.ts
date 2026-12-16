@@ -13,9 +13,9 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "incharges", label: "Incharges" },
       { id: "contractors", label: "Agents" },
       { id: "groups", label: "Groups", hidden: true },
-      { id: "business", label: "My business" },
+      { id: "business", label: "Business" },
       { id: "posts", label: "Posts" },
-      { id: "messages", label: "Messages" },
+      { id: "messages", label: "Inbox" },
       { id: "me", label: "My details", hidden: true },
       { id: "notifications", label: "Notifications", hidden: true },
     ];
@@ -28,7 +28,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "groups", label: "Groups", hidden: true },
       { id: "points", label: "Service points" },
       { id: "posts", label: "Posts" },
-      { id: "messages", label: "Messages" },
+      { id: "messages", label: "Inbox" },
       { id: "me", label: "My details", hidden: true },
       { id: "notifications", label: "Notifications", hidden: true },
     ];
@@ -39,14 +39,14 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "points", label: "Service points" },
       { id: "profile", label: "My profile", hidden: true },
       { id: "posts", label: "Posts" },
-      { id: "messages", label: "Messages" },
+      { id: "messages", label: "Inbox" },
       { id: "notifications", label: "Notifications", hidden: true },
     ];
   }
   return [
     { id: "search", label: "Find caterers", hidden: true },
     { id: "posts", label: "Posts" },
-    { id: "messages", label: "Messages" },
+    { id: "messages", label: "Inbox" },
     { id: "me", label: "My details", hidden: true },
     { id: "notifications", label: "Notifications", hidden: true },
   ];

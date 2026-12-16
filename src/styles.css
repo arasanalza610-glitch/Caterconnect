@@ -26,9 +26,10 @@ button.tiny{padding:2px 6px;font-size:11px;margin:2px 0 0}
 .item .meta{color:var(--muted);font-size:12px}
 .tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin:6px 6px 0 0}
 .tag.platform{color:#fdba74;border-color:#9a3412;background:#1f1206;margin-bottom:6px}
-.tabs{display:flex;gap:8px;margin:12px 0;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+/* Five tabs have to share a 390px phone on one row, so the labels are short and the gaps are tight. */
+.tabs{display:flex;gap:6px;margin:12px 0;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{margin:0;padding:10px;font-size:14px;flex:0 0 auto;width:auto;white-space:nowrap}
+.tabs button{margin:0;padding:10px 8px;font-size:14px;flex:0 0 auto;width:auto;white-space:nowrap}
 .pill{background:#0f1728;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
 .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .head .who{font-size:13px;color:var(--muted)}
