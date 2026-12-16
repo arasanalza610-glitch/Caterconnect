@@ -4,11 +4,13 @@ import { CoinPhoto } from "./CoinPhoto";
 import { openBusiness } from "./App";
 import { Thread } from "./Messages";
 import { PostsScreen } from "./Posts";
+import { ServicePoints } from "./Incharge";
+import { WorkerHome } from "./Worker";
 import { initials, starText } from "./types";
 import { inDistricts, viewDistricts } from "./Districts";
 import type { Business, District, InchargeCard, Profile, WorkerCard } from "./types";
 
-type Section = "agents" | "incharges" | "workers" | "posts";
+type Section = "work" | "agents" | "incharges" | "workers" | "posts";
 
 // The one home page every role opens on. The top half is who is who (the agents and
 // the incharges), which only changes when someone joins or leaves; the bottom half is
@@ -28,7 +30,8 @@ export function HomeScreen({
   const isAgent = profile.role === "owner";
   // Every role opens on what belongs to it: an incharge on his own incharges, a
   // worker on the incharges over him, an agent on the agents around him.
-  const [section, setSection] = useState<Section>(isWorker || isIncharge ? "incharges" : "agents");
+  // Home opens on the work itself; the other lists are one tap away in the same page.
+  const [section, setSection] = useState<Section>("work");
   const [workers, setWorkers] = useState<WorkerCard[]>([]);
   const [agents, setAgents] = useState<Business[]>([]);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
@@ -70,16 +73,18 @@ export function HomeScreen({
   }, [profile.id]);
 
   // A worker lives on incharges, so that is what his home opens on.
-  // Customer posts are for agents only, so the chip is the agent's alone.
+  // Customer posts are for agents only, so the chip is the agent's alone. Every role
+  // starts on Work, and the lists it needs sit behind the other chips on this page.
   const canSeePosts = isAgent;
   const order: Section[] = isIncharge
-    ? ["incharges", "workers", "agents"]
+    ? ["work", "incharges", "workers", "agents"]
     : isWorker
-    ? ["incharges", "agents"]
+    ? ["work", "incharges", "agents"]
     : canSeePosts
-    ? ["agents", "incharges", "posts"]
-    : ["agents", "incharges"];
+    ? ["work", "agents", "incharges", "posts"]
+    : ["work", "agents", "incharges"];
   const chipLabel: Record<Section, string> = {
+    work: "Work",
     agents: "Agents",
     incharges: "Incharges",
     workers: "Workers",
@@ -89,15 +94,7 @@ export function HomeScreen({
   return (
     <div>
       <div className="card">
-        <h2>Work</h2>
-        <div className="row">
-          <button onClick={() => onOpen?.("points")}>Work</button>
-          <button className="ghost" onClick={() => onOpen?.(isWorker ? "profile" : "me")}>My profile</button>
-        </div>
-      </div>
-
-      <div className="card">
-        <h2>Who is who</h2>
+        <h2>{chipLabel[section]}</h2>
         <></>
         {err && <p className="err">{err}</p>}
         <div style={{ marginTop: 10 }}>
@@ -166,6 +163,20 @@ export function HomeScreen({
             </div>
           )}
         </>
+      )}
+
+      {section === "work" && (
+        isIncharge ? (
+          <ServicePoints profile={profile} districts={districts} />
+        ) : (
+          <WorkerHome
+            profile={profile}
+            districts={districts}
+            mode="work"
+            canVote={isWorker}
+            onProfileChange={async () => {}}
+          />
+        )
       )}
 
       {section === "workers" && (

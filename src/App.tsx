@@ -457,7 +457,9 @@ export default function App() {
       ? { label: "Back", run: () => setTab(settingsFrom) }
       : activeTab === "admin"
       ? { label: "Back", run: () => setTab(adminFrom) }
-      : { label: "Back", run: () => setTab("admin") };
+      : // Any other page opened from an icon goes back where he came from. It never
+        // lands on Admin, which is not where a person came from.
+        { label: "Back", run: () => setTab(lastStrip.current ?? homeTab) };
   const back = pushedGroups
     ? { label: "Back", run: () => setTab(groupsFrom === "groups" ? homeTab : groupsFrom) }
     : pushedNotes
