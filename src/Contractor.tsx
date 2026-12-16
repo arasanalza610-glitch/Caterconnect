@@ -185,6 +185,10 @@ export function MyBusiness({
     const next = (data as Business) ?? row;
     setRow(next);
     if (!isAdmin) onBusinessChange(next);
+    // The contractor's own photo is the listing photo, so the corner circle shows it too.
+    if (!isAdmin && photos[0] && photos[0] !== profile.avatar_url) {
+      await supabase.from("profiles").update({ avatar_url: photos[0] }).eq("id", profile.id);
+    }
     setSaved("Saved.");
   };
 

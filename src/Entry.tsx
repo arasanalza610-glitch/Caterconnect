@@ -169,9 +169,20 @@ export function RoleGate({
   onDone: () => Promise<void>;
 }) {
   const [picked, setPicked] = useState<Role | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  // A customer needs no profile at all: join, then find a caterer and talk.
+  const joinAsCustomer = async () => {
+    setErr("");
+    setBusy(true);
+    const { error } = await supabase.from("profiles").update({ role: "customer", role_chosen: true }).eq("id", profile.id);
+    setBusy(false);
+    if (error) return setErr(error.message);
+    await onDone();
+  };
 
   if (picked === "worker") return <WorkerSetup profile={profile} districts={districts} onDone={onDone} onBack={() => setPicked(null)} />;
-  if (picked === "customer") return <CustomerSetup profile={profile} onDone={onDone} onBack={() => setPicked(null)} />;
   if (picked === "owner") return <ContractorApply profile={profile} districts={districts} onDone={onDone} onBack={() => setPicked(null)} />;
 
   return (
@@ -195,14 +206,15 @@ export function RoleGate({
         </span>
       </button>
 
-      <button className="choice" onClick={() => setPicked("customer")}>
+      <button className="choice" disabled={busy} onClick={() => void joinAsCustomer()}>
         <span className="choice-ico">📞</span>
         <span>
           <b>Customer</b>
-          <span className="choice-sub">I need catering. Just your name and phone, then straight in.</span>
+          <span className="choice-sub">I need catering. Straight in, no profile to fill.</span>
         </span>
       </button>
 
+      {err && <p className="err">{err}</p>}
       <p className="sub" style={{ marginTop: 16 }}>You are signed in as {profile.full_name || "your account"}.</p>
     </div>
   );
@@ -304,51 +316,6 @@ function WorkerSetup({
   );
 }
 
-function CustomerSetup({
-  profile,
-  onDone,
-  onBack,
-}: {
-  profile: Profile;
-  onDone: () => Promise<void>;
-  onBack?: () => void;
-}) {
-  const [name, setName] = useState(profile.full_name ?? "");
-  const [phone, setPhone] = useState(profile.phone ?? "");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-
-  const save = async () => {
-    setErr("");
-    if (!name.trim()) return setErr("Put your name");
-    if (!phone.trim()) return setErr("Put your phone number so contractors can call you");
-    setBusy(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ full_name: name.trim(), phone: phone.trim(), role: "customer", role_chosen: true })
-      .eq("id", profile.id);
-    setBusy(false);
-    if (error) return setErr(error.message);
-    await onDone();
-  };
-
-  return (
-    <div className="app">
-      <BackBar onBack={onBack} />
-      <h1>Your details</h1>
-      <p className="sub">Only your name and phone. That is all we need, so the caterer can call you back.</p>
-      <div className="card">
-        <label>Name</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
-        <label>Phone</label>
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
-        {err && <p className="err">{err}</p>}
-        <button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Continue"}</button>
-      </div>
-    </div>
-  );
-}
-
 export function ContractorApply({
   profile,
   districts,
@@ -394,6 +361,8 @@ export function ContractorApply({
         area: area.trim(),
         role: "owner",
         role_chosen: true,
+        avatar_url: photos[0] ?? null,
+        photo_ok: false,
       })
       .eq("id", profile.id);
     if (pErr) {

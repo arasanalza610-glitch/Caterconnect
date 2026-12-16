@@ -4,8 +4,9 @@ import { supabase } from "./supabase";
 import { ROLE_LABEL, initials } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 import { AuthScreen, ContractorApply, PendingHold, RemovedScreen, RoleGate } from "./Entry";
-import { BusinessDetail, CustomerDetails, SearchScreen } from "./Customer";
+import { BusinessDetail, SearchScreen } from "./Customer";
 import { SearchAll } from "./Search";
+import { MyProfile } from "./Profile";
 import { InchargesBrowse, MyBusiness } from "./Contractor";
 import { InchargeWorkers, ServicePoints } from "./Incharge";
 import { WorkerHome } from "./Worker";
@@ -223,7 +224,7 @@ export default function App() {
             aria-label="Profile"
             onClick={() => setTab(tabs.some((t) => t.id === "me") ? "me" : "profile")}
           >
-            {initials(profile.full_name)}
+            {profile.avatar_url ? <img className="avatar-img" src={profile.avatar_url} alt="" /> : initials(profile.full_name)}
           </button>
         </div>
       </div>
@@ -293,7 +294,18 @@ export default function App() {
       ) : activeTab === "profile" ? (
         <WorkerHome profile={profile} districts={districts} mode="profile" joinAsWorker={joinAsWorker} onProfileChange={loadProfile} />
       ) : activeTab === "me" ? (
-        <CustomerDetails profile={profile} onProfileChange={loadProfile} />
+        effectiveRole === "worker" ? (
+          <WorkerHome profile={profile} districts={districts} mode="profile" joinAsWorker={joinAsWorker} onProfileChange={loadProfile} />
+        ) : (
+          <MyProfile
+            profile={profile}
+            districts={districts}
+            role={effectiveRole}
+            business={business}
+            onProfileChange={loadProfile}
+            onOpenBusiness={() => setTab("business")}
+          />
+        )
       ) : activeTab === "messages" ? (
         <MessagesScreen profile={profile} />
       ) : (
