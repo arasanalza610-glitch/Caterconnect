@@ -3,8 +3,10 @@ import { supabase } from "./supabase";
 import { addDays, initials, isPast, istToday, prettyDate } from "./types";
 import type { Application, District, Job, Profile, WorkerCard } from "./types";
 import { Thread } from "./Messages";
+import { PREVIEW_SHORT, usePreview } from "./preview";
 
 export function InchargeWorkers({ profile, districts }: { profile: Profile; districts: District[] }) {
+  const preview = usePreview();
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [pending, setPending] = useState<Record<string, string>>({});
@@ -99,11 +101,17 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
         </div>
         {bulkOpen && (
           <div style={{ marginTop: 10 }}>
-            <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder="Same message to every worker in this list" />
+            <textarea
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+              placeholder="Same message to every worker in this list"
+              disabled={preview}
+            />
             {bulkNote && <p className="ok">{bulkNote}</p>}
-            <button disabled={bulkBusy} onClick={() => void messageAll()}>
+            <button disabled={bulkBusy || preview} onClick={() => void messageAll()}>
               {bulkBusy ? "Sending…" : "Send to all " + rows.length + " workers"}
             </button>
+            {preview && <p className="sub" style={{ marginTop: 8 }}>{PREVIEW_SHORT}</p>}
           </div>
         )}
       </div>
@@ -137,7 +145,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
               {pending[w.id] ? (
                 <button className="ghost" disabled>Promotion with owner</button>
               ) : (
-                <button disabled={busy === w.id} onClick={() => void promote(w)}>
+                <button disabled={busy === w.id || preview} onClick={() => void promote(w)}>
                   {busy === w.id ? "Sending…" : "Recommend for promotion"}
                 </button>
               )}
@@ -153,6 +161,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
 }
 
 export function ServicePoints({ profile, districts }: { profile: Profile; districts: District[] }) {
+  const preview = usePreview();
   const [mine, setMine] = useState<Job[]>([]);
   const [apps, setApps] = useState<Record<string, Application[]>>({});
   const [loading, setLoading] = useState(true);
@@ -289,7 +298,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
           </div>
         </div>
-        <button disabled={busy} onClick={() => void post()}>{busy ? "Creating…" : "Create service point"}</button>
+        <button disabled={busy || preview} onClick={() => void post()}>{busy ? "Creating…" : "Create service point"}</button>
+        {preview && <p className="sub" style={{ marginTop: 8 }}>{PREVIEW_SHORT}</p>}
       </div>
 
       <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>My service points</h2>
@@ -315,7 +325,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                   {openApps === j.id ? "Hide applicants" : "Applicants"}
                 </button>
                 {!closed && (
-                  <button className="ghost" disabled={busy} onClick={() => void closeJob(j)}>
+                  <button className="ghost" disabled={busy || preview} onClick={() => void closeJob(j)}>
                     Close this point
                   </button>
                 )}

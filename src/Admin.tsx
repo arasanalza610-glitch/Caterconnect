@@ -5,6 +5,7 @@ import type { Business, District, InchargeCard, Profile, Promotion } from "./typ
 
 type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok"> & {
   stars?: number;
+  is_admin?: boolean;
 };
 
 type Section = "requests" | "promotions" | "incharges" | "workers" | "contractors";
@@ -52,14 +53,16 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
       .order("created_at", { ascending: false })
       .limit(300);
-    const all = ((people as (Person & { is_admin: boolean })[]) ?? []).filter((p) => !p.is_admin);
+    // The owner's own account stays in the lists when it carries a worker profile,
+    // so "join as a worker" shows up under Workers.
+    const all = (people as Person[]) ?? [];
     const map: Record<string, string> = {};
     all.forEach((p) => {
       map[p.id] = p.full_name ?? "";
     });
     setOwners(map);
     setWorkers(all.filter((p) => p.role === "worker"));
-    setContractors(all.filter((p) => p.role === "owner"));
+    setContractors(all.filter((p) => p.role === "owner" && !p.is_admin));
 
     const { data: starRows } = await supabase.from("worker_cards").select("id,stars");
     const smap: Record<string, number> = {};
@@ -176,7 +179,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     void load();
   };
 
-  const candidates = [...workers, ...contractors].filter((p) => !p.removed_at);
+  const candidates = [...workers, ...contractors].filter((p) => !p.removed_at && !p.is_admin);
 
   const needle = q.trim().toLowerCase();
   const hit = (...parts: (string | number | null | undefined)[]) =>

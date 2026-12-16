@@ -2,30 +2,42 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
 import type { District, Job, Profile } from "./types";
+import { PREVIEW_SHORT, usePreview } from "./preview";
 
 export function WorkerHome({
   profile,
   districts,
   mode,
+  joinAsWorker,
   onProfileChange,
 }: {
   profile: Profile;
   districts: District[];
   mode: "profile" | "work";
+  joinAsWorker?: boolean;
   onProfileChange: () => Promise<void>;
 }) {
   if (mode === "work") return <OpenWork profile={profile} districts={districts} />;
 
-  return <WorkerProfile profile={profile} districts={districts} onProfileChange={onProfileChange} />;
+  return (
+    <WorkerProfile
+      profile={profile}
+      districts={districts}
+      joinAsWorker={joinAsWorker}
+      onProfileChange={onProfileChange}
+    />
+  );
 }
 
 function WorkerProfile({
   profile,
   districts,
+  joinAsWorker,
   onProfileChange,
 }: {
   profile: Profile;
   districts: District[];
+  joinAsWorker?: boolean;
   onProfileChange: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -68,23 +80,38 @@ function WorkerProfile({
     if (!area.trim()) return setErr("Type your area");
     if (!avatar) return setErr("Add a photo of yourself. A worker profile is not complete without one.");
     setBusy(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        full_name: name.trim(),
-        age: ageNum,
-        district_id: Number(districtId),
-        area: area.trim(),
-        phone: phone.trim() || null,
-        skills: skills.trim() || null,
-        experience: experience.trim() || null,
-        avatar_url: avatar,
-        photo_ok: photoOk,
-      })
-      .eq("id", profile.id);
+    const patch: {
+      full_name: string;
+      age: number;
+      district_id: number;
+      area: string;
+      phone: string | null;
+      skills: string | null;
+      experience: string | null;
+      avatar_url: string;
+      photo_ok: boolean;
+      role?: string;
+    } = {
+      full_name: name.trim(),
+      age: ageNum,
+      district_id: Number(districtId),
+      area: area.trim(),
+      phone: phone.trim() || null,
+      skills: skills.trim() || null,
+      experience: experience.trim() || null,
+      avatar_url: avatar,
+      photo_ok: photoOk,
+    };
+    const becomingWorker = joinAsWorker === true && profile.role !== "worker";
+    if (becomingWorker) patch.role = "worker";
+    const { error } = await supabase.from("profiles").update(patch).eq("id", profile.id);
     setBusy(false);
     if (error) return setErr(error.message);
-    setSaved("Profile saved.");
+    setSaved(
+      becomingWorker
+        ? "Profile saved. Your own account is a worker now, so it shows in Admin > Workers."
+        : "Profile saved."
+    );
     setEditing(false);
     await onProfileChange();
   };
@@ -170,6 +197,11 @@ function WorkerProfile({
           <label>Experience</label>
           <textarea value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="3 years of wedding catering work" />
           {err && <p className="err">{err}</p>}
+          {joinAsWorker && profile.role !== "worker" && (
+            <p className="sub" style={{ marginTop: 8 }}>
+              Saving here makes your own account a worker profile, so it shows up in Admin &gt; Workers. You stay admin.
+            </p>
+          )}
           <button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save profile"}</button>
         </div>
       )}
@@ -179,6 +211,7 @@ function WorkerProfile({
 }
 
 function OpenWork({ profile, districts }: { profile: Profile; districts: District[] }) {
+  const preview = usePreview();
   const [open, setOpen] = useState<Job[]>([]);
   const [myApps, setMyApps] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
@@ -261,7 +294,12 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
               ) : myApps[j.id] ? (
                 <p className="ok" style={{ margin: "8px 0 0" }}>Applied</p>
               ) : (
-                <button style={{ marginTop: 10 }} disabled={busy} onClick={() => void apply(j)}>Apply for this work</button>
+                <>
+                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void apply(j)}>
+                    Apply for this work
+                  </button>
+                  {preview && <p className="sub" style={{ margin: "6px 0 0" }}>{PREVIEW_SHORT}</p>}
+                </>
               )}
             </div>
           );

@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { SERVICE_TYPES, initials, starText, uploadPhoto } from "./types";
 import type { Business, District, InchargeCard, Profile } from "./types";
 import { Thread } from "./Messages";
+import { PREVIEW_SHORT, usePreview } from "./preview";
 
 export function InchargesBrowse({ profile, districts }: { profile: Profile; districts: District[] }) {
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
@@ -95,6 +96,7 @@ export function MyBusiness({
   isAdmin: boolean;
   onBusinessChange: (b: Business | null) => void;
 }) {
+  const preview = usePreview();
   const [row, setRow] = useState<Business | null>(business);
   const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState("");
@@ -278,13 +280,14 @@ export function MyBusiness({
       {photos.length < 4 && (
         <label className="upload">
           <span>{uploading ? "Uploading…" : "Add photo"}</span>
-          <input type="file" accept="image/*" onChange={(e) => void addPhoto(e.target.files)} disabled={uploading} />
+          <input type="file" accept="image/*" onChange={(e) => void addPhoto(e.target.files)} disabled={uploading || preview} />
         </label>
       )}
 
       {err && <p className="err">{err}</p>}
       {saved && <p className="ok">{saved}</p>}
-      <button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</button>
+      <button disabled={busy || preview} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</button>
+      {preview && <p className="sub" style={{ marginTop: 8 }}>{PREVIEW_SHORT}</p>}
 
       <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
         <p className="sub" style={{ margin: 0 }}>
@@ -302,7 +305,7 @@ export function MyBusiness({
           </b>
         </p>
         {row.status === "approved" && !row.is_platform && (
-          <button className="ghost" disabled={busy} onClick={() => void setActive(!row.active)}>
+          <button className="ghost" disabled={busy || preview} onClick={() => void setActive(!row.active)}>
             {row.active ? "Pause my listing" : "Reopen my listing"}
           </button>
         )}

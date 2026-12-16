@@ -82,3 +82,12 @@ button.tiny{padding:2px 6px;font-size:11px;margin:2px 0 0}
 .row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;align-items:center}
 .row-actions button{margin:0}
 .tabs.wrap{flex-wrap:wrap;overflow:visible}
+
+/* view as (platform owner) */
+.viewas{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0 8px;margin-bottom:2px}
+.viewas-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.viewas-label{font-size:12px;color:var(--muted);margin-right:2px}
+.viewas-row .chip{margin:0}
+.viewas-back{margin-top:8px;border:1px solid #9a3412;background:#1f1206;border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;font-size:12px;color:#fdba74}
+.viewas-back span{flex:1;min-width:0}
+.viewas-back button{margin:0;flex:0 0 auto}
