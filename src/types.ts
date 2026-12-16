@@ -17,6 +17,7 @@ export type Profile = {
   avatar_url: string | null;
   photo_ok: boolean;
   language?: string | null;
+  owner_photo_url?: string | null;
   can_give_stars: boolean;
   role_chosen: boolean;
   removed_at: string | null;

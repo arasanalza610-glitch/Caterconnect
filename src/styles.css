@@ -205,3 +205,26 @@ button.setrow.danger:hover{background:rgba(248,113,113,.08)}
 .switch span{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#e5e7eb;transition:left .15s ease}
 .switch.on{background:var(--brand);border-color:var(--brand)}
 .switch.on span{left:22px;background:#fff}
+
+/* Crop step: frame the face before anything is uploaded. */
+.cropsheet{position:fixed;inset:0;z-index:80;background:rgba(3,7,18,.92);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.cropbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:340px;width:100%}
+.cropbox h2{margin:0;font-size:16px}
+.cropview{position:relative;overflow:hidden;border-radius:12px;background:#0b1220;touch-action:none;cursor:grab;margin:0 auto}
+.cropview img{position:absolute;user-select:none;pointer-events:none;max-width:none}
+.cropmask{position:absolute;inset:0;pointer-events:none;box-shadow:0 0 0 9999px rgba(3,7,18,.55) inset;border-radius:0}
+.cropmask::after{content:"";position:absolute;left:50%;top:50%;width:78%;height:78%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 9999px rgba(3,7,18,.45)}
+.cropzoom{width:100%;margin:14px 0 0;accent-color:var(--brand)}
+/* A face sits in the middle of the circle, never pushed to the top edge. */
+.avatar,.avatar-img,.navavatar{object-position:center center}
+
+/* Service page: logo first, the owner's own photo one swipe away. */
+.swipewrap{margin-bottom:10px}
+.swipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:12px;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.swipe .slide{flex:0 0 100%;scroll-snap-align:center;position:relative}
+.swipe .slide img{width:100%;height:190px;object-fit:cover;border-radius:12px;display:block;background:#0b1220}
+.swipe .slide-tag{position:absolute;left:8px;bottom:8px;background:rgba(3,7,18,.72);color:#e5e7eb;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;border:1px solid var(--line)}
+.swipewrap .dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.swipewrap .dot{width:6px;height:6px;border-radius:50%;background:#334155}
+.swipewrap .dot.on{background:var(--brand);width:16px;border-radius:999px}

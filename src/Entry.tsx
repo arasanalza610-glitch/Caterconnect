@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useBackHandler } from "./back";
 import { ROLE_LABEL } from "./types";
 import { supabase } from "./supabase";
+import { CropSheet } from "./Crop";
 import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 
@@ -100,9 +101,17 @@ function PhotoPicker({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  const [pending, setPending] = useState<File | null>(null);
 
-  const add = async (files: FileList | null) => {
+  // A picked file is framed first, then uploaded, so the circle never crops a face.
+  const add = (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    setErr("");
+    setNote("");
+    setPending(files[0]);
+  };
+
+  const upload = async (file: File) => {
     setBusy(true);
     setErr("");
     setNote("");
@@ -111,15 +120,13 @@ function PhotoPicker({
       const uid = data.user?.id;
       if (!uid) throw new Error("Please log in again");
       const next: string[] = [];
-      for (const file of Array.from(files).slice(0, max - photos.length)) {
-        if (person) {
-          const res = await uploadWorkerPhoto(file, uid);
-          next.push(res.url);
-          onPhotoOk?.(res.photoOk);
-          if (!res.checked) setNote("Photo saved, but we could not check it here. The platform will look at it.");
-        } else {
-          next.push(await uploadPhoto(file, uid));
-        }
+      if (person) {
+        const res = await uploadWorkerPhoto(file, uid);
+        next.push(res.url);
+        onPhotoOk?.(res.photoOk);
+        if (!res.checked) setNote("Photo saved, but we could not check it here. The platform will look at it.");
+      } else {
+        next.push(await uploadPhoto(file, uid));
       }
       setPhotos([...photos, ...next].slice(0, max));
     } catch (e) {
@@ -151,8 +158,19 @@ function PhotoPicker({
       {photos.length < max && (
         <label className="upload">
           <span>{busy ? "Checking photo…" : "Add photo"}</span>
-          <input type="file" accept="image/*" capture="user" onChange={(e) => void add(e.target.files)} disabled={busy} />
+          <input type="file" accept="image/*" capture="user" onChange={(e) => add(e.target.files)} disabled={busy} />
         </label>
+      )}
+      {pending && (
+        <CropSheet
+          file={pending}
+          onCancel={() => setPending(null)}
+          onDone={(blob) => {
+            const framed = new File([blob], "photo.jpg", { type: "image/jpeg" });
+            setPending(null);
+            void upload(framed);
+          }}
+        />
       )}
       {person && <p className="sub" style={{ margin: "6px 0 0" }}>Use a real photo of your face. A picture of a shop, a logo or a dish is not accepted.</p>}
       {note && <p className="ok">{note}</p>}

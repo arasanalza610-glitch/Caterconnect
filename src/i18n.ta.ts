@@ -500,6 +500,12 @@ export const TA: Record<string, string> = {
   "Back to the profile": "சுயவிவரத்துக்கு திரும்பு",
   "Back to the list of people": "ஆட்கள் பட்டியலுக்கு திரும்பு",
   "your age, your district, your area, your phone number, a photo of yourself": "உங்க வயசு, உங்க மாவட்டம், உங்க பகுதி, உங்க போன் நம்பர், உங்க புகைப்படம்",
+  "Your own photo": "உங்க சொந்த புகைப்படம்",
+  "Customers see your service first. Swipe on your service page and they see you.": "வாடிக்கையாளர்கள் முதல்ல உங்க கடையை தான் பாப்பாங்க. உங்க பக்கத்தில லேசா swipe பண்ணா உங்களையும் பாப்பாங்க.",
+  "Frame your photo": "புகைப்படத்தை சரி செய்யுங்க",
+  "Drag the photo to move it, slide to zoom. Keep your face in the circle.": "படத்தை இழுத்து நகர்த்துங்க, ஸ்லைடு செய்து பெரிதாக்குங்க. உங்க முகம் வட்டத்துக்கு உள்ளே இருக்கட்டும்.",
+  "Use photo": "இந்த படத்தை பயன்படுத்து",
+  "Zoom": "பெரிதாக்கு",
 };
 
 export const LABELS: Record<string, true> = {
@@ -800,4 +806,6 @@ export const LABELS: Record<string, true> = {
   "Back to customers": true,
   "Back to the profile": true,
   "Back to the list of people": true,
+  "Use photo": true,
+  "Zoom": true,
 };

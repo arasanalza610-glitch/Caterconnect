@@ -18,13 +18,35 @@ function CallButton({ phone }: { phone: string | null }) {
   );
 }
 
-function Photos({ photos }: { photos: string[] | null }) {
-  if (!photos || photos.length === 0) return null;
+// The service page carries the service first and the person behind it a swipe
+// away, the way a phone gallery works: logo in front, owner's own photo last.
+function ServicePhotos({ photos, ownerPhoto }: { photos: string[] | null; ownerPhoto: string | null }) {
+  const shots = [...(photos ?? []), ...(ownerPhoto ? [ownerPhoto] : [])];
+  const [at, setAt] = useState(0);
+  if (shots.length === 0) return null;
   return (
-    <div className="gallery">
-      {photos.map((p) => (
-        <img key={p} src={p} alt="" />
-      ))}
+    <div className="swipewrap">
+      <div
+        className="swipe"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+        }}
+      >
+        {shots.map((src, n) => (
+          <div className="slide" key={src + n}>
+            <img src={src} alt="" />
+            {ownerPhoto && n === shots.length - 1 && <span className="slide-tag">Owner</span>}
+          </div>
+        ))}
+      </div>
+      {shots.length > 1 && (
+        <div className="dots">
+          {shots.map((_, n) => (
+            <span key={n} className={n === at ? "dot on" : "dot"} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -33,6 +55,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
   const [state, setState] = useState<"loading" | "missing" | "closed" | "pending" | "rejected" | "open">("loading");
   const [b, setB] = useState<Business | null>(null);
   const [msgOpen, setMsgOpen] = useState(false);
+  const [ownerPhoto, setOwnerPhoto] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -47,6 +70,17 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
         if (st === "pending") return setState("pending");
         if (st === "rejected") return setState("rejected");
         return setState("missing");
+      }
+      // Who runs the service: their own picture, never just initials.
+      if (row.owner_id) {
+        const { data: owner } = await supabase
+          .from("profiles")
+          .select("owner_photo_url,avatar_url,photo_ok")
+          .eq("id", row.owner_id)
+          .maybeSingle();
+        const o = owner as { owner_photo_url?: string | null; avatar_url?: string | null; photo_ok?: boolean } | null;
+        if (!alive) return;
+        setOwnerPhoto(o?.owner_photo_url ?? (o?.photo_ok ? o?.avatar_url ?? null : null));
       }
       if (row.status === "pending") return setState("pending");
       if (row.status === "rejected") return setState("rejected");
@@ -117,7 +151,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
       )}
       {state === "open" && b && (
         <div className="item">
-          <Photos photos={b.photos} />
+          <ServicePhotos photos={b.photos} ownerPhoto={ownerPhoto} />
           {b.is_platform && <span className="tag platform">CaterConnect team</span>}
           <h3>{b.name}</h3>
           <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>
@@ -210,7 +244,7 @@ export function SearchScreen({ profile, districts }: { profile: Profile; distric
       <div className="list">
         {rows.map((b) => (
           <div className="item" key={b.id}>
-            <Photos photos={b.photos} />
+            <ServicePhotos photos={b.photos} ownerPhoto={null} />
             {b.is_platform && <span className="tag platform">CaterConnect team</span>}
             <h3>{b.name}</h3>
             <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>

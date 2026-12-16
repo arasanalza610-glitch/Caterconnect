@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
+import { CropSheet } from "./Crop";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
@@ -33,6 +34,10 @@ export function MyProfile({
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [uploading, setUploading] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const [ownerPhoto, setOwnerPhoto] = useState<string | null>(profile.owner_photo_url ?? null);
+  const [ownerBusy, setOwnerBusy] = useState(false);
+  const [pendingOwnerPhoto, setPendingOwnerPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
@@ -73,12 +78,17 @@ export function MyProfile({
   const isCustomer = role === "customer";
   const isContractor = role === "owner";
 
-  const changePhoto = async (files: FileList | null) => {
+  const changePhoto = (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    setErr("");
+    setPendingPhoto(files[0]);
+  };
+
+  const uploadFramed = async (file: File) => {
     setUploading(true);
     setErr("");
     try {
-      const res = await uploadWorkerPhoto(files[0], profile.id);
+      const res = await uploadWorkerPhoto(file, profile.id);
       setAvatar(res.url);
       setPhotoOk(res.photoOk);
     } catch (e) {
@@ -86,6 +96,49 @@ export function MyProfile({
     }
     setUploading(false);
   };
+
+  // The owner's own photo: a real picture, so a service page shows who runs it.
+  const uploadOwner = async (file: File) => {
+    setOwnerBusy(true);
+    setErr("");
+    try {
+      const res = await uploadWorkerPhoto(file, profile.id);
+      const { error } = await supabase.from("profiles").update({ owner_photo_url: res.url }).eq("id", profile.id);
+      if (error) throw new Error(error.message);
+      setOwnerPhoto(res.url);
+      await onProfileChange();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Upload failed");
+    }
+    setOwnerBusy(false);
+  };
+
+  const cropSheets = (
+    <>
+      {pendingPhoto && (
+        <CropSheet
+          file={pendingPhoto}
+          onCancel={() => setPendingPhoto(null)}
+          onDone={(b) => {
+            const f = new File([b], "photo.jpg", { type: "image/jpeg" });
+            setPendingPhoto(null);
+            void uploadFramed(f);
+          }}
+        />
+      )}
+      {pendingOwnerPhoto && (
+        <CropSheet
+          file={pendingOwnerPhoto}
+          onCancel={() => setPendingOwnerPhoto(null)}
+          onDone={(b) => {
+            const f = new File([b], "photo.jpg", { type: "image/jpeg" });
+            setPendingOwnerPhoto(null);
+            void uploadOwner(f);
+          }}
+        />
+      )}
+    </>
+  );
 
   const save = async () => {
     setErr("");
@@ -202,6 +255,7 @@ export function MyProfile({
     return (
       <div>
         {details}
+        {cropSheets}
       </div>
     );
   }
@@ -242,6 +296,37 @@ export function MyProfile({
       </div>
 
       <RoleSwitch profile={profile} onChanged={onProfileChange} onAddRole={() => setAddingRole(true)} />
+
+      {isContractor && (
+        <div className="card">
+          <h2>Your own photo</h2>
+          <p className="sub" style={{ marginBottom: 10 }}>
+            Customers see your service first. Swipe on your service page and they see you.
+          </p>
+          <div className="wrow">
+            {ownerPhoto ? (
+              <img className="avatar big" src={ownerPhoto} alt="" />
+            ) : (
+              <div className="avatar big empty-avatar">{initials(profile.full_name)}</div>
+            )}
+            <label className="upload" style={{ flex: 1 }}>
+              <span>{ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add your photo"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="user"
+                disabled={ownerBusy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setPendingOwnerPhoto(f);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      )}
+
+      {cropSheets}
 
       <div className="prof-actions">
         <button className="prof-act" aria-label="Edit profile" onClick={() => setEditing(true)}>

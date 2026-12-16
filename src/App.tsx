@@ -281,7 +281,7 @@ export default function App() {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,district_id,district_ids,area,skills,experience,is_admin,age,avatar_url,photo_ok,can_give_stars,role_chosen,removed_at")
+      .select("id,full_name,phone,role,district_id,district_ids,area,skills,experience,is_admin,age,avatar_url,owner_photo_url,photo_ok,can_give_stars,role_chosen,removed_at")
       .eq("id", session.user.id)
       .maybeSingle();
     setProfile((data as Profile) ?? null);

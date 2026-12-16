@@ -38,6 +38,9 @@ import type { Business, District, InchargeCard, Profile, Promotion } from "./typ
 type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok"> & {
   stars?: number;
   is_admin?: boolean;
+  // Every role the account holds, not only the one it is using now, so a person
+  // who adds a role turns up in that role's list as well.
+  roles?: string[];
 };
 
 type Section = "contractors" | "incharge" | "workers" | "requests" | "promotions" | "deals";
@@ -133,10 +136,19 @@ export function AdminScreen({
       .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
       .order("created_at", { ascending: false })
       .limit(300);
-    // Customers never make a profile, so they are not listed here.
-    const all = ((profiles as Person[]) ?? []).filter(
-      (p) => !p.is_admin && !systemIds.includes(p.id) && p.role !== "customer"
-    );
+    // Which roles each account holds, so adding a role moves a person into that list.
+    const { data: roleRows } = await supabase.from("profile_roles").select("user_id,role");
+    const roleMap: Record<string, string[]> = {};
+    ((roleRows as { user_id: string; role: string }[]) ?? []).forEach((r) => {
+      roleMap[r.user_id] = [...(roleMap[r.user_id] ?? []), r.role];
+    });
+
+    // Customers never make a profile, so a pure customer is not listed here. Anyone
+    // who also holds another role is, whatever role they happen to be using.
+    const all = ((profiles as Person[]) ?? [])
+      .filter((p) => !systemIds.includes(p.id))
+      .map((p) => ({ ...p, roles: roleMap[p.id]?.length ? roleMap[p.id] : [p.role] }))
+      .filter((p) => (p.roles ?? []).some((r) => r !== "customer"));
     setPeople(all);
     const map: Record<string, string> = {};
     all.forEach((p) => {
@@ -341,7 +353,7 @@ export function AdminScreen({
   const bizOf = (ownerId: string) =>
     reviewed.find((b) => b.owner_id === ownerId) ?? pending.find((b) => b.owner_id === ownerId);
 
-  const byRole = (role: Person["role"]) => people.filter((p) => p.role === role);
+  const byRole = (role: Person["role"]) => people.filter((p) => (p.roles ?? [p.role]).includes(role));
 
   const contractors = byRole("owner");
   const incharges = byRole("incharge");
