@@ -60,14 +60,11 @@ export function Thread({
   // Who is on the other side, and whether this customer already handed him the key.
   useEffect(() => {
     let alive = true;
-    void supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", other)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (alive) setOtherRole(((data as { role: string } | null)?.role) ?? "");
-      });
+    // A customer cannot read an agent's profile row, and an agent cannot read a
+    // customer's, so the role comes through a function that answers just this.
+    void supabase.rpc("person_role", { p: other }).then(({ data }) => {
+      if (alive) setOtherRole((data as string | null) ?? "");
+    });
     void supabase
       .from("agent_keys")
       .select("agent_id")
@@ -112,8 +109,8 @@ export function Thread({
     setErr("");
     // The person may have left while this chat was open. Say that in words instead
     // of showing a database error about a foreign key.
-    const { data: who } = await supabase.from("profiles").select("id").eq("id", other).maybeSingle();
-    if (!who) {
+    const { data: who } = await supabase.rpc("person_exists", { p: other });
+    if (who !== true) {
       setBusy(false);
       return setErr("This person is no longer on heartyhands.");
     }

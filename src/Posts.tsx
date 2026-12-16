@@ -79,6 +79,9 @@ export function PostsScreen({
   const [menu, setMenu] = useState<Post | null>(null);
   const [askDelete, setAskDelete] = useState<Post | null>(null);
   const [editing, setEditing] = useState("");
+  // His own post: Message asks which agent he wants to talk to, then opens that chat.
+  const [pickFor, setPickFor] = useState<Post | null>(null);
+  const [agentList, setAgentList] = useState<{ id: string; name: string; area: string | null }[]>([]);
   // A customer post is for the agents, and a customer keeps his own posts on his Work
   // page: an agent reads every post, a customer reads only his.
   const mine = profile.role === "customer";
@@ -161,6 +164,21 @@ export function PostsScreen({
     const { error } = await supabase.from("customer_posts").delete().eq("id", post.id).eq("customer_id", profile.id);
     if (error) return setErr(error.message);
     await load();
+  };
+
+  const openAgentPick = async (post: Post) => {
+    setErr("");
+    const { data } = await supabase
+      .from("businesses")
+      .select("owner_id,name,area,district_id")
+      .eq("active", true)
+      .eq("status", "approved")
+      .limit(60);
+    const rows = ((data as { owner_id: string; name: string; area: string | null; district_id: number | null }[]) ?? [])
+      .filter((b) => b.owner_id !== profile.id)
+      .sort((a, b) => Number(b.district_id === post.district_id) - Number(a.district_id === post.district_id));
+    setAgentList(rows.map((b) => ({ id: b.owner_id, name: b.name, area: b.area })));
+    setPickFor(post);
   };
 
   const lockPost = async (postId: string) => {
@@ -312,6 +330,35 @@ export function PostsScreen({
           </div>
         </div>
       )}
+      {pickFor && (
+        <div className="sheet" onClick={() => setPickFor(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Who do you want to message?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>Pick an agent and the chat opens with them.</p>
+            {agentList.length === 0 && <p className="empty">No agent is listed yet.</p>}
+            {agentList.map((a) => (
+              <button
+                key={a.id}
+                className="person-row"
+                style={{ marginTop: 8 }}
+                onClick={() => {
+                  setOpenWith({ id: a.id, name: a.name });
+                  setPickFor(null);
+                }}
+              >
+                <div className="person-main">
+                  <b>{a.name}</b>
+                  {a.area ? <div className="meta">{a.area}</div> : null}
+                </div>
+                <span className="chev">›</span>
+              </button>
+            ))}
+            <button className="link" onClick={() => setPickFor(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
       {askDelete && (
         <div className="sheet" onClick={() => setAskDelete(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
@@ -396,11 +443,13 @@ export function PostsScreen({
               <button
                 className="small"
                 style={{ flex: 1 }}
-                // His own post: the button is there, the way it is on every post, but
-                // there is nobody to write to on it.
-                disabled={p.customer_id === profile.id}
-                title={p.customer_id === profile.id ? "This is your own post" : undefined}
-                onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })}
+                // His own post has nobody to write to, so it asks which agent he wants
+                // to talk to instead. Somebody else's post writes to that customer.
+                onClick={() =>
+                  p.customer_id === profile.id
+                    ? void openAgentPick(p)
+                    : setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })
+                }
               >
                 Message
               </button>
