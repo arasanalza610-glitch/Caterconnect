@@ -309,6 +309,11 @@ export function AdminScreen({
           .upsert({ worker_id: p.id, given_by: me, stars: n }, { onConflict: "worker_id,given_by" });
     setBusy("");
     if (error) return setErr(error.message);
+    // Show the new count straight away; the reload catches up in the background.
+    const mine = asIncharge ? myStars[p.id] ?? 0 : myWorkerStars[p.id] ?? 0;
+    setStars((prev) => ({ ...prev, [p.id]: Math.max(0, (prev[p.id] ?? 0) - mine + n) }));
+    if (asIncharge) setMyStars((prev) => ({ ...prev, [p.id]: n }));
+    else setMyWorkerStars((prev) => ({ ...prev, [p.id]: n }));
     const who = p.full_name || "this person";
     setSaved(n === 0 ? "Stars removed from " + who + "." : n + (n === 1 ? " star given to " : " stars given to ") + who + ".");
     void load();
