@@ -320,6 +320,9 @@ export type ChatMessage = {
   from_id: string;
   to_id: string;
   body: string;
+  // A plain message, or the key a customer hands to an agent so that agent can
+  // take the customer's post.
+  kind: string;
   created_at: string;
   read_at: string | null;
 };

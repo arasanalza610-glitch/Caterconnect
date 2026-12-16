@@ -271,3 +271,10 @@ h2{line-height:1.4}
 .coinface img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .coinback{transform:rotateY(180deg)}
 .coinempty{width:100%;height:100%;background:#0f1728}
+
+/* The key a customer hands an agent, in the chat next to the box. */
+.key-btn{width:auto;margin:0;padding:0 12px;font-size:18px;background:#1b2740;border:1px solid #2b3a5c;color:#e5e7eb}
+.key-btn.given{opacity:.5}
+.bubble-key{background:#3f2d0b;border:1px solid #7a5a12}
+.lock-open{color:#3b82f6;font-size:16px}
+.lock-shut{color:#ef4444;font-size:16px}

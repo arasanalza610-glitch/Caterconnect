@@ -39,6 +39,10 @@ export function HomeScreen({
   const [threadWith, setThreadWith] = useState<InchargeCard | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  // What other people gave each agent, and the star this customer gave him.
+  const [ratings, setRatings] = useState<Record<string, { stars: number; votes: number }>>({});
+  const [myStars, setMyStars] = useState<Record<string, number>>({});
+  const [ratingBusy, setRatingBusy] = useState("");
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
 
@@ -59,6 +63,25 @@ export function HomeScreen({
     // His own shop is his own business, not a person to message: it stays out of the
     // list so nobody opens a chat with himself.
     setAgents(list);
+    const ownerIds = list.map((b) => b.owner_id).filter(Boolean);
+    if (ownerIds.length > 0) {
+      const { data: r } = await supabase.from("agent_rating").select("agent_id,stars,votes").in("agent_id", ownerIds);
+      const map: Record<string, { stars: number; votes: number }> = {};
+      ((r as { agent_id: string; stars: number; votes: number }[]) ?? []).forEach((x) => {
+        map[x.agent_id] = { stars: Number(x.stars), votes: x.votes };
+      });
+      setRatings(map);
+      const { data: mine } = await supabase
+        .from("agent_stars")
+        .select("agent_id,stars")
+        .eq("given_by", profile.id)
+        .in("agent_id", ownerIds);
+      const m: Record<string, number> = {};
+      ((mine as { agent_id: string; stars: number }[]) ?? []).forEach((x) => {
+        m[x.agent_id] = x.stars;
+      });
+      setMyStars(m);
+    }
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
     setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
     // An incharge and a worker both see the workers of their district right here.
@@ -67,6 +90,17 @@ export function HomeScreen({
       setWorkers(inDistricts((wl as WorkerCard[]) ?? [], ids, (w) => w.district_id).filter((w) => w.id !== profile.id));
     }
     setLoading(false);
+  };
+
+  const rate = async (agentId: string, stars: number) => {
+    setRatingBusy(agentId);
+    setErr("");
+    const { error } = await supabase
+      .from("agent_stars")
+      .upsert({ agent_id: agentId, given_by: profile.id, stars }, { onConflict: "agent_id,given_by" });
+    setRatingBusy("");
+    if (error) return setErr(error.message);
+    await load();
   };
 
   useEffect(() => {
@@ -127,21 +161,40 @@ export function HomeScreen({
           {agents.length > 0 && (
             <div className="card">
               {agents.map((b) => (
-                <button className="person-row" key={b.id} onClick={() => openBusiness(b.id)}>
-                  {b.photos && b.photos.length > 0 ? (
-                    <img className="avatar" src={b.photos[0]} alt="" />
-                  ) : (
-                    <div className="avatar empty-avatar">{initials(b.name)}</div>
-                  )}
-                  <div className="person-main">
-                    <b>{b.name}</b>
-                    <div className="meta">{[b.area, districtName(b.district_id)].filter(Boolean).join(" · ")}</div>
-                    {b.service_types && b.service_types.length > 0 && (
-                      <div className="meta">{b.service_types.slice(0, 2).join(", ")}</div>
+                <div key={b.id}>
+                  <button className="person-row" onClick={() => openBusiness(b.id)}>
+                    {b.photos && b.photos.length > 0 ? (
+                      <img className="avatar" src={b.photos[0]} alt="" />
+                    ) : (
+                      <div className="avatar empty-avatar">{initials(b.name)}</div>
                     )}
-                  </div>
-                  <span className="chev">›</span>
-                </button>
+                    <div className="person-main">
+                      <b>{b.name}</b>
+                      <div className="meta">{[b.area, districtName(b.district_id)].filter(Boolean).join(" · ")}</div>
+                      {b.service_types && b.service_types.length > 0 && (
+                        <div className="meta">{b.service_types.slice(0, 2).join(", ")}</div>
+                      )}
+                      <div className="stars">{starText(ratings[b.owner_id]?.stars ?? 0)}</div>
+                    </div>
+                    <span className="chev">›</span>
+                  </button>
+                  {isCustomer && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 4px 8px" }}>
+                      <span className="meta">{myStars[b.owner_id] ? "Your rating" : "Rate this agent"}</span>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          className="link tiny"
+                          style={{ width: "auto", margin: 0, padding: "0 2px", fontSize: 18, opacity: (myStars[b.owner_id] ?? 0) >= n ? 1 : 0.35 }}
+                          disabled={ratingBusy === b.owner_id}
+                          onClick={() => void rate(b.owner_id, n)}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}

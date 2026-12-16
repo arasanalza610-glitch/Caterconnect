@@ -32,12 +32,16 @@ export function Thread({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // The key a customer hands over so an agent can take his post.
+  const [otherRole, setOtherRole] = useState("");
+  const [askKey, setAskKey] = useState(false);
+  const [keyGiven, setKeyGiven] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const load = async () => {
     const { data, error } = await supabase
       .from("messages")
-      .select("id,from_id,to_id,body,created_at,read_at")
+      .select("id,from_id,to_id,body,kind,created_at,read_at")
       .or(`and(from_id.eq.${profile.id},to_id.eq.${other}),and(from_id.eq.${other},to_id.eq.${profile.id})`)
       .order("created_at");
     if (error) return setErr(error.message);
@@ -52,6 +56,51 @@ export function Thread({
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [other, profile.id]);
+
+  // Who is on the other side, and whether this customer already handed him the key.
+  useEffect(() => {
+    let alive = true;
+    void supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", other)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (alive) setOtherRole(((data as { role: string } | null)?.role) ?? "");
+      });
+    void supabase
+      .from("agent_keys")
+      .select("agent_id")
+      .eq("customer_id", profile.id)
+      .eq("agent_id", other)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (alive) setKeyGiven(!!data);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [other, profile.id]);
+
+  const giveKey = async () => {
+    setAskKey(false);
+    setBusy(true);
+    setErr("");
+    const { error } = await supabase
+      .from("agent_keys")
+      .upsert({ customer_id: profile.id, agent_id: other }, { onConflict: "customer_id,agent_id" });
+    if (error) {
+      setBusy(false);
+      return setErr(error.message);
+    }
+    const { error: msgErr } = await supabase
+      .from("messages")
+      .insert({ from_id: profile.id, to_id: other, body: "Key given", kind: "key" });
+    setBusy(false);
+    if (msgErr) return setErr(msgErr.message);
+    setKeyGiven(true);
+    await load();
+  };
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
@@ -93,8 +142,11 @@ export function Thread({
       <div className="thread-body">
         {rows.length === 0 && <></>}
         {rows.map((m) => (
-          <div key={m.id} className={m.from_id === profile.id ? "bubble mine" : "bubble"}>
-            {m.body}
+          <div
+            key={m.id}
+            className={(m.from_id === profile.id ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
+          >
+            {m.kind === "key" ? "🔑 Key given" : m.body}
             <span className="bubble-time">{timeShort(m.created_at)}</span>
           </div>
         ))}
@@ -103,6 +155,16 @@ export function Thread({
       {err && <p className="err">{err}</p>}
       {readOnly && <></>}
       {!readOnly && <div className="thread-send">
+        {profile.role === "customer" && otherRole === "owner" && (
+          <button
+            className={"key-btn" + (keyGiven ? " given" : "")}
+            disabled={busy || preview || keyGiven}
+            title={keyGiven ? "Key given" : "Give the key"}
+            onClick={() => setAskKey(true)}
+          >
+            🔑
+          </button>
+        )}
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -116,7 +178,25 @@ export function Thread({
           Send
         </button>
       </div>}
-      
+
+      {askKey && (
+        <div className="sheet" onClick={() => setAskKey(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>கீ கொடுக்கணுமா?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              {`${otherName} உங்க வேலையை எடுக்கலாம். கீ கொடுத்தா அவங்க அந்த வேலையை lock பண்ணுவாங்க, vera agent-கள் அதே வேலைக்கு வரமாட்டாங்க.`}
+            </p>
+            <div className="row" style={{ marginTop: 12 }}>
+              <button className="ghost" onClick={() => setAskKey(false)}>
+                வேண்டாம்
+              </button>
+              <button disabled={busy} onClick={() => void giveKey()}>
+                ஆமா, கீ கொடு
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

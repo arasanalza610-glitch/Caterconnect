@@ -20,6 +20,9 @@ type Post = {
   days_up: number;
   note: string | null;
   contact_phone: string | null;
+  // The agent who took this post, once the customer handed him the key.
+  locked_by: string | null;
+  locked_at: string | null;
   expires_at: string;
   profiles: { full_name: string | null; area: string | null; phone: string | null } | null;
 };
@@ -50,6 +53,11 @@ export function PostsScreen({
   const [err, setErr] = useState("");
   const [openWith, setOpenWith] = useState<{ id: string; name: string } | null>(null);
   const [sent, setSent] = useState(false);
+  // The customers who handed this agent their key, and the names of the agents who
+  // have already taken a post.
+  const [keyed, setKeyed] = useState<string[]>([]);
+  const [lockNames, setLockNames] = useState<Record<string, string>>({});
+  const [lockBusy, setLockBusy] = useState("");
   // A customer post is for the agents, and a customer keeps his own posts on his Work
   // page: an agent reads every post, a customer reads only his.
   const mine = profile.role === "customer";
@@ -89,8 +97,35 @@ export function PostsScreen({
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) setErr(error.message);
-    setPosts((data as unknown as Post[]) ?? []);
+    const list = (data as unknown as Post[]) ?? [];
+    setPosts(list);
+    // The keys this agent holds, and who took the posts that are already gone.
+    if (profile.role === "owner") {
+      const { data: k } = await supabase.from("agent_keys").select("customer_id").eq("agent_id", profile.id);
+      setKeyed(((k as { customer_id: string }[]) ?? []).map((r) => r.customer_id));
+    }
+    const taken = list.map((p) => p.locked_by).filter((x): x is string => !!x);
+    if (taken.length > 0) {
+      const { data: who } = await supabase.from("profiles").select("id,full_name").in("id", taken);
+      const map: Record<string, string> = {};
+      ((who as { id: string; full_name: string | null }[]) ?? []).forEach((r) => {
+        map[r.id] = r.full_name || "an agent";
+      });
+      setLockNames(map);
+    }
     setLoading(false);
+  };
+
+  const lockPost = async (postId: string) => {
+    setLockBusy(postId);
+    setErr("");
+    const { data, error } = await supabase.rpc("lock_post", { p_post: postId });
+    setLockBusy("");
+    if (error) return setErr(error.message);
+    const out = String(data ?? "");
+    if (out === "no-key") return setErr("You need this customer's key before you can take the post.");
+    if (out === "taken") return setErr("Another agent has already taken this post.");
+    await load();
   };
 
   useEffect(() => {
@@ -228,7 +263,12 @@ export function PostsScreen({
 
       {canRead && shown.map((p) => (
         <div className="card" key={p.id}>
-          <h2 style={{ marginBottom: 2 }}>{p.event}</h2>
+          <h2 style={{ marginBottom: 2 }}>
+            <span className={p.locked_by ? "lock-shut" : "lock-open"} title={p.locked_by ? "Locked" : "Open"}>
+              {p.locked_by ? "🔒" : "🔓"}
+            </span>{" "}
+            {p.event}
+          </h2>
           <div className="meta">
             {[p.area, districts.find((d) => d.id === p.district_id)?.name].filter(Boolean).join(" · ")}
           </div>
@@ -253,7 +293,21 @@ export function PostsScreen({
           <div className="meta" style={{ marginTop: 8 }}>
             {`Contact: ${postPhone(p)}`}
           </div>
-          {p.customer_id !== profile.id && (
+          {p.locked_by && (
+            <p className="ok" style={{ margin: "8px 0 0" }}>
+              {`Already claimed by ${lockNames[p.locked_by] || "an agent"}`}
+            </p>
+          )}
+          {!p.locked_by && profile.role === "owner" && p.customer_id !== profile.id && keyed.includes(p.customer_id) && (
+            <button
+              style={{ marginTop: 10 }}
+              disabled={lockBusy === p.id}
+              onClick={() => void lockPost(p.id)}
+            >
+              {lockBusy === p.id ? "Locking…" : "🔒 Lock this post"}
+            </button>
+          )}
+          {p.customer_id !== profile.id && !p.locked_by && (
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
                 {`Call ${postPhone(p)}`}
