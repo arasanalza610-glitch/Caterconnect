@@ -435,7 +435,7 @@ export function AdminScreen({
       )}
       {onOpenPoints && (
         <div className="card">
-          <h2 style={{ marginBottom: 8 }}>Service points</h2>
+          <h2 style={{ marginBottom: 8 }}>Service points · {openPoints}</h2>
           <button className="small ghost" onClick={onOpenPoints}>Open service points</button>
         </div>
       )}
