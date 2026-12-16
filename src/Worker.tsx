@@ -54,6 +54,9 @@ function WorkerProfile({
   const [skills, setSkills] = useState(profile.skills ?? "");
   const [experience, setExperience] = useState(profile.experience ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
+  // The second slot: any photo they want beside their own.
+  const [extraPhoto, setExtraPhoto] = useState<string | null>(profile.owner_photo_url ?? null);
+  const [extraBusy, setExtraBusy] = useState(false);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -75,6 +78,22 @@ function WorkerProfile({
       setErr(e instanceof Error ? e.message : "Upload failed");
     }
     setUploading(false);
+  };
+
+  const changeExtra = async (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    setExtraBusy(true);
+    setErr("");
+    try {
+      const res = await uploadWorkerPhoto(f, profile.id);
+      const { error } = await supabase.from("profiles").update({ owner_photo_url: res.url }).eq("id", profile.id);
+      if (error) throw new Error(error.message);
+      setExtraPhoto(res.url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Upload failed");
+    }
+    setExtraBusy(false);
   };
 
   const save = async () => {
@@ -180,7 +199,7 @@ function WorkerProfile({
 
       {editing && (
         <div className="card">
-          <label>Photo</label>
+          <label>Your photo</label>
           <div className="thumbs">
             {avatar && (
               <div className="thumb">
@@ -193,6 +212,20 @@ function WorkerProfile({
             <label className="upload">
               <span>{uploading ? "Uploading…" : "Add photo"}</span>
               <input type="file" accept="image/*" onChange={(e) => void changePhoto(e.target.files)} disabled={uploading} />
+            </label>
+          )}
+          <label>Another photo</label>
+          <div className="thumbs">
+            {extraPhoto && (
+              <div className="thumb">
+                <img src={extraPhoto} alt="" />
+              </div>
+            )}
+          </div>
+          {!extraPhoto && (
+            <label className="upload">
+              <span>{extraBusy ? "Uploading…" : "Add a photo"}</span>
+              <input type="file" accept="image/*" onChange={(e) => void changeExtra(e.target.files)} disabled={extraBusy} />
             </label>
           )}
           <label>Name</label>
