@@ -309,7 +309,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       if (!list) return p;
       return {
         ...p,
-        [job.id]: list.map((a) => (a.worker_id === workerId ? { ...a, status: "removed" } : a)),
+        [job.id]: list.map((a) => (a.worker_id === workerId ? { ...a, status: "declined" } : a)),
       };
     });
     void load();
@@ -427,8 +427,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                         <b>{a.profiles?.full_name || "Worker"}</b>
                         {a.profiles?.age ? <span className="meta"> · {a.profiles.age} yrs</span> : null}
                         {inGroup && <span className="tag" style={{ color: "var(--ok)" }}>In group</span>}
-                        {a.status === "removed" && <span className="tag" style={{ color: "#fca5a5" }}>Not coming</span>}
-                        {!inGroup && a.status !== "removed" && <span className="tag">Said they will come</span>}
+                        {a.status === "declined" && <span className="tag" style={{ color: "#fca5a5" }}>Not coming</span>}
+                        {!inGroup && a.status !== "declined" && <span className="tag">Said they will come</span>}
                         <div className="meta">{[a.profiles?.area, a.profiles?.skills].filter(Boolean).join(" · ")}</div>
                         <div className="row" style={{ marginTop: 6 }}>
                           <button
