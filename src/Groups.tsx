@@ -22,12 +22,14 @@ type GroupMsg = { id: string; sender_id: string; body: string | null; created_at
 function GroupThread({
   group,
   me,
+  myName,
   memberIds,
   nameOf,
   onBack,
 }: {
   group: Group;
   me: string;
+  myName: string;
   memberIds: string[];
   nameOf: (id: string) => string;
   onBack: () => void;
@@ -88,7 +90,7 @@ function GroupThread({
           <div style={{ borderTop: "1px solid var(--line)", marginTop: 8, paddingTop: 10 }}>
             <div className="meta">Members</div>
             <div style={{ marginTop: 4 }}>
-              <span className="tag">{nameOf(me)}</span>
+              <span className="tag">{myName}</span>
               {memberIds.map((id) => (
                 <span className="tag" key={id}>{nameOf(id)}</span>
               ))}
@@ -337,6 +339,7 @@ export function GroupsScreen({
       <GroupThread
         group={openGroup}
         me={profile.id}
+        myName={profile.full_name || "You"}
         memberIds={members[openGroup.id] ?? []}
         nameOf={nameOf}
         onBack={() => setOpenGroup(null)}
