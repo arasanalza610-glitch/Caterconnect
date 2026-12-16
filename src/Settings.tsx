@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BackButton } from "./Back";
 import { supabase } from "./supabase";
 import { Thread } from "./Messages";
 import { currentSubscription, disablePush, enablePush, pushSupported } from "./push";
@@ -87,9 +88,7 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
   if (open) {
     return (
       <div>
-        <button className="link" onClick={() => setOpen(false)} style={{ marginBottom: 8 }}>
-          Back to settings
-        </button>
+        <BackButton onClick={() => setOpen(false)} label="Back to settings" />
         <Thread profile={profile} other={ownerId} otherName="CaterConnect owner" onClose={() => setOpen(false)} />
       </div>
     );
@@ -97,9 +96,7 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
 
   return (
     <div>
-      <button className="link" onClick={onBack} style={{ marginBottom: 8 }}>
-        Back to profile
-      </button>
+      <BackButton onClick={onBack} label="Back to profile" />
 
       {ownerId && (
         <div className="card">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BackButton } from "./Back";
 import { supabase } from "./supabase";
 import { SettingsScreen } from "./Settings";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
@@ -166,9 +167,7 @@ export function MyProfile({
   if (editing) {
     return (
       <div>
-        <button className="link" onClick={() => setEditing(false)} style={{ marginBottom: 8 }}>
-          Back to profile
-        </button>
+        <BackButton onClick={() => setEditing(false)} label="Back to profile" />
         {details}
       </div>
     );

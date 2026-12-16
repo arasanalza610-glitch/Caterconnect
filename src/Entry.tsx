@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BackButton } from "./Back";
 import { supabase } from "./supabase";
 import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
@@ -222,11 +223,7 @@ export function RoleGate({
 
 function BackBar({ onBack }: { onBack?: () => void }) {
   if (!onBack) return null;
-  return (
-    <button className="link" onClick={onBack} style={{ marginBottom: 8 }}>
-      Back
-    </button>
-  );
+  return <BackButton onClick={onBack} />;
 }
 
 function WorkerSetup({

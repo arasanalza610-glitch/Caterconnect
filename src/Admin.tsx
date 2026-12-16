@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BackButton } from "./Back";
 import { supabase } from "./supabase";
 type DealMessage = { id: string; from_id: string; body: string; created_at: string };
 
@@ -464,20 +465,20 @@ export function AdminScreen({
 
       {(section === "requests" || section === "promotions") && (
         <div className="tabs wrap">
-          <button className="ghost" onClick={() => setSection("contractors")}>← Back to people</button>
+          <BackButton onClick={() => setSection("contractors")} label="Back to people" />
         </div>
       )}
 
       {section === "deals" && dealOpen && (
         <div className="card">
-          <button className="link" onClick={() => setDealOpen(null)} style={{ marginBottom: 8 }}>Back to dealings</button>
+          <BackButton onClick={() => setDealOpen(null)} label="Back to dealings" />
           <DealThread a={dealOpen.a} b={dealOpen.b} aName={dealOpen.aName} bName={dealOpen.bName} />
         </div>
       )}
 
       {section === "deals" && msgOpen && (
         <div className="card">
-          <button className="link" onClick={() => setMsgOpen(null)} style={{ marginBottom: 8 }}>Back to messages</button>
+          <BackButton onClick={() => setMsgOpen(null)} label="Back to messages" />
           <Thread profile={profile} other={msgOpen.id} otherName={msgOpen.name} onClose={() => setMsgOpen(null)} />
         </div>
       )}
@@ -532,7 +533,7 @@ export function AdminScreen({
 
       {section === "deals" && (
         <div className="tabs wrap">
-          <button className="ghost" onClick={() => { setSection("contractors"); setDealOpen(null); }}>← Back to people</button>
+          <BackButton onClick={() => { setSection("contractors"); setDealOpen(null); }} label="Back to people" />
         </div>
       )}
 
