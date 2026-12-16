@@ -254,9 +254,17 @@ export default function App() {
           <BackButton onClick={back.run} label={back.label} />
         </div>
       )}
-      <div className="screen-head">
-        <h1>{businessId ? "Caterer" : tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect"}</h1>
-      </div>
+      {(() => {
+        const label = businessId ? "Caterer" : tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect";
+        // The magnifier is the way into search, so that screen carries no word of its own.
+        const quiet = !businessId && activeTab === "search" && label === "Search";
+        if (quiet) return null;
+        return (
+          <div className="screen-head">
+            <h1>{label}</h1>
+          </div>
+        );
+      })()}
       </div>
 
       <div className="tabs" style={pushedGroups ? { display: "none" } : undefined}>
