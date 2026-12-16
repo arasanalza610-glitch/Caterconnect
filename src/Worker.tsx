@@ -395,12 +395,6 @@ function OpenWork({
       <div className="card">
         <h2>Work coming up</h2>
         <></>
-        <p className="meta" style={{ marginBottom: 0 }}>
-          {(() => {
-            const ids = viewDistricts(profile);
-            return ids.length === 0 ? "You see work from every district." : "You see work in " + districtNames(districts, ids) + ". Change it in your profile.";
-          })()}
-        </p>
         {err && <p className="err">{err}</p>}
         {saved && <p className="ok">{saved}</p>}
       </div>
