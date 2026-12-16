@@ -182,16 +182,16 @@ export function Thread({
       {askKey && (
         <div className="sheet" onClick={() => setAskKey(false)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>கீ கொடுக்கணுமா?</h3>
+            <h3 style={{ marginTop: 0 }}>Give the key to this agent?</h3>
             <p className="sub" style={{ marginTop: 4 }}>
-              {`${otherName} உங்க வேலையை எடுக்கலாம். கீ கொடுத்தா அவங்க அந்த வேலையை lock பண்ணுவாங்க, vera agent-கள் அதே வேலைக்கு வரமாட்டாங்க.`}
+              {`${otherName} can take this work. With the key he can lock the post, and other agents will stop coming for it.`}
             </p>
             <div className="row" style={{ marginTop: 12 }}>
               <button className="ghost" onClick={() => setAskKey(false)}>
-                வேண்டாம்
+                Not now
               </button>
               <button disabled={busy} onClick={() => void giveKey()}>
-                ஆமா, கீ கொடு
+                Yes, give the key
               </button>
             </div>
           </div>

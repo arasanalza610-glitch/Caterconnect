@@ -58,6 +58,15 @@ const PATTERNS: Pattern[] = [
   { re: /^Posted by (.+?) · up for (\d+) days?$/i, ta: (m) => `எழுதியவர் ${m[1]} · ${m[2]} நாள் இருக்கும்` },
   { re: /^(\d+) new notifications?$/i, ta: (m) => `${m[1]} புதிய அறிவிப்பு` },
   { re: /^(\d+) (star|stars)$/i, ta: (m) => `${m[1]} நட்சத்திரம்` },
+  // The key sheet names the agent, so the sentence is a pattern.
+  {
+    re: /^(.+) can take this work\. With the key he can lock the post, and other agents will stop coming for it\.$/,
+    ta: (m) => `${m[1]} உங்க வேலையை எடுக்கலாம். கீ கொடுத்தா அவங்க அந்த வேலையை lock பண்ணுவாங்க, vera agent-கள் அதே வேலைக்கு வரமாட்டாங்க.`,
+  },
+  {
+    re: /^Already claimed by (.+)$/,
+    ta: (m) => `ஏற்கனவே ${m[1]} எடுத்துட்டாங்க`,
+  },
 ];
 
 const ATTRS = ["placeholder", "title", "aria-label", "alt"] as const;
