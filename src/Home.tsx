@@ -81,7 +81,7 @@ export function HomeScreen({
   // a worker works the points an incharge puts up. Nobody sees the work of a step that
   // is not his.
   const order: Section[] = isIncharge
-    ? ["work", "incharges", "workers", "agents"]
+    ? ["work", "incharges", "agents"]
     : isWorker
     ? ["work", "incharges", "agents"]
     : isAgent
