@@ -33,7 +33,7 @@ export function Thread({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   // The key a customer hands over so an agent can take his post.
-  const [otherRole, setOtherRole] = useState("");
+  const [otherRoles, setOtherRoles] = useState<string[]>([]);
   const [askKey, setAskKey] = useState(false);
   const [keyGiven, setKeyGiven] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -62,8 +62,11 @@ export function Thread({
     let alive = true;
     // A customer cannot read an agent's profile row, and an agent cannot read a
     // customer's, so the role comes through a function that answers just this.
-    void supabase.rpc("person_role", { p: other }).then(({ data }) => {
-      if (alive) setOtherRole((data as string | null) ?? "");
+    // The key is offered to someone who can take a post, so the question is which
+    // roles he holds, not which one he happens to be in right now: an agent sitting
+    // in his customer role is still an agent.
+    void supabase.rpc("person_roles", { p: other }).then(({ data }) => {
+      if (alive) setOtherRoles(((data as string[] | null) ?? []) as string[]);
     });
     void supabase
       .from("agent_keys")
@@ -152,7 +155,7 @@ export function Thread({
       {err && <p className="err">{err}</p>}
       {readOnly && <></>}
       {!readOnly && <div className="thread-send">
-        {profile.role === "customer" && otherRole === "owner" && (
+        {profile.role === "customer" && otherRoles.includes("owner") && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
