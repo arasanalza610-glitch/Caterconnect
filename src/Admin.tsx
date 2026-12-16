@@ -179,7 +179,12 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     void load();
   };
 
-  const candidates = [...workers, ...contractors].filter((p) => !p.removed_at && !p.is_admin);
+  // Promotion only ever picks people already on the platform: existing workers,
+  // most stars first, so the best ones sit at the top of the list.
+  const candidates = workers
+    .filter((p) => !p.removed_at && !p.is_admin)
+    .slice()
+    .sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || (a.full_name || "").localeCompare(b.full_name || ""));
 
   const needle = q.trim().toLowerCase();
   const hit = (...parts: (string | number | null | undefined)[]) =>
@@ -314,12 +319,19 @@ export function AdminScreen({ districts }: { districts: District[] }) {
           ))}
 
           <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
-            <label>Make someone an incharge</label>
+            <label>Make a worker an incharge</label>
+          <p className="sub" style={{ margin: "0 0 4px" }}>
+            Only workers already on the platform. The ones with the most stars are at the top.
+          </p>
             <select value={pick} onChange={(e) => setPick(e.target.value)}>
               <option value="">Choose a person</option>
               {candidates.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {(p.full_name || "No name") + " · " + p.role + (p.phone ? " · " + p.phone : "")}
+                  {(p.full_name || "No name") +
+                    " · " +
+                    starText(p.stars ?? 0) +
+                    (p.area ? " · " + p.area : "") +
+                    (districtName(p.district_id) ? ", " + districtName(p.district_id) : "")}
                 </option>
               ))}
             </select>

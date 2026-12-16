@@ -25,6 +25,7 @@ export function tabsForRole(role: Role): { id: string; label: string }[] {
   if (role === "owner") {
     return [
       { id: "incharges", label: "Incharges" },
+      { id: "groups", label: "Groups" },
       { id: "business", label: "My business" },
       { id: "messages", label: "Messages" },
       { id: "me", label: "My details" },
@@ -33,6 +34,7 @@ export function tabsForRole(role: Role): { id: string; label: string }[] {
   if (role === "incharge") {
     return [
       { id: "workers", label: "Workers" },
+      { id: "groups", label: "Groups" },
       { id: "points", label: "Service points" },
       { id: "messages", label: "Messages" },
       { id: "me", label: "My details" },

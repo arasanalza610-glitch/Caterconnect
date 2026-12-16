@@ -213,6 +213,7 @@ function WorkerProfile({
 function OpenWork({ profile, districts }: { profile: Profile; districts: District[] }) {
   const preview = usePreview();
   const [open, setOpen] = useState<Job[]>([]);
+  const [fill, setFill] = useState<Record<string, { taken: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -236,6 +237,12 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
     const { data, error } = await q.limit(100);
     if (error) setErr(error.message);
     setOpen((data as Job[]) ?? []);
+    const { data: f } = await supabase.rpc("job_fill");
+    const fmap: Record<string, { taken: number; needed: number }> = {};
+    ((f as { job_id: string; taken: number; needed: number }[]) ?? []).forEach((r) => {
+      fmap[r.job_id] = { taken: r.taken, needed: r.needed };
+    });
+    setFill(fmap);
     const { data: mine } = await supabase.from("job_applications").select("job_id").eq("worker_id", profile.id);
     const map: Record<string, boolean> = {};
     ((mine as { job_id: string }[]) ?? []).forEach((r) => {
@@ -250,22 +257,27 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.id, districtId]);
 
-  const apply = async (job: Job) => {
+  const vote = async (job: Job) => {
     setErr("");
     setSaved("");
     setBusy(true);
-    const { error } = await supabase.from("job_applications").insert({ job_id: job.id, worker_id: profile.id });
+    const { data, error } = await supabase.rpc("vote_for_job", { p_job: job.id });
     setBusy(false);
     if (error) return setErr(error.message);
+    if (data === "full") return setErr("Catering full. This event has enough people now.");
+    if (data === "closed") return setErr("This event is closed.");
     setMyApps((p) => ({ ...p, [job.id]: true }));
-    setSaved("Applied. The contractor sees your name, area, stars and number.");
+    setSaved("நான் வரேன் noted. The incharge has your profile and you are in the event group.");
+    void load();
   };
 
   return (
     <div>
       <div className="card">
         <h2>Service points</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>Your incharge creates service points by date. Apply and they call you.</p>
+        <p className="sub" style={{ marginBottom: 8 }}>
+          Your incharge creates these by date with the number of people needed. Tap நான் வரேன் and they get your profile.
+        </p>
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
           <option value="">All districts</option>
@@ -283,20 +295,30 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
       <div className="list">
         {open.map((j) => {
           const who = [j.area, districtName(j.district_id)].filter(Boolean).join(", ");
+          const f = fill[j.id];
+          const full = f ? f.taken >= f.needed : false;
           return (
             <div className="item" key={j.id}>
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
+              {f && (
+                <div className="meta" style={{ marginTop: 4 }}>
+                  {f.taken} of {f.needed} said they will come
+                </div>
+              )}
+              {full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
               {isPast(j.work_date) ? (
                 <p className="sub" style={{ margin: "8px 0 0" }}>Date passed</p>
               ) : myApps[j.id] ? (
-                <p className="ok" style={{ margin: "8px 0 0" }}>Applied</p>
+                <p className="ok" style={{ margin: "8px 0 0" }}>நான் வரேன் · you are in</p>
+              ) : full ? (
+                <p className="sub" style={{ margin: "8px 0 0" }}>Votes are closed, this event is full.</p>
               ) : (
                 <>
-                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void apply(j)}>
-                    Apply for this work
+                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void vote(j)}>
+                    நான் வரேன் · I&apos;ll come
                   </button>
                   {preview && <p className="sub" style={{ margin: "6px 0 0" }}>{PREVIEW_SHORT}</p>}
                 </>

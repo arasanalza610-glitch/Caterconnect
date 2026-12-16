@@ -10,10 +10,11 @@ import { InchargeWorkers, ServicePoints } from "./Incharge";
 import { WorkerHome } from "./Worker";
 import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
+import { GroupsScreen } from "./Groups";
 import { PreviewContext, PREVIEW_NOTE, VIEW_AS_KEY, VIEW_ROLES, tabsForRole } from "./preview";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "search" | "incharges" | "workers" | "points" | "business" | "profile" | "me" | "admin" | "messages";
+type Tab = "search" | "incharges" | "groups" | "workers" | "points" | "business" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -186,7 +187,7 @@ export default function App() {
     setViewAs(next);
     if (next) localStorage.setItem(VIEW_AS_KEY, next);
     else localStorage.removeItem(VIEW_AS_KEY);
-    setTab((tabsForRole(next ?? profile.role)[0].id) as Tab);
+    setTab(next ? ((tabsForRole(next)[0].id) as Tab) : "admin");
   };
 
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
@@ -246,6 +247,8 @@ export default function App() {
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "search" ? (
         <SearchScreen profile={profile} districts={districts} />
+      ) : activeTab === "groups" ? (
+        <GroupsScreen profile={profile} role={effectiveRole === "incharge" ? "incharge" : "owner"} />
       ) : activeTab === "incharges" ? (
         <InchargesBrowse profile={profile} districts={districts} />
       ) : activeTab === "workers" ? (

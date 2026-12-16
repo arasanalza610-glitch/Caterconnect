@@ -163,6 +163,9 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
 export function ServicePoints({ profile, districts }: { profile: Profile; districts: District[] }) {
   const preview = usePreview();
   const [mine, setMine] = useState<Job[]>([]);
+  const [fill, setFill] = useState<Record<string, { taken: number; needed: number }>>({});
+  const [workers, setWorkers] = useState<WorkerCard[]>([]);
+  const [addOpen, setAddOpen] = useState<string | null>(null);
   const [apps, setApps] = useState<Record<string, Application[]>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -190,6 +193,14 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       .order("work_date", { ascending: false })
       .limit(100);
     setMine((data as Job[]) ?? []);
+    const { data: f } = await supabase.rpc("job_fill");
+    const fmap: Record<string, { taken: number; needed: number }> = {};
+    ((f as { job_id: string; taken: number; needed: number }[]) ?? []).forEach((r) => {
+      fmap[r.job_id] = { taken: r.taken, needed: r.needed };
+    });
+    setFill(fmap);
+    const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
+    setWorkers((wl as WorkerCard[]) ?? []);
     setLoading(false);
   };
 
@@ -241,6 +252,42 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     void load();
   };
 
+  const addWorker = async (job: Job, workerId: string) => {
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    const { data, error } = await supabase.rpc("add_worker_to_event", { p_job: job.id, p_worker: workerId });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "full") return setErr("This event already has its full head count.");
+    if (data === "denied") return setErr("Only the incharge of this event can change it.");
+    setSaved("Added to the event group.");
+    setAddOpen(null);
+    setApps((p) => {
+      const next = { ...p };
+      delete next[job.id];
+      return next;
+    });
+    void load();
+  };
+
+  const removeWorker = async (job: Job, workerId: string) => {
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    const { data, error } = await supabase.rpc("remove_worker_from_event", { p_job: job.id, p_worker: workerId });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "denied") return setErr("Only the incharge of this event can change it.");
+    setSaved("Removed from the event group.");
+    setApps((p) => {
+      const next = { ...p };
+      delete next[job.id];
+      return next;
+    });
+    void load();
+  };
+
   const loadApps = async (jobId: string) => {
     if (openApps === jobId) {
       setOpenApps(null);
@@ -263,15 +310,16 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       {saved && <p className="ok">{saved}</p>}
 
       <div className="card">
-        <h2>New catering service point</h2>
+        <h2>New catering event</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
-          A service point is a work place with a date. Workers in your district see it and apply. One point per requirement.
+          Pick the event date and the head count. Workers in your district see it and tap நான் வரேன். Everyone who votes
+          goes into that event&apos;s worker group.
         </p>
         <label>Work date</label>
         <input type="date" value={workDate} min={istToday()} onChange={(e) => setWorkDate(e.target.value)} />
         <div className="row">
           <div>
-            <label>People needed</label>
+            <label>Head count, workers needed</label>
             <input value={people} onChange={(e) => setPeople(e.target.value)} placeholder="4" inputMode="numeric" />
           </div>
           <div>
@@ -309,6 +357,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         {mine.map((j) => {
           const closed = j.status === "closed" || isPast(j.work_date);
           const who = [j.area, districtName(j.district_id)].filter(Boolean).join(", ");
+          const f = fill[j.id];
+          const full = f ? f.taken >= f.needed : false;
           return (
             <div className="item" key={j.id}>
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
@@ -319,10 +369,16 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>
                   {j.status === "closed" ? "Closed" : isPast(j.work_date) ? "Date passed" : "Open"}
                 </span>
+                {f && <span className="tag">{f.taken + " of " + f.needed + " coming"}</span>}
+                {full && !closed && (
+                  <span className="tag" style={{ color: "var(--brand)", borderColor: "#9a3412" }}>
+                    Catering full
+                  </span>
+                )}
               </div>
               <div className="row" style={{ marginTop: 8 }}>
                 <button className="ghost" onClick={() => void loadApps(j.id)}>
-                  {openApps === j.id ? "Hide applicants" : "Applicants"}
+                  {openApps === j.id ? "Close the group" : "Worker group"}
                 </button>
                 {!closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => void closeJob(j)}>
@@ -332,15 +388,52 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
               </div>
               {openApps === j.id && (
                 <div style={{ marginTop: 10, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
-                  {(apps[j.id] ?? []).length === 0 && <p className="sub" style={{ margin: 0 }}>No one has applied yet.</p>}
+                  {(apps[j.id] ?? []).length === 0 && (
+                    <p className="sub" style={{ margin: 0 }}>No one has said they will come yet.</p>
+                  )}
                   {(apps[j.id] ?? []).map((a) => (
                     <div key={a.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
                       <b>{a.profiles?.full_name || "Worker"}</b>
                       {a.profiles?.age ? <span className="meta"> · {a.profiles.age} yrs</span> : null}
                       <div className="meta">{[a.profiles?.area, a.profiles?.skills].filter(Boolean).join(" · ")}</div>
                       {a.profiles?.phone && <a className="call" href={"tel:" + a.profiles.phone}>Call {a.profiles.phone}</a>}
+                      {!preview && (
+                        <button
+                          className="link tiny"
+                          style={{ color: "#fca5a5" }}
+                          disabled={busy}
+                          onClick={() => void removeWorker(j, a.worker_id)}
+                        >
+                          Remove from group
+                        </button>
+                      )}
                     </div>
                   ))}
+                  {!preview && (
+                    <div style={{ marginTop: 8 }}>
+                      <button className="ghost small" onClick={() => setAddOpen(addOpen === j.id ? null : j.id)}>
+                        {addOpen === j.id ? "Close" : "Add a worker"}
+                      </button>
+                      {addOpen === j.id && (
+                        <div style={{ marginTop: 6 }}>
+                          {workers
+                            .filter((w) => !(apps[j.id] ?? []).some((a) => a.worker_id === w.id))
+                            .map((w) => (
+                              <button
+                                key={w.id}
+                                type="button"
+                                className="chip"
+                                disabled={busy}
+                                onClick={() => void addWorker(j, w.id)}
+                              >
+                                {(w.full_name || "Worker") + (w.stars > 0 ? " ★" + w.stars : "")}
+                              </button>
+                            ))}
+                          {workers.length === 0 && <p className="sub" style={{ margin: 0 }}>No worker to add yet.</p>}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
