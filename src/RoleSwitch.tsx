@@ -45,14 +45,16 @@ export function RoleSwitch({
   const shown = order.filter((r) => roles.includes(r));
 
   return (
-    <div className="card">
-      <h2>Roles</h2>
-      <p className="sub" style={{ marginBottom: 8 }}>
-        {shown.length > 1
-          ? "You hold more than one role. Pick one and the app opens the way that role sees it."
-          : "What you do on CaterConnect. Add another role any time."}
-      </p>
-      <div>
+    <div className="card" style={{ paddingBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 15 }}>Roles</h2>
+        {onAddRole && shown.length < 4 && (
+          <button className="link" style={{ width: "auto", margin: 0, fontSize: 13, padding: "2px 0" }} onClick={onAddRole}>
+            + Add a role
+          </button>
+        )}
+      </div>
+      <div style={{ marginTop: 6 }}>
         {shown.map((r) => (
           <button
             key={r}
@@ -66,9 +68,6 @@ export function RoleSwitch({
           </button>
         ))}
       </div>
-      {onAddRole && shown.length < 4 && (
-        <button className="ghost" style={{ marginTop: 10 }} onClick={onAddRole}>Add a role</button>
-      )}
     </div>
   );
 }
