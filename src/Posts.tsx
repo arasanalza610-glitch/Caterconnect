@@ -3,8 +3,10 @@ import { supabase } from "./supabase";
 import { Thread } from "./Messages";
 import type { District, Profile } from "./types";
 
-// A customer's post: an event, the people needed, the rate and the total, with the
-// customer's own profile on it, up for as many days as they choose.
+// A customer's post: an event, the people needed, the food and the guest count,
+// with the customer's own profile on it, up for as many days as they choose.
+// A customer never sets or sees a rate or a total: only an agent or an incharge
+// prices the work.
 type Post = {
   id: string;
   customer_id: string;
@@ -12,8 +14,6 @@ type Post = {
   district_id: number | null;
   area: string | null;
   people_needed: number | null;
-  rate_per_person: number | null;
-  total_amount: number | null;
   food_details: string | null;
   guests: number | null;
   days_up: number;
@@ -21,8 +21,6 @@ type Post = {
   expires_at: string;
   profiles: { full_name: string | null; area: string | null; phone: string | null } | null;
 };
-
-const money = (n: number | null) => (n === null || n === undefined ? "" : "₹" + Number(n).toLocaleString("en-IN"));
 
 export function PostsScreen({
   profile,
@@ -53,7 +51,6 @@ export function PostsScreen({
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [area, setArea] = useState(profile.area ?? "");
   const [people, setPeople] = useState("");
-  const [rate, setRate] = useState("");
   const [food, setFood] = useState("");
   const [guests, setGuests] = useState("");
   const [note, setNote] = useState("");
@@ -90,12 +87,6 @@ export function PostsScreen({
     void load();
   }, []);
 
-  // The total is never typed: it follows the two numbers above it.
-  const peopleNum = Number(people);
-  const rateNum = Number(rate);
-  const totalNum =
-    people.trim() && rate.trim() && peopleNum > 0 && rateNum > 0 ? peopleNum * rateNum : null;
-
   const daysNum = Number(days);
   const ready = event.trim() && districtId && area.trim() && days !== "" && daysNum >= 1 && daysNum <= 30;
 
@@ -110,8 +101,6 @@ export function PostsScreen({
       district_id: Number(districtId),
       area: area.trim(),
       people_needed: people.trim() ? Number(people) : null,
-      rate_per_person: rate.trim() ? Number(rate) : null,
-      total_amount: totalNum,
       food_details: food.trim() || null,
       guests: guests.trim() ? Number(guests) : null,
       days_up: daysNum,
@@ -123,7 +112,6 @@ export function PostsScreen({
     setWriting(false);
     setEvent("");
     setPeople("");
-    setRate("");
     setFood("");
     setGuests("");
     setNote("");
@@ -153,23 +141,8 @@ export function PostsScreen({
           </select>
           <label>Area</label>
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area or town" />
-          <div className="row">
-            <div>
-              <label>People needed</label>
-              <input value={people} onChange={(e) => setPeople(e.target.value)} placeholder="10" inputMode="numeric" />
-            </div>
-            <div>
-              <label>Rate per person</label>
-              <input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="800" inputMode="numeric" />
-            </div>
-          </div>
-          <label>Total amount</label>
-          <input
-            value={totalNum === null ? "" : money(totalNum)}
-            readOnly
-            placeholder="Fills itself"
-            style={{ opacity: 0.9 }}
-          />
+          <label>People needed</label>
+          <input value={people} onChange={(e) => setPeople(e.target.value)} placeholder="10" inputMode="numeric" />
           <label>Food and service</label>
           <textarea
             value={food}
@@ -225,13 +198,7 @@ export function PostsScreen({
             {[p.area, districts.find((d) => d.id === p.district_id)?.name].filter(Boolean).join(" · ")}
           </div>
           <div className="meta" style={{ marginTop: 6 }}>
-            {[
-              p.people_needed ? p.people_needed + " people" : "",
-              p.rate_per_person ? money(p.rate_per_person) + " per person" : "",
-              p.total_amount ? "Total " + money(p.total_amount) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {[p.people_needed ? p.people_needed + " people" : ""].filter(Boolean).join(" · ")}
           </div>
           {p.food_details && (
             <div className="meta" style={{ marginTop: 6 }}>{`Food: ${p.food_details}`}</div>
