@@ -116,7 +116,11 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
             <div className="card">
               {incharges.map((i) => (
                 <button className="person-row" key={i.id} onClick={() => setOpen(i)}>
-                  <div className="avatar empty-avatar">{initials(i.full_name)}</div>
+                  {i.avatar_url ? (
+                    <img className="avatar" src={i.avatar_url} alt="" />
+                  ) : (
+                    <div className="avatar empty-avatar">{initials(i.full_name)}</div>
+                  )}
                   <div className="person-main">
                     <b>{i.full_name || "Incharge"}</b>
                     <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
@@ -144,7 +148,11 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
         <div className="sheet" onClick={() => setOpen(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-head">
-              <div className="avatar big empty-avatar">{initials(open.full_name)}</div>
+              {open.avatar_url ? (
+                <img className="avatar big" src={open.avatar_url} alt="" />
+              ) : (
+                <div className="avatar big empty-avatar">{initials(open.full_name)}</div>
+              )}
               <div style={{ minWidth: 0 }}>
                 <h2 style={{ margin: 0 }}>{open.full_name || "Incharge"}</h2>
                 <div className="meta">Incharge</div>
