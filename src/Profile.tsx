@@ -36,6 +36,7 @@ export function MyProfile({
 
   const [stars, setStars] = useState(0);
   const [settings, setSettings] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -106,6 +107,73 @@ export function MyProfile({
 
   if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
 
+  const details = (
+    <div className="card">
+      <h2>{isCustomer ? "My details" : "Edit my profile"}</h2>
+      {isCustomer && (
+        <p className="sub" style={{ marginBottom: 8 }}>
+          You do not need a profile to use CaterConnect. Your name and number are only so a caterer can call you back.
+        </p>
+      )}
+      {isContractor && <label>Profile photo</label>}
+      {isContractor && (
+        <div className="thumbs">
+          {avatar && (
+            <div className="thumb">
+              <img src={avatar} alt="" />
+            </div>
+          )}
+        </div>
+      )}
+      {isContractor && (
+        <label className="upload">
+          <span>{uploading ? "Uploading…" : avatar ? "Change photo" : "Add your photo"}</span>
+          <input type="file" accept="image/*" onChange={(e) => void changePhoto(e.target.files)} disabled={uploading} />
+        </label>
+      )}
+      <label>Name</label>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+      <label>Phone</label>
+      <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
+      {!isCustomer && (
+        <>
+          <label>District</label>
+          <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
+            <option value="">Choose district</option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+          <label>Area or town</label>
+          <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
+          <label>{isContractor ? "What services you take" : "What work you take"}</label>
+          <input value={services} onChange={(e) => setServices(e.target.value)} placeholder="Wedding catering, serving, kitchen help" />
+        </>
+      )}
+      {err && <p className="err">{err}</p>}
+      {saved && <p className="ok">{saved}</p>}
+      <button
+        disabled={busy || uploading}
+        onClick={() => {
+          void save();
+        }}
+      >
+        {busy ? "Saving…" : "Save"}
+      </button>
+    </div>
+  );
+
+  if (editing) {
+    return (
+      <div>
+        <button className="link" onClick={() => setEditing(false)} style={{ marginBottom: 8 }}>
+          Back to profile
+        </button>
+        {details}
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="card profile-card">
@@ -141,58 +209,23 @@ export function MyProfile({
         )}
       </div>
 
-      <div className="card">
-        <h2>{isCustomer ? "My details" : "Edit my profile"}</h2>
-        {isCustomer && (
-          <p className="sub" style={{ marginBottom: 8 }}>
-            You do not need a profile to use CaterConnect. Your name and number are only so a caterer can call you back.
-          </p>
-        )}
-        {isContractor && <label>Profile photo</label>}
-        {isContractor && (
-          <div className="thumbs">
-            {avatar && (
-              <div className="thumb">
-                <img src={avatar} alt="" />
-              </div>
-            )}
-          </div>
-        )}
-        {isContractor && (
-          <label className="upload">
-            <span>{uploading ? "Uploading…" : avatar ? "Change photo" : "Add your photo"}</span>
-            <input type="file" accept="image/*" onChange={(e) => void changePhoto(e.target.files)} disabled={uploading} />
-          </label>
-        )}
-        <label>Name</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
-        <label>Phone</label>
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
-        {!isCustomer && (
-          <>
-            <label>District</label>
-            <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-              <option value="">Choose district</option>
-              {districts.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </select>
-            <label>Area or town</label>
-            <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
-            <label>{isContractor ? "What services you take" : "What work you take"}</label>
-            <input value={services} onChange={(e) => setServices(e.target.value)} placeholder="Wedding catering, serving, kitchen help" />
-          </>
-        )}
-        {err && <p className="err">{err}</p>}
-        {saved && <p className="ok">{saved}</p>}
-        <button disabled={busy || uploading} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</button>
+      <div className="prof-actions">
+        <button className="prof-act" aria-label="Edit profile" onClick={() => setEditing(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16z" />
+            <path d="M13.5 6.5l4 4" />
+          </svg>
+          <span>Edit profile</span>
+        </button>
+        <button className="prof-act" aria-label="Settings" onClick={() => setSettings(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M12 3.5v2.2M12 18.3v2.2M4.6 7.8l1.9 1.1M17.5 15.1l1.9 1.1M4.6 16.2l1.9-1.1M17.5 8.9l1.9-1.1" />
+          </svg>
+          <span>Settings</span>
+        </button>
       </div>
 
-      <div className="card">
-        <h2>Settings</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>Messages to the owner, alerts, installing the app and logging out.</p>
-        <button className="ghost" onClick={() => setSettings(true)}>Open settings</button>
-      </div>
     </div>
   );
 }

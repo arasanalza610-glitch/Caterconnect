@@ -127,3 +127,9 @@ button.avatar-btn{width:38px;height:38px;padding:0;margin:0;border-radius:999px;
 .screen-head{padding:2px 0 8px;border-bottom:1px solid var(--line)}
 .screen-head h1{font-size:18px;margin:0;letter-spacing:-.01em}
 .tabs button.on{background:var(--brand);color:#fff;box-shadow:0 0 0 2px rgba(37,99,235,.35)}
+
+/* profile actions: icon and a small label, the way a profile row works */
+.prof-actions{display:flex;gap:8px;margin:0 0 12px}
+.prof-act{width:auto;flex:1;margin:0;background:transparent;border:0;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text);font-size:12px;font-weight:600}
+.prof-act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.prof-act:active{opacity:.7}
