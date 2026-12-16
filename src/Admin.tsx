@@ -129,7 +129,12 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       .select("id,worker_id,requested_by,note,status,created_at")
       .eq("status", "pending")
       .order("created_at");
-    const plist = (promo as Promotion[]) ?? [];
+    // A promotion only means something while the person is not an incharge yet,
+    // and nobody can recommend themselves.
+    const inchargeIds = new Set(all.filter((p) => (p.roles ?? [p.role]).includes("incharge")).map((p) => p.id));
+    const plist = ((promo as Promotion[]) ?? []).filter(
+      (p) => p.requested_by !== p.worker_id && !inchargeIds.has(p.worker_id)
+    );
     setPromotions(
       plist.map((p) => ({
         ...p,
@@ -137,6 +142,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         by_name: map[p.requested_by] ?? "Incharge",
       }))
     );
+    if (plist.length === 0) setShowPromotions(false);
     setLoading(false);
   };
 
@@ -340,7 +346,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         </div>
       )}
 
-      {showPromotions && (
+      {showPromotions && promotions.length > 0 && (
         <div className="card">
           <h2>Worker promotions</h2>
           {!loading && shownPromotions.length === 0 && <p className="sub" style={{ margin: 0 }}>No promotion is waiting.</p>}
@@ -348,7 +354,9 @@ export function AdminScreen({ districts }: { districts: District[] }) {
             <div key={p.id} style={{ padding: "10px 0", borderTop: "1px solid var(--line)" }}>
               <b>{p.worker_name}</b>
               <div className="meta">Recommended by {p.by_name}</div>
-              {p.note && <p className="sub" style={{ margin: "4px 0 0" }}>{p.note}</p>}
+              {p.note && !/^recommended by/i.test(p.note.trim()) && (
+                <p className="sub" style={{ margin: "4px 0 0" }}>{p.note}</p>
+              )}
               <div className="row-actions" style={{ marginTop: 8, justifyContent: "flex-start" }}>
                 <button className="small" disabled={busy === p.id} onClick={() => void reviewPromotion(p, true)}>Make incharge</button>
                 <button className="ghost small" style={{ color: "#fca5a5" }} disabled={busy === p.id} onClick={() => void reviewPromotion(p, false)}>

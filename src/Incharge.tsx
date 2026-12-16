@@ -67,6 +67,8 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
   };
 
   const promote = async (w: WorkerCard) => {
+    // Nobody recommends themselves.
+    if (w.id === profile.id) return;
     setBusy(w.id);
     setErr("");
     setNote("");
@@ -160,15 +162,17 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
                 </button>
               )}
             </div>
-            <div className="row" style={{ marginTop: 8 }}>
-              {pending[w.id] ? (
-                <button className="ghost" disabled>Promotion with owner</button>
-              ) : (
-                <button disabled={busy === w.id || preview} onClick={() => void promote(w)}>
-                  {busy === w.id ? "Sending…" : "Promote as Incharge"}
-                </button>
-              )}
-            </div>
+            {w.id !== profile.id && (
+              <div className="row" style={{ marginTop: 8 }}>
+                {pending[w.id] ? (
+                  <button className="ghost" disabled>Promotion with owner</button>
+                ) : (
+                  <button disabled={busy === w.id || preview} onClick={() => void promote(w)}>
+                    {busy === w.id ? "Sending…" : "Promote as Incharge"}
+                  </button>
+                )}
+              </div>
+            )}
             {open === w.id && (
               <Thread profile={profile} other={w.id} otherName={w.full_name || "Worker"} onClose={() => setOpen(null)} />
             )}
