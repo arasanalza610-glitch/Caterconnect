@@ -45,8 +45,10 @@ export function PostsScreen({
   const [err, setErr] = useState("");
   const [openWith, setOpenWith] = useState<{ id: string; name: string } | null>(null);
   const [sent, setSent] = useState(false);
-  // A customer post is for the agents: only an agent reads the list.
-  const canRead = profile.role === "owner";
+  // A customer post is for the agents, and a customer keeps his own posts on his Work
+  // page: an agent reads every post, a customer reads only his.
+  const mine = profile.role === "customer";
+  const canRead = profile.role === "owner" || mine;
 
   const [event, setEvent] = useState("");
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
@@ -73,11 +75,11 @@ export function PostsScreen({
       return;
     }
     setLoading(true);
-    const { data, error } = await supabase
-      .from("customer_posts")
-      .select("*, profiles(full_name, area, phone)")
-      .gt("expires_at", new Date().toISOString())
-      .eq("status", "open")
+    const base = supabase.from("customer_posts").select("*, profiles(full_name, area, phone)");
+    const { data, error } = await (mine
+      ? base.eq("customer_id", profile.id)
+      : base.gt("expires_at", new Date().toISOString()).eq("status", "open")
+    )
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) setErr(error.message);

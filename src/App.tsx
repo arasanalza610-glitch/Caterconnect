@@ -129,6 +129,14 @@ function TabIcon({ name }: { name?: TabIconName }) {
         <path d="M9.6 19v-4.6h4.8V19" />
       </svg>
     );
+  if (name === "plus")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.4" />
+        <path d="M12 8v8" />
+        <path d="M8 12h8" />
+      </svg>
+    );
   if (name === "bag")
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -630,7 +638,11 @@ export default function App() {
       ) : activeTab === "workers" ? (
         <InchargeWorkers profile={profile} districts={districts} />
       ) : activeTab === "points" ? (
-        workerPoints ? (
+        effectiveRole === "customer" ? (
+          // The customer's Points page is the post form itself: what the event is, how
+          // many people, the food and the number the agents can call.
+          <PostsScreen profile={profile} districts={districts} startWriting embedded onStartDone={() => {}} />
+        ) : workerPoints ? (
           <WorkerHome
             profile={profile}
             districts={districts}

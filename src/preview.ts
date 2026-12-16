@@ -1,6 +1,6 @@
 import type { Role } from "./types";
 
-export type TabIconName = "home" | "users" | "shop" | "bag" | "megaphone" | "chat" | "calendar" | "tool";
+export type TabIconName = "home" | "users" | "shop" | "bag" | "megaphone" | "chat" | "calendar" | "tool" | "plus";
 export type RoleTab = { id: string; label: string; hidden?: boolean; icon?: TabIconName };
 
 // A hidden tab is still reachable (an icon in the top bar, the profile circle or a
@@ -55,7 +55,9 @@ export function tabsForRole(role: Role): RoleTab[] {
     { id: "search", label: "Find caterers", hidden: true },
     // A customer writes a post for the agents; the list itself is theirs only.
     { id: "posts", label: "Posts", hidden: true },
-    { id: "points", label: "Work", hidden: true },
+    // A customer's post form sits on Points, in the middle of the strip, and his own
+    // posts sit on Work.
+    { id: "points", label: "Points", icon: "plus" },
     { id: "messages", label: "Messages", icon: "chat" },
     { id: "me", label: "My details", hidden: true },
     { id: "notifications", label: "Notifications", hidden: true },

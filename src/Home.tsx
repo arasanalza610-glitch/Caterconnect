@@ -182,9 +182,8 @@ export function HomeScreen({
             profile={profile}
             districts={districts}
             embedded
-            // A customer's work is putting up what he needs, so his Work page opens on
-            // the form itself. An agent's work is reading what the customers posted.
-            startWriting={isCustomer}
+            // A customer's Work is the posts he put up himself; an agent's Work is every
+            // post the customers put up. The form a customer fills lives on Points.
             onlyDistricts={viewDistricts(profile)}
           />
         ) : (
