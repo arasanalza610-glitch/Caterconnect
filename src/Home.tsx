@@ -29,7 +29,6 @@ export function HomeScreen({
   // Every role opens on what belongs to it: an incharge on his own incharges, a
   // worker on the incharges over him, an agent on the agents around him.
   const [section, setSection] = useState<Section>(isWorker || isIncharge ? "incharges" : "agents");
-  const [mine, setMine] = useState<Business | null>(null);
   const [workers, setWorkers] = useState<WorkerCard[]>([]);
   const [agents, setAgents] = useState<Business[]>([]);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
@@ -52,22 +51,11 @@ export function HomeScreen({
     const { data, error } = await q.limit(60);
     if (error) setErr(error.message);
     const ids = viewDistricts(profile);
-    // His own shop already has the card at the top of home, so it is not repeated below.
-    const list = inDistricts((data as Business[]) ?? [], ids, (b) => b.district_id).filter(
-      (b) => b.owner_id !== profile.id
-    );
+    const list = inDistricts((data as Business[]) ?? [], ids, (b) => b.district_id);
     list.sort((a, b) => (a.is_platform === b.is_platform ? 0 : a.is_platform ? -1 : 1));
     setAgents(list);
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
-    // An incharge is on the list too, so his own row is dropped here as well.
-    setIncharges(
-      inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id).filter((i) => i.id !== profile.id)
-    );
-    // An agent's own service, so his home shows his shop and not only the others.
-    if (isAgent) {
-      const { data: own } = await supabase.from("businesses").select("*").eq("owner_id", profile.id).limit(1);
-      setMine(((own as Business[]) ?? [])[0] ?? null);
-    }
+    setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
     // An incharge sees the workers of his district right here on home.
     if (isIncharge) {
       const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
@@ -100,24 +88,6 @@ export function HomeScreen({
 
   return (
     <div>
-      {isAgent && mine && (
-        <div className="card">
-          <h2>Business</h2>
-          <button className="person-row" onClick={() => onOpen?.("business")}>
-            {mine.photos && mine.photos.length > 0 ? (
-              <img className="avatar" src={mine.photos[0]} alt="" />
-            ) : (
-              <div className="avatar empty-avatar">{initials(mine.name)}</div>
-            )}
-            <div className="person-main">
-              <b>{mine.name}</b>
-              <div className="meta">{[mine.area, districtName(mine.district_id)].filter(Boolean).join(" · ")}</div>
-            </div>
-            <span className="chev">›</span>
-          </button>
-        </div>
-      )}
-
       {isWorker && (
         <div className="card">
           <h2>Work</h2>
