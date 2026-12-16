@@ -238,3 +238,22 @@ h2{line-height:1.4}
 .photoinput-label{font-size:12px;color:var(--muted);margin:10px 0 6px}
 .photoinput-row{display:flex;gap:8px}
 .photoinput-row .upload{margin:0;flex:1}
+
+/* The agent's page: a square coin with two faces. Service in front, the person behind. */
+.svc{margin-bottom:10px}
+.flip{width:100%;max-width:300px;margin:0 auto;aspect-ratio:1/1;perspective:1000px;touch-action:pan-y}
+.flip.canflip{cursor:pointer}
+.flipinner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.85,.25,1)}
+.flip.flipped .flipinner{transform:rotateY(180deg)}
+.flipface{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;overflow:hidden;background:#0b1220;border:1px solid var(--line);box-shadow:0 10px 24px rgba(2,6,18,.45)}
+.flipface img{width:100%;height:100%;object-fit:cover;display:block}
+.flipface:nth-child(2){transform:rotateY(180deg)}
+.flipface-empty{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:var(--muted);background:#0f1728}
+.flipcap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 12px;background:linear-gradient(to top,rgba(3,7,18,.92),rgba(3,7,18,0));display:flex;flex-direction:column;gap:2px}
+.flipcap b{font-size:16px;color:#fff;line-height:1.25}
+.flipcap span{font-size:11px;color:#c7d2fe;text-transform:uppercase;letter-spacing:.06em}
+/* Extra shop photos stay small: logo-sized, not a block. */
+.svcthumbs{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}
+.svcthumbs img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+/* Home: an agent's row carries the photo they gave for their business. */
+.person-row .avatar{object-fit:cover}

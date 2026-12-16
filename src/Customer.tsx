@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { openBusiness } from "./App";
@@ -18,34 +18,61 @@ function CallButton({ phone }: { phone: string | null }) {
   );
 }
 
-// The service page carries the service first and the person behind it a swipe
-// away, the way a phone gallery works: logo in front, owner's own photo last.
-function ServicePhotos({ photos, ownerPhoto }: { photos: string[] | null; ownerPhoto: string | null }) {
-  const shots = [...(photos ?? []), ...(ownerPhoto ? [ownerPhoto] : [])];
-  const [at, setAt] = useState(0);
-  if (shots.length === 0) return null;
+// The agent's page carries two faces, the way a coin has two sides: the service
+// in front, the person who runs it behind. Tap it, or swipe it, and it turns.
+function ServiceFlip({
+  photos,
+  serviceName,
+  ownerPhoto,
+  ownerName,
+}: {
+  photos: string[] | null;
+  serviceName: string;
+  ownerPhoto: string | null;
+  ownerName: string;
+}) {
+  const logo = photos && photos.length > 0 ? photos[0] : null;
+  const more = (photos ?? []).slice(1);
+  const [flipped, setFlipped] = useState(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
+
+  const canFlip = !!ownerPhoto;
+  const face = (src: string | null, caption: string, sub: string) => (
+    <div className="flipface">
+      {src ? <img src={src} alt="" /> : <div className="flipface-empty">{caption.slice(0, 2).toUpperCase()}</div>}
+      <div className="flipcap">
+        <b>{caption}</b>
+        {sub && <span>{sub}</span>}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="swipewrap">
-      <div className="swipetrack">
+    <div className="svc">
       <div
-        className="swipe"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+        className={"flip" + (flipped ? " flipped" : "") + (canFlip ? " canflip" : "")}
+        onClick={() => canFlip && setFlipped((v) => !v)}
+        onPointerDown={(e) => {
+          start.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const s0 = start.current;
+          start.current = null;
+          if (!s0 || !canFlip) return;
+          const dx = e.clientX - s0.x;
+          const dy = e.clientY - s0.y;
+          if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) setFlipped(dx < 0 ? true : false);
         }}
       >
-        {shots.map((src, n) => (
-          <div className="slide" key={src + n}>
-            <img src={src} alt="" />
-            {ownerPhoto && n === shots.length - 1 && <span className="slide-tag">Owner</span>}
-          </div>
-        ))}
+        <div className="flipinner">
+          {face(logo, serviceName, "")}
+          {face(ownerPhoto, ownerName || "Owner", "Owner")}
+        </div>
       </div>
-      </div>
-      {shots.length > 1 && (
-        <div className="dots">
-          {shots.map((_, n) => (
-            <span key={n} className={n === at ? "dot on" : "dot"} />
+      {more.length > 0 && (
+        <div className="svcthumbs">
+          {more.map((src) => (
+            <img key={src} src={src} alt="" />
           ))}
         </div>
       )}
@@ -58,6 +85,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
   const [b, setB] = useState<Business | null>(null);
   const [msgOpen, setMsgOpen] = useState(false);
   const [ownerPhoto, setOwnerPhoto] = useState<string | null>(null);
+  const [ownerName, setOwnerName] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -77,12 +105,13 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
       if (row.owner_id) {
         const { data: owner } = await supabase
           .from("profiles")
-          .select("owner_photo_url,avatar_url,photo_ok")
+          .select("owner_photo_url,avatar_url,photo_ok,full_name")
           .eq("id", row.owner_id)
           .maybeSingle();
-        const o = owner as { owner_photo_url?: string | null; avatar_url?: string | null; photo_ok?: boolean } | null;
+        const o = owner as { owner_photo_url?: string | null; avatar_url?: string | null; photo_ok?: boolean; full_name?: string | null } | null;
         if (!alive) return;
         setOwnerPhoto(o?.owner_photo_url ?? (o?.photo_ok ? o?.avatar_url ?? null : null));
+        setOwnerName(o?.full_name ?? "");
       }
       if (row.status === "pending") return setState("pending");
       if (row.status === "rejected") return setState("rejected");
@@ -149,7 +178,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
       )}
       {state === "open" && b && (
         <div className="item">
-          <ServicePhotos photos={b.photos} ownerPhoto={ownerPhoto} />
+          <ServiceFlip photos={b.photos} serviceName={b.name} ownerPhoto={ownerPhoto} ownerName={ownerName} />
           {b.is_platform && <span className="tag platform">CaterConnect team</span>}
           <h3>{b.name}</h3>
           <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>
@@ -240,7 +269,7 @@ export function SearchScreen({ profile, districts }: { profile: Profile; distric
       <div className="list">
         {rows.map((b) => (
           <div className="item" key={b.id}>
-            <ServicePhotos photos={b.photos} ownerPhoto={null} />
+            {b.photos && b.photos.length > 0 && <div className="svcthumbs">{b.photos.slice(0, 3).map((src) => <img key={src} src={src} alt="" />)}</div>}
             {b.is_platform && <span className="tag platform">CaterConnect team</span>}
             <h3>{b.name}</h3>
             <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>

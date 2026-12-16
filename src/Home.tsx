@@ -89,7 +89,11 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
             <div className="card">
               {agents.map((b) => (
                 <button className="person-row" key={b.id} onClick={() => openBusiness(b.id)}>
-                  <div className="avatar empty-avatar">{initials(b.name)}</div>
+                  {b.photos && b.photos.length > 0 ? (
+                    <img className="avatar" src={b.photos[0]} alt="" />
+                  ) : (
+                    <div className="avatar empty-avatar">{initials(b.name)}</div>
+                  )}
                   <div className="person-main">
                     <b>{b.name}</b>
                     <div className="meta">{[b.area, districtName(b.district_id)].filter(Boolean).join(" · ")}</div>
