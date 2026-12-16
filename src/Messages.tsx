@@ -66,6 +66,8 @@ export function Thread({
     if (error) return setErr(error.message);
     setText("");
     await load();
+    // Sent is done with the conversation: go back to the list it came from.
+    onClose?.();
   };
 
   return (
