@@ -168,6 +168,7 @@ export default function App() {
     // It is still the screen he lands on, and its heading still says Search.
     { id: "search", label: "Search", hidden: true },
     { id: "incharges", label: "Incharges" },
+    { id: "contractors", label: "Contractors" },
     // The plus in the top bar opens the groups list and its create form.
     { id: "groups", label: "Groups", hidden: true },
     { id: "business", label: "My business" },
