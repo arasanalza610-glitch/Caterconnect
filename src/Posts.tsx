@@ -58,6 +58,10 @@ export function PostsScreen({
   const [keyed, setKeyed] = useState<string[]>([]);
   const [lockNames, setLockNames] = useState<Record<string, string>>({});
   const [lockBusy, setLockBusy] = useState("");
+  // His own post: the three dots open Edit and Delete.
+  const [menu, setMenu] = useState<Post | null>(null);
+  const [askDelete, setAskDelete] = useState<Post | null>(null);
+  const [editing, setEditing] = useState("");
   // A customer post is for the agents, and a customer keeps his own posts on his Work
   // page: an agent reads every post, a customer reads only his.
   const mine = profile.role === "customer";
@@ -116,6 +120,32 @@ export function PostsScreen({
     setLoading(false);
   };
 
+  // Edit puts his own post back into the form; Delete asks once, then takes it away.
+  const openEdit = (post: Post) => {
+    setEditing(post.id);
+    setEvent(post.event);
+    setEventDate(post.event_date ?? "");
+    setDistrictId(post.district_id ? String(post.district_id) : "");
+    setArea(post.area ?? "");
+    setPeople(post.people_needed ? String(post.people_needed) : "");
+    setFood(post.food_details ?? "");
+    setGuests(post.guests ? String(post.guests) : "");
+    setNote(post.note ?? "");
+    setPhone(post.contact_phone ?? profile.phone ?? "");
+    setDays(String(post.days_up));
+    setMenu(null);
+    setWriting(true);
+  };
+
+  const remove = async (post: Post) => {
+    setAskDelete(null);
+    setMenu(null);
+    setErr("");
+    const { error } = await supabase.from("customer_posts").delete().eq("id", post.id).eq("customer_id", profile.id);
+    if (error) return setErr(error.message);
+    await load();
+  };
+
   const lockPost = async (postId: string) => {
     setLockBusy(postId);
     setErr("");
@@ -152,8 +182,7 @@ export function PostsScreen({
     }
     setBusy(true);
     const expires = new Date(Date.now() + daysNum * 24 * 60 * 60 * 1000).toISOString();
-    const { error } = await supabase.from("customer_posts").insert({
-      customer_id: profile.id,
+    const row = {
       event: event.trim(),
       event_date: eventDate,
       district_id: Number(districtId),
@@ -165,9 +194,13 @@ export function PostsScreen({
       note: note.trim() || null,
       contact_phone: phone.trim(),
       expires_at: expires,
-    });
+    };
+    const { error } = editing
+      ? await supabase.from("customer_posts").update(row).eq("id", editing).eq("customer_id", profile.id)
+      : await supabase.from("customer_posts").insert({ ...row, customer_id: profile.id });
     setBusy(false);
     if (error) return setErr(error.message);
+    setEditing("");
     setWriting(false);
     setEvent("");
     setEventDate("");
@@ -233,7 +266,7 @@ export function PostsScreen({
           <></>
           {err && <p className="err">{err}</p>}
           <button disabled={busy || !ready} onClick={() => void publish()}>
-            {busy ? "Publishing…" : ready ? "Publish post" : "Set the days to publish"}
+            {busy ? "Saving…" : editing ? (ready ? "Save changes" : "Set the days to publish") : ready ? "Publish post" : "Set the days to publish"}
           </button>
           <button className="ghost" onClick={() => setWriting(false)}>Cancel</button>
         </div>
@@ -248,6 +281,32 @@ export function PostsScreen({
 
   return (
     <div>
+      {menu && (
+        <div className="sheet" onClick={() => setMenu(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{menu.event}</h3>
+            <button onClick={() => openEdit(menu)}>Edit</button>
+            <button className="ghost" onClick={() => setAskDelete(menu)}>
+              Delete
+            </button>
+            <button className="link" onClick={() => setMenu(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+      {askDelete && (
+        <div className="sheet" onClick={() => setAskDelete(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Delete this post?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>The agents will not see it any more. This cannot be undone.</p>
+            <button onClick={() => void remove(askDelete)}>Delete</button>
+            <button className="ghost" onClick={() => setAskDelete(null)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
       {!embedded && (
         <div className="card">
           <h2>Posts</h2>
@@ -263,12 +322,19 @@ export function PostsScreen({
 
       {canRead && shown.map((p) => (
         <div className="card" key={p.id}>
-          <h2 style={{ marginBottom: 2 }}>
-            <span className={p.locked_by ? "lock-shut" : "lock-open"} title={p.locked_by ? "Locked" : "Open"}>
-              {p.locked_by ? "🔒" : "🔓"}
-            </span>{" "}
-            {p.event}
-          </h2>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+            <h2 style={{ marginBottom: 2, flex: 1 }}>
+              <span className={p.locked_by ? "lock-shut" : "lock-open"} title={p.locked_by ? "Locked" : "Open"}>
+                {p.locked_by ? "🔒" : "🔓"}
+              </span>{" "}
+              {p.event}
+            </h2>
+            {p.customer_id === profile.id && (
+              <button className="link tiny" style={{ width: "auto", margin: 0 }} onClick={() => setMenu(p)}>
+                ⋯
+              </button>
+            )}
+          </div>
           <div className="meta">
             {[p.area, districts.find((d) => d.id === p.district_id)?.name].filter(Boolean).join(" · ")}
           </div>
