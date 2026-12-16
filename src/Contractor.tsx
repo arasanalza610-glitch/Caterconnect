@@ -5,6 +5,7 @@ import { inDistricts, viewDistricts } from "./Districts";
 import type { Business, District, InchargeCard, Profile } from "./types";
 import { Thread } from "./Messages";
 import { openBusiness } from "./App";
+import { CoinPhoto } from "./CoinPhoto";
 
 
 export function InchargesBrowse({ profile, districts }: { profile: Profile; districts: District[] }) {
@@ -82,11 +83,7 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
         <div className="sheet" onClick={() => setShowing(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-head">
-              {showing.avatar_url ? (
-                <img className="avatar big" src={showing.avatar_url} alt="" />
-              ) : (
-                <div className="avatar big empty-avatar">{initials(showing.full_name)}</div>
-              )}
+              <CoinPhoto free={showing.owner_photo_url ?? showing.avatar_url} human={showing.avatar_url} size={72} />
               <div style={{ minWidth: 0 }}>
                 <h2 style={{ margin: 0 }}>{showing.full_name || "Incharge"}</h2>
                 <div className="meta">Incharge</div>

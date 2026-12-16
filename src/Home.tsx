@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { CoinPhoto } from "./CoinPhoto";
 import { openBusiness } from "./App";
 import { Thread } from "./Messages";
 import { PostsScreen } from "./Posts";
@@ -148,11 +149,7 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
         <div className="sheet" onClick={() => setOpen(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-head">
-              {open.avatar_url ? (
-                <img className="avatar big" src={open.avatar_url} alt="" />
-              ) : (
-                <div className="avatar big empty-avatar">{initials(open.full_name)}</div>
-              )}
+              <CoinPhoto free={open.owner_photo_url ?? open.avatar_url} human={open.avatar_url} size={72} />
               <div style={{ minWidth: 0 }}>
                 <h2 style={{ margin: 0 }}>{open.full_name || "Incharge"}</h2>
                 <div className="meta">Incharge</div>

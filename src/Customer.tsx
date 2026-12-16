@@ -23,20 +23,26 @@ function CallButton({ phone }: { phone: string | null }) {
 function ServiceFlip({
   photos,
   serviceName,
-  ownerPhoto,
+  freePhoto,
+  humanPhoto,
   ownerName,
 }: {
   photos: string[] | null;
   serviceName: string;
-  ownerPhoto: string | null;
+  freePhoto: string | null;
+  humanPhoto: string | null;
   ownerName: string;
 }) {
   const logo = photos && photos.length > 0 ? photos[0] : null;
   const more = (photos ?? []).slice(1);
+  // The front is the photo they chose for themselves, the back is their own
+  // real photo, so turning the coin shows the person behind the service.
+  const front = freePhoto ?? logo;
+  const back = humanPhoto;
   const [flipped, setFlipped] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
 
-  const canFlip = !!ownerPhoto;
+  const canFlip = !!front && !!back && front !== back;
   const face = (src: string | null, caption: string, sub: string) => (
     <div className="flipface">
       {src ? <img src={src} alt="" /> : <div className="flipface-empty">{caption.slice(0, 2).toUpperCase()}</div>}
@@ -65,8 +71,8 @@ function ServiceFlip({
         }}
       >
         <div className="flipinner">
-          {face(logo, serviceName, "")}
-          {face(ownerPhoto, ownerName || "Owner", "Owner")}
+          {face(front, serviceName, "")}
+          {face(back, ownerName || "Owner", "Owner")}
         </div>
       </div>
       {more.length > 0 && (
@@ -84,7 +90,8 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
   const [state, setState] = useState<"loading" | "missing" | "closed" | "pending" | "rejected" | "open">("loading");
   const [b, setB] = useState<Business | null>(null);
   const [msgOpen, setMsgOpen] = useState(false);
-  const [ownerPhoto, setOwnerPhoto] = useState<string | null>(null);
+  const [freePhoto, setFreePhoto] = useState<string | null>(null);
+  const [humanPhoto, setHumanPhoto] = useState<string | null>(null);
   const [ownerName, setOwnerName] = useState("");
 
   useEffect(() => {
@@ -110,7 +117,8 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
           .maybeSingle();
         const o = owner as { owner_photo_url?: string | null; avatar_url?: string | null; photo_ok?: boolean; full_name?: string | null } | null;
         if (!alive) return;
-        setOwnerPhoto(o?.owner_photo_url ?? (o?.photo_ok ? o?.avatar_url ?? null : null));
+        setFreePhoto(o?.owner_photo_url ?? null);
+        setHumanPhoto(o?.avatar_url ?? null);
         setOwnerName(o?.full_name ?? "");
       }
       if (row.status === "pending") return setState("pending");
@@ -178,7 +186,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
       )}
       {state === "open" && b && (
         <div className="item">
-          <ServiceFlip photos={b.photos} serviceName={b.name} ownerPhoto={ownerPhoto} ownerName={ownerName} />
+          <ServiceFlip photos={b.photos} serviceName={b.name} freePhoto={freePhoto} humanPhoto={humanPhoto} ownerName={ownerName} />
           {b.is_platform && <span className="tag platform">CaterConnect team</span>}
           <h3>{b.name}</h3>
           <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>
