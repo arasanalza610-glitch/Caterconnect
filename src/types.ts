@@ -87,7 +87,7 @@ export type Application = {
   } | null;
 };
 
-export const SERVICE_TYPES = ["Veg", "Non-veg", "Both", "Weddings", "Functions", "Daily tiffin", "Snacks"];
+export const SERVICE_TYPES = ["Veg", "Non-veg"];
 
 export const ROLE_LABEL: Record<Role, string> = {
   customer: "Customer",

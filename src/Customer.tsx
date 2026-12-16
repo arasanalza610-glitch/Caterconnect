@@ -101,7 +101,6 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
             {b.service_types?.map((t) => (
               <span className="tag" key={t}>{t}</span>
             ))}
-            {b.min_plates ? <span className="tag">From {b.min_plates} plates</span> : null}
           </div>
           {b.is_platform && (
             <p className="sub" style={{ margin: "10px 0 0" }}>
@@ -195,7 +194,6 @@ export function SearchScreen({ profile, districts }: { profile: Profile; distric
               {b.service_types?.map((s) => (
                 <span className="tag" key={s}>{s}</span>
               ))}
-              {b.min_plates ? <span className="tag">From {b.min_plates} plates</span> : null}
             </div>
             <CallButton phone={b.phone} />
             <button className="link" style={{ marginLeft: 14 }} onClick={() => openBusiness(b.id)}>

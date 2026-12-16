@@ -157,7 +157,6 @@ export function ContractorsList({ profile, districts }: { profile: Profile; dist
               {b.service_types?.map((t) => (
                 <span className="tag" key={t}>{t}</span>
               ))}
-              {b.min_plates ? <span className="tag">From {b.min_plates} plates</span> : null}
             </div>
             <div className="row" style={{ marginTop: 8 }}>
               {b.phone ? <a className="call" href={"tel:" + b.phone} style={{ flex: 1 }}>Call {b.phone}</a> : null}
@@ -192,7 +191,6 @@ export function MyBusiness({
   const [area, setArea] = useState("");
   const [phone, setPhone] = useState("");
   const [types, setTypes] = useState<string[]>([]);
-  const [minPlates, setMinPlates] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -216,7 +214,6 @@ export function MyBusiness({
         setArea(b.area ?? "");
         setPhone(b.phone ?? "");
         setTypes(b.service_types ?? []);
-        setMinPlates(b.min_plates ? String(b.min_plates) : "");
         setPhotos(b.photos ?? []);
       }
       setLoaded(true);
@@ -261,7 +258,6 @@ export function MyBusiness({
         area: area.trim(),
         phone: phone.trim() || null,
         service_types: types,
-        min_plates: minPlates ? Number(minPlates) : null,
         photos,
       })
       .eq("id", row.id)
@@ -315,8 +311,8 @@ export function MyBusiness({
       </p>
       <label>Business name</label>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Business name" />
-      <label>What you cook</label>
-      <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Veg and non-veg, wedding feasts, 200 to 2000 plates" />
+      <label>Bio</label>
+      <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Family catering since 2010, wedding feasts, veg and non-veg" />
       <div className="row">
         <div>
           <label>District</label>
@@ -332,16 +328,8 @@ export function MyBusiness({
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
         </div>
       </div>
-      <div className="row">
-        <div>
-          <label>Phone</label>
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
-        </div>
-        <div>
-          <label>Minimum plates</label>
-          <input value={minPlates} onChange={(e) => setMinPlates(e.target.value)} placeholder="100" inputMode="numeric" />
-        </div>
-      </div>
+      <label>Phone</label>
+      <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
       <label>Services</label>
       <div>
         {SERVICE_TYPES.map((t) => (

@@ -332,7 +332,6 @@ export function ContractorApply({
   const [area, setArea] = useState(profile.area ?? "");
   const [description, setDescription] = useState("");
   const [types, setTypes] = useState<string[]>([]);
-  const [minPlates, setMinPlates] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [proofNote, setProofNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -378,7 +377,6 @@ export function ContractorApply({
       area: area.trim(),
       phone: phone.trim(),
       service_types: types,
-      min_plates: minPlates ? Number(minPlates) : null,
       active: true,
       photos,
       proof_note: proofNote.trim() || null,
@@ -401,21 +399,13 @@ export function ContractorApply({
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="For example, Sri Balaji Catering" />
         <label>Your name</label>
         <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Your name" />
-        <div className="row">
-          <div>
-            <label>Phone</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
-          </div>
-          <div>
-            <label>Minimum plates</label>
-            <input value={minPlates} onChange={(e) => setMinPlates(e.target.value)} placeholder="100" inputMode="numeric" />
-          </div>
-        </div>
+        <label>Phone</label>
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
         <DistrictPicker districts={districts} districtId={districtId} setDistrictId={setDistrictId} />
         <label>Area</label>
         <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
-        <label>What you cook</label>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Veg and non-veg, wedding feasts, 200 to 2000 plates" />
+        <label>Bio</label>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Family catering since 2010, wedding feasts, veg and non-veg" />
         <label>Services</label>
         <div>
           {SERVICE_TYPES.map((t) => (

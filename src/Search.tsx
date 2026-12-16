@@ -170,8 +170,7 @@ export function SearchAll({ profile, districts, role }: Props) {
               {b.service_types?.map((s) => (
                 <span className="tag" key={s}>{s}</span>
               ))}
-              {b.min_plates ? <span className="tag">From {b.min_plates} plates</span> : null}
-            </div>
+              </div>
             <Call phone={b.phone} />
           </div>
         ))}
