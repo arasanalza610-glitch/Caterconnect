@@ -360,7 +360,12 @@ function OpenWork({
       fmap[r.job_id] = { confirmed: r.confirmed, voted: r.voted, needed: r.needed };
     });
     setFill(fmap);
-    const { data: mine } = await supabase.from("job_applications").select("job_id,status").eq("worker_id", profile.id);
+    // A removed row is not a vote: the worker can say I'll come again.
+    const { data: mine } = await supabase
+      .from("job_applications")
+      .select("job_id,status")
+      .eq("worker_id", profile.id)
+      .in("status", ["applied", "accepted"]);
     const map: Record<string, string> = {};
     ((mine as { job_id: string; status: string }[]) ?? []).forEach((r) => {
       map[r.job_id] = r.status;

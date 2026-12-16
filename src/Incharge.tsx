@@ -303,11 +303,14 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setBusy(false);
     if (error) return setErr(error.message);
     if (data === "denied") return setErr("Only the incharge of this event can change it.");
-    setSaved("Removed from the event group.");
+    setSaved("Removed. He stays on this card as Not coming, so you can add him back.");
     setApps((p) => {
-      const next = { ...p };
-      delete next[job.id];
-      return next;
+      const list = p[job.id];
+      if (!list) return p;
+      return {
+        ...p,
+        [job.id]: list.map((a) => (a.worker_id === workerId ? { ...a, status: "removed" } : a)),
+      };
     });
     void load();
   };
@@ -424,7 +427,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                         <b>{a.profiles?.full_name || "Worker"}</b>
                         {a.profiles?.age ? <span className="meta"> · {a.profiles.age} yrs</span> : null}
                         {inGroup && <span className="tag" style={{ color: "var(--ok)" }}>In group</span>}
-                        {!inGroup && <span className="tag">Said they will come</span>}
+                        {a.status === "removed" && <span className="tag" style={{ color: "#fca5a5" }}>Not coming</span>}
+                        {!inGroup && a.status !== "removed" && <span className="tag">Said they will come</span>}
                         <div className="meta">{[a.profiles?.area, a.profiles?.skills].filter(Boolean).join(" · ")}</div>
                         <div className="row" style={{ marginTop: 6 }}>
                           <button
@@ -448,14 +452,16 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                                 Add to group
                               </button>
                             )}
-                            <button
-                              className="ghost small"
-                              style={{ color: "#fca5a5" }}
-                              disabled={busy}
-                              onClick={() => void removeWorker(j, a.worker_id)}
-                            >
-                              {inGroup ? "Remove from group" : "Remove vote"}
-                            </button>
+                            {a.status !== "removed" && (
+                              <button
+                                className="ghost small"
+                                style={{ color: "#fca5a5" }}
+                                disabled={busy}
+                                onClick={() => void removeWorker(j, a.worker_id)}
+                              >
+                                {inGroup ? "Remove from group" : "Remove vote"}
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
