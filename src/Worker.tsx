@@ -392,12 +392,12 @@ function OpenWork({
   // here creates a service point; only an incharge does that.
   return (
     <div>
-      <div className="card">
-        <h2>Work coming up</h2>
-        <></>
-        {err && <p className="err">{err}</p>}
-        {saved && <p className="ok">{saved}</p>}
-      </div>
+      {(err || saved) && (
+        <div className="card">
+          {err && <p className="err">{err}</p>}
+          {saved && <p className="ok">{saved}</p>}
+        </div>
+      )}
 
       {loading && <></>}
       {!loading && open.length === 0 && <p className="empty">No service point is up right now.</p>}
