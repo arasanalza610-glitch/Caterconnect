@@ -180,7 +180,7 @@ export function ContractorsList({ profile, districts }: { profile: Profile; dist
                 ))}
               </div>
             )}
-            {b.is_platform && <span className="tag platform">CaterConnect team</span>}
+            {b.is_platform && <span className="tag platform">heartyhands team</span>}
             <h3>{b.name}</h3>
             <div className="meta">
               {[b.area, districts.find((d) => d.id === b.district_id)?.name].filter(Boolean).join(" · ")}

@@ -187,7 +187,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
       {state === "open" && b && (
         <div className="item">
           <ServiceFlip photos={b.photos} serviceName={b.name} freePhoto={freePhoto} humanPhoto={humanPhoto} ownerName={ownerName} />
-          {b.is_platform && <span className="tag platform">CaterConnect team</span>}
+          {b.is_platform && <span className="tag platform">heartyhands team</span>}
           <h3>{b.name}</h3>
           <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>
           {b.description && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{b.description}</p>}
@@ -278,7 +278,7 @@ export function SearchScreen({ profile, districts }: { profile: Profile; distric
         {rows.map((b) => (
           <div className="item" key={b.id}>
             {b.photos && b.photos.length > 0 && <div className="svcthumbs">{b.photos.slice(0, 3).map((src) => <img key={src} src={src} alt="" />)}</div>}
-            {b.is_platform && <span className="tag platform">CaterConnect team</span>}
+            {b.is_platform && <span className="tag platform">heartyhands team</span>}
             <h3>{b.name}</h3>
             <div className="meta">{[b.area, districtName(districts, b.district_id)].filter(Boolean).join(", ")}</div>
             {b.description && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{b.description}</p>}

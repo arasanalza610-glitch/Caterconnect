@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { supabase } from "./supabase";
 import { LABELS, TA } from "./i18n.ta";
 
-// Three ways to read CaterConnect.
+// Three ways to read heartyhands.
 //   ta  - Tamil only
 //   en  - English only
 //   mix - short interface words (nav labels, buttons, chips) stay English,

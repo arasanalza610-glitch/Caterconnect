@@ -1,4 +1,4 @@
-// CaterConnect service worker: receives pushes and opens the site when one is tapped.
+// heartyhands service worker: receives pushes and opens the site when one is tapped.
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
@@ -17,7 +17,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "CaterConnect";
+  const title = data.title || "heartyhands";
   const body = data.body || "";
   event.waitUntil(
     self.registration.showNotification(title, {

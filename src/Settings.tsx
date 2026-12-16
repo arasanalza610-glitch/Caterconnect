@@ -103,7 +103,7 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
   if (open) {
     return (
       <div>
-        <Thread profile={profile} other={ownerId} otherName="CaterConnect owner" onClose={() => setOpen(false)} />
+        <Thread profile={profile} other={ownerId} otherName="heartyhands owner" onClose={() => setOpen(false)} />
       </div>
     );
   }

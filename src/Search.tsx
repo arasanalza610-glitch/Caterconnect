@@ -163,7 +163,7 @@ export function SearchAll({ profile, districts, role }: Props) {
                 ))}
               </div>
             )}
-            {b.is_platform && <span className="tag platform">CaterConnect team</span>}
+            {b.is_platform && <span className="tag platform">heartyhands team</span>}
             <h3>{b.name}</h3>
             <div className="meta">{[b.area, dname(districts, b.district_id)].filter(Boolean).join(", ")}</div>
             <div>

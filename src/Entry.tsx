@@ -39,7 +39,7 @@ export function AuthScreen() {
 
   return (
     <div className="app">
-      <h1>CaterConnect</h1>
+      <h1>heartyhands</h1>
       <></>
       <form className="card" onSubmit={submit}>
         <h2>{mode === "in" ? "Log in" : "Create an account"}</h2>
@@ -251,7 +251,7 @@ export function RoleGate({
       <h1>{mode === "add" ? "Add a role" : "Who are you?"}</h1>
       <p className="sub">
         {mode === "add"
-          ? "Pick what else you want to do on CaterConnect. Each one has its own details, one at a time."
+          ? "Pick what else you want to do on heartyhands. Each one has its own details, one at a time."
           : "Pick everything you do. You can pick more than one, and switch between them later."}
       </p>
 
@@ -526,7 +526,7 @@ export function PendingHold({
     <div className="app">
       <div className="head">
         <div>
-          <h1>CaterConnect</h1>
+          <h1>heartyhands</h1>
           <div className="who">{profile.full_name || "You"} · Agent</div>
         </div>
         <button className="link" onClick={() => void supabase.auth.signOut()}>Sign out</button>
@@ -548,7 +548,7 @@ export function PendingHold({
       </div>
       {others.length > 0 && onSwitch && (
         <div className="card">
-          <h2>Use CaterConnect meanwhile</h2>
+          <h2>Use heartyhands meanwhile</h2>
           <></>
           <div>
             {others.map((r) => (
@@ -566,7 +566,7 @@ export function PendingHold({
 export function RemovedScreen({ onSignOut }: { onSignOut: () => void }) {
   return (
     <div className="app">
-      <h1>CaterConnect</h1>
+      <h1>heartyhands</h1>
       <div className="card">
         <h2>Your account was removed</h2>
         <></>

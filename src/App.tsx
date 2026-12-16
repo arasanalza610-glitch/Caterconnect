@@ -472,7 +472,7 @@ export default function App() {
       <div className="appbar">
         <div className="brand-wrap">
           <img className="brand-mark" src="./icon-192.png" alt="" />
-          <div className="brand">CaterConnect</div>
+          <div className="brand">heartyhands</div>
         </div>
         <div className="appbar-actions">
           {tabs.some((t) => t.id === "search") && (
@@ -569,7 +569,7 @@ export default function App() {
         // A sub-page inside a tab names itself, so the heading never says one thing
         // while the screen shows another.
         const label =
-          businessId ? "Caterer" : childBack?.title ?? tabs.find((t) => t.id === activeTab)?.label ?? "CaterConnect";
+          businessId ? "Caterer" : childBack?.title ?? tabs.find((t) => t.id === activeTab)?.label ?? "heartyhands";
         // The magnifier is the way into search, so that screen carries no word of its own.
         const quiet = !businessId && activeTab === "search" && label === "Search";
         if (quiet) return null;

@@ -56,7 +56,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 // this account so the sender can find this device later.
 export async function enablePush(profile: Profile): Promise<{ ok: boolean; message: string }> {
   if (!pushSupported()) {
-    return { ok: false, message: "This browser cannot receive alerts. On an iPhone, add CaterConnect to your Home Screen first." };
+    return { ok: false, message: "This browser cannot receive alerts. On an iPhone, add heartyhands to your Home Screen first." };
   }
   const answer = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (answer !== "granted") {
