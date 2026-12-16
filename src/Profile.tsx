@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { SettingsScreen } from "./Settings";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 
@@ -34,6 +35,7 @@ export function MyProfile({
   const [saved, setSaved] = useState("");
 
   const [stars, setStars] = useState(0);
+  const [settings, setSettings] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -101,6 +103,8 @@ export function MyProfile({
     setSaved("Saved.");
     await onProfileChange();
   };
+
+  if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
 
   return (
     <div>
@@ -182,6 +186,12 @@ export function MyProfile({
         {err && <p className="err">{err}</p>}
         {saved && <p className="ok">{saved}</p>}
         <button disabled={busy || uploading} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</button>
+      </div>
+
+      <div className="card">
+        <h2>Settings</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>Messages to the owner, alerts, installing the app and logging out.</p>
+        <button className="ghost" onClick={() => setSettings(true)}>Open settings</button>
       </div>
     </div>
   );

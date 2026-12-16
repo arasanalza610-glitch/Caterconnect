@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { SettingsScreen } from "./Settings";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
 import type { District, Job, Profile } from "./types";
 
@@ -56,6 +57,7 @@ function WorkerProfile({
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
+  const [settings, setSettings] = useState(false);
   const preview = false;
 
   const changePhoto = async (files: FileList | null) => {
@@ -128,6 +130,8 @@ function WorkerProfile({
     avatar_url: avatar,
     photo_ok: photoOk,
   });
+
+  if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
 
   return (
     <div>
@@ -214,6 +218,12 @@ function WorkerProfile({
         </div>
       )}
       {saved && <p className="ok">{saved}</p>}
+
+      <div className="card">
+        <h2>Settings</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>Messages to the owner, alerts, installing the app and logging out.</p>
+        <button className="ghost" onClick={() => setSettings(true)}>Open settings</button>
+      </div>
     </div>
   );
 }

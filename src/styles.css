@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#0b1220;--card:#131c2e;--line:#223049;--text:#e8eefb;--muted:#93a2bd;--brand:#f97316;--brand-dark:#ea580c;--ok:#22c55e}
+:root{color-scheme:dark;--bg:#0b1220;--card:#131c2e;--line:#223049;--text:#e8eefb;--muted:#93a2bd;--brand:#2563eb;--brand-dark:#1d4ed8;--ok:#22c55e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body,#root{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.45}
@@ -126,4 +126,4 @@ button.avatar-btn{width:38px;height:38px;padding:0;margin:0;border-radius:999px;
 /* Where am I: the section name stays pinned under the bar, and the open tab is unmistakable. */
 .screen-head{padding:2px 0 8px;border-bottom:1px solid var(--line)}
 .screen-head h1{font-size:18px;margin:0;letter-spacing:-.01em}
-.tabs button.on{background:var(--brand);color:#fff;box-shadow:0 0 0 2px rgba(249,115,22,.35)}
+.tabs button.on{background:var(--brand);color:#fff;box-shadow:0 0 0 2px rgba(37,99,235,.35)}

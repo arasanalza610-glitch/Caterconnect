@@ -111,13 +111,11 @@ export function Thread({
 
 type ThreadRow = { other: string; name: string; last: string; at: string; unread: number };
 
-type PersonRow = { id: string; full_name: string | null; role: string };
 
 export function MessagesScreen({ profile }: { profile: Profile }) {
   const [rows, setRows] = useState<ThreadRow[]>([]);
   const [open, setOpen] = useState<ThreadRow | null>(null);
   const [loading, setLoading] = useState(true);
-  const [ownerId, setOwnerId] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -143,15 +141,6 @@ export function MessagesScreen({ profile }: { profile: Profile }) {
     }
     setRows(Array.from(map.values()));
 
-    // Everyone can reach the site owner. The owner has no one above them to reach here.
-    const { data: all } = await supabase
-      .from("profiles")
-      .select("id,full_name,role,is_admin")
-      .order("full_name")
-      .limit(500);
-    const list2 = (all as (PersonRow & { is_admin: boolean })[]) ?? [];
-    const owner = list2.find((p) => p.is_admin && p.id !== profile.id);
-    if (owner) setOwnerId(owner.id);
     setLoading(false);
   };
 
@@ -177,26 +166,6 @@ export function MessagesScreen({ profile }: { profile: Profile }) {
   return (
     <div>
       <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Messages</h2>
-
-      {ownerId && (
-        <div className="card">
-          <h2>Contact owner</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>Reach the CaterConnect owner directly. They read these themselves.</p>
-          <button
-            onClick={() =>
-              setOpen({
-                other: ownerId,
-                name: "CaterConnect owner",
-                last: "",
-                at: "",
-                unread: 0,
-              })
-            }
-          >
-            Message the owner
-          </button>
-        </div>
-      )}
 
       {loading && <p className="sub">Loading…</p>}
       {!loading && rows.length === 0 && <p className="empty">No messages yet.</p>}

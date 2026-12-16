@@ -311,9 +311,6 @@ export default function App() {
         <span>
           {profile.full_name || "You"} · {ROLE_LABEL[profile.role]}
         </span>
-        <button className="link" onClick={() => void supabase.auth.signOut()}>
-          Sign out
-        </button>
       </div>
     </div>
   );
