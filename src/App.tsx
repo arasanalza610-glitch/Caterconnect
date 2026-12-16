@@ -207,6 +207,15 @@ export default function App() {
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
+  // An icon always goes where it points, however deep the screen is: any page
+  // opened on top of the tabs is closed first, then the tab is chosen.
+  const goTab = (next: Tab) => {
+    if (businessId) clearBusiness();
+    setThreadWith(null);
+    setCreateIntent(null);
+    setTab(next);
+  };
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
@@ -453,7 +462,7 @@ export default function App() {
               label="Search"
               onClick={() => {
                 setSearchFrom(activeTab === "search" ? homeTab : activeTab);
-                setTab("search");
+                goTab("search");
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -471,11 +480,11 @@ export default function App() {
               onClick={() => {
                 if (effectiveRole === "customer") {
                   setCreateIntent("post");
-                  setTab("posts");
+                  goTab("posts");
                 } else {
                   setGroupsFrom(activeTab);
                   setCreateIntent("group");
-                  setTab("groups");
+                  goTab("groups");
                 }
               }}
             >
@@ -491,7 +500,7 @@ export default function App() {
             ariaLabel={unread > 0 ? unread + " new notifications" : "Notifications"}
             onClick={() => {
               setNotesFrom(activeTab);
-              setTab("notifications");
+              goTab("notifications");
               setUnread(0);
             }}
           >
@@ -507,7 +516,7 @@ export default function App() {
               label="Admin"
               onClick={() => {
                 setAdminFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
-                setTab("admin");
+                goTab("admin");
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -521,7 +530,7 @@ export default function App() {
             label="Settings"
             onClick={() => {
               setSettingsFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
-              setTab("settings");
+              goTab("settings");
             }}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -655,7 +664,7 @@ export default function App() {
               key={t.id}
               className={on ? "on" : ""}
               aria-current={on ? "page" : undefined}
-              onClick={() => setTab(t.id)}
+              onClick={() => goTab(t.id)}
             >
               <TabIcon name={t.icon} />
               <span>{t.label}</span>
@@ -668,7 +677,7 @@ export default function App() {
           label="Profile"
           onClick={() => {
             setMeFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
-            setTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
+            goTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
           }}
         >
           {profile.avatar_url ? (
