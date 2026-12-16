@@ -4,6 +4,8 @@ import { supabase } from "./supabase";
 import { Thread } from "./Messages";
 import { currentSubscription, disablePush, enablePush, pushSupported } from "./push";
 import type { Profile } from "./types";
+import { LANG_LABEL, useLang } from "./i18n";
+import type { Lang } from "./i18n";
 
 // The browser fires this before it will show its own install prompt. It can arrive
 // before React mounts, so it is caught here at module load and kept.
@@ -29,6 +31,7 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
   const [busy, setBusy] = useState(false);
   const [canInstall, setCanInstall] = useState(!!installEvent);
   const [installed, setInstalled] = useState(false);
+  const { lang, setLang } = useLang();
 
   useEffect(() => {
     void currentSubscription().then((sub) => setNotify(!!sub && Notification.permission === "granted"));
@@ -105,6 +108,25 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
           <button onClick={() => setOpen(true)}>Message the owner</button>
         </div>
       )}
+
+      <div className="card">
+        <h2>Language</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>Which language should CaterConnect use? This is remembered for your account.</p>
+        <div data-no-i18n style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {(["ta", "en", "mix"] as Lang[]).map((l) => (
+            <button
+              key={l}
+              type="button"
+              className={l === lang ? "chip on" : "chip"}
+              aria-pressed={l === lang}
+              onClick={() => setLang(l)}
+            >
+              {LANG_LABEL[l]}
+              {l === lang ? " · ✓" : ""}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="card">
         <h2>Notifications</h2>
