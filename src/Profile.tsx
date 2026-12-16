@@ -144,7 +144,7 @@ export function MyProfile({
     if (!isCustomer) {
       if (!area.trim()) return setErr("Type your area");
     }
-    if (isContractor && !avatar) return setErr("An agent needs a profile photo. Add one of yourself.");
+    if (!isCustomer && !avatar) return setErr("Add your own photo first.");
     setBusy(true);
     const patch: {
       full_name: string;
@@ -203,8 +203,8 @@ export function MyProfile({
       {isCustomer && (
         <></>
       )}
-      {isContractor && <label>Profile photo</label>}
-      {isContractor && (
+      {!isCustomer && <label>Your photo</label>}
+      {!isCustomer && (
         <div className="thumbs">
           {avatar && (
             <div className="thumb">
@@ -213,16 +213,16 @@ export function MyProfile({
           )}
         </div>
       )}
-      {isContractor && (
+      {!isCustomer && (
         <PhotoInput
           label={uploading ? "Uploading…" : avatar ? "Change photo" : "Add your photo"}
           disabled={uploading}
           onPick={(f) => setPendingPhoto(f)}
         />
       )}
-      {isContractor && (
+      {!isCustomer && (
         <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
-          <label>Your own photo</label>
+          <label>Another photo</label>
           <div className="wrow">
             {ownerPhoto ? (
               <img className="avatar big" src={ownerPhoto} alt="" />
@@ -231,7 +231,7 @@ export function MyProfile({
             )}
             <div style={{ flex: 1 }}>
               <PhotoInput
-                label={ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add your photo"}
+                label={ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add a photo"}
                 disabled={ownerBusy}
                 onPick={(f) => setPendingOwnerPhoto(f)}
               />
