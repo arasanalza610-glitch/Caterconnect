@@ -13,7 +13,6 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
       { id: "incharges", label: "Incharges", icon: "users" },
-      { id: "contractors", label: "Agents", icon: "shop" },
       { id: "groups", label: "Groups", hidden: true },
       { id: "business", label: "Business", icon: "bag" },
       { id: "messages", label: "Messages", icon: "chat" },
