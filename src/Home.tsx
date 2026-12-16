@@ -58,8 +58,8 @@ export function HomeScreen({
     setAgents(list);
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
     setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
-    // An incharge sees the workers of his district right here on home.
-    if (isIncharge) {
+    // An incharge and a worker both see the workers of their district right here.
+    if (isIncharge || isWorker) {
       const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
       setWorkers(inDistricts((wl as WorkerCard[]) ?? [], ids, (w) => w.district_id).filter((w) => w.id !== profile.id));
     }
@@ -78,7 +78,7 @@ export function HomeScreen({
   const order: Section[] = isIncharge
     ? ["work", "incharges", "workers", "agents"]
     : isWorker
-    ? ["work", "incharges", "agents"]
+    ? ["work", "workers", "incharges", "agents"]
     : canSeePosts
     ? ["work", "agents", "incharges", "posts"]
     : // A customer deals with the agents. The incharges are the workers' business, so
