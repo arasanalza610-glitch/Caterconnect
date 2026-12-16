@@ -371,9 +371,13 @@ export function PostsScreen({
           </div>
           {/* The number always shows, on his own post too: an old post that was written
               before the field existed falls back to the number on his profile. */}
-          <div className="meta" style={{ marginTop: 8 }}>
-            {`Contact: ${postPhone(p)}`}
-          </div>
+          {/* A taken post keeps the number to itself: only the agent who took it has
+              the customer's number. */}
+          {!p.locked_by && (
+            <div className="meta" style={{ marginTop: 8 }}>
+              {`Contact: ${postPhone(p)}`}
+            </div>
+          )}
           {p.locked_by && (
             <p className="ok" style={{ margin: "8px 0 0" }}>
               {`Already claimed by ${lockNames[p.locked_by] || "an agent"}`}
@@ -388,24 +392,22 @@ export function PostsScreen({
               {lockBusy === p.id ? "Locking…" : "🔒 Lock this post"}
             </button>
           )}
-          {!p.locked_by && (
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
-                {`Call ${postPhone(p)}`}
-              </a>
-              {/* Message is the agent's: it writes to the customer who posted. On his
-                  own post the customer only has Call. */}
-              {p.customer_id !== profile.id && (
-                <button
-                  className="small"
-                  style={{ flex: 1 }}
-                  onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })}
-                >
-                  Message
-                </button>
-              )}
-            </div>
-          )}
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
+              {`Call ${postPhone(p)}`}
+            </a>
+            {/* Message is the agent's: it writes to the customer who posted. It goes
+                away once the post is taken, and the customer never has it on his own. */}
+            {!p.locked_by && p.customer_id !== profile.id && (
+              <button
+                className="small"
+                style={{ flex: 1 }}
+                onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })}
+              >
+                Message
+              </button>
+            )}
+          </div>
         </div>
       ))}
     </div>
