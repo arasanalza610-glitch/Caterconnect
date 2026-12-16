@@ -257,3 +257,6 @@ h2{line-height:1.4}
 .svcthumbs img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 /* Home: an agent's row carries the photo they gave for their business. */
 .person-row .avatar{object-fit:cover}
+
+/* A group's name at the top of its row opens that group's chat. */
+.gopen{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}

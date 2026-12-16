@@ -15,6 +15,127 @@ type Group = {
 
 type Candidate = { id: string; full_name: string | null; area: string | null; district_id: number | null; stars: number };
 
+type GroupMsg = { id: string; sender_id: string; body: string | null; created_at: string };
+
+// A group chat: the messages of one group, a box to write in, and the group's own
+// details when the name at the top is tapped.
+function GroupThread({
+  group,
+  me,
+  memberIds,
+  nameOf,
+  onBack,
+}: {
+  group: Group;
+  me: string;
+  memberIds: string[];
+  nameOf: (id: string) => string;
+  onBack: () => void;
+}) {
+  const [rows, setRows] = useState<GroupMsg[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [info, setInfo] = useState(false);
+
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("group_messages")
+      .select("id,sender_id,body,created_at")
+      .eq("group_id", group.id)
+      .order("created_at")
+      .limit(300);
+    if (error) return setErr(error.message);
+    setRows((data as GroupMsg[]) ?? []);
+  };
+
+  useEffect(() => {
+    void load();
+    const t = window.setInterval(() => void load(), 5000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group.id]);
+
+  const send = async () => {
+    const body = text.trim();
+    if (!body) return;
+    setBusy(true);
+    setErr("");
+    const { error } = await supabase.from("group_messages").insert({ group_id: group.id, sender_id: me, body });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setText("");
+    void load();
+  };
+
+  return (
+    <div>
+      {err && <p className="err">{err}</p>}
+
+      <div className="card">
+        <div className="ghead">
+          <button className="link tiny" onClick={onBack} aria-label="Back to groups">‹</button>
+          <button className="link" style={{ textAlign: "left", flex: 1 }} onClick={() => setInfo(!info)}>
+            <b style={{ fontSize: 17 }}>{group.name}</b>
+            <div className="meta">
+              {memberIds.length + 1} members
+              {group.event_date ? " · " + prettyDate(group.event_date) : ""}
+            </div>
+          </button>
+        </div>
+
+        {info && (
+          <div style={{ borderTop: "1px solid var(--line)", marginTop: 8, paddingTop: 10 }}>
+            <div className="meta">Members</div>
+            <div style={{ marginTop: 4 }}>
+              <span className="tag">{nameOf(me)}</span>
+              {memberIds.map((id) => (
+                <span className="tag" key={id}>{nameOf(id)}</span>
+              ))}
+              {memberIds.length === 0 && <span className="sub">No one added yet.</span>}
+            </div>
+            {group.auto_delete && group.event_date && (
+              <div className="meta" style={{ marginTop: 8 }}>Deletes itself after the event</div>
+            )}
+          </div>
+        )}
+
+        <div className="thread-body" style={{ marginTop: 10, maxHeight: 380, overflowY: "auto" }}>
+          {rows.length === 0 && <p className="sub" style={{ margin: 0 }}>No messages yet.</p>}
+          {rows.map((m) => (
+            <div
+              key={m.id}
+              className="bubble"
+              style={m.sender_id === me ? { alignSelf: "flex-end", background: "#1d3a63" } : undefined}
+            >
+              {m.sender_id !== me && (
+                <b style={{ fontSize: 11, color: "var(--brand)" }}>{nameOf(m.sender_id)}</b>
+              )}
+              <div>{m.body}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="row" style={{ marginTop: 10 }}>
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void send();
+            }}
+            placeholder="Write a message"
+            aria-label="Write a message"
+          />
+          <button disabled={busy || !text.trim()} onClick={() => void send()} aria-label="Send">
+            Send
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 // Groups belong to a contractor (holds incharges) or an incharge (holds workers).
 export function GroupsScreen({
   profile,
@@ -44,6 +165,7 @@ export function GroupsScreen({
 
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [addPicked, setAddPicked] = useState<string[]>([]);
+  const [openGroup, setOpenGroup] = useState<Group | null>(null);
 
   // The plus in the top bar opens the new-group form straight away.
   useEffect(() => {
@@ -210,6 +332,18 @@ export function GroupsScreen({
     </div>
   );
 
+  if (openGroup) {
+    return (
+      <GroupThread
+        group={openGroup}
+        me={profile.id}
+        memberIds={members[openGroup.id] ?? []}
+        nameOf={nameOf}
+        onBack={() => setOpenGroup(null)}
+      />
+    );
+  }
+
   return (
     <div>
       {err && <p className="err">{err}</p>}
@@ -268,12 +402,14 @@ export function GroupsScreen({
           const ids = members[g.id] ?? [];
           return (
             <div className="item" key={g.id}>
-              <h3>{g.name}</h3>
-              <div className="meta">
-                {[g.event_date ? prettyDate(g.event_date) : "", ids.length + (ids.length === 1 ? " member" : " members")]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </div>
+              <button className="gopen" onClick={() => setOpenGroup(g)} aria-label={"Open " + g.name}>
+                <h3>{g.name}</h3>
+                <div className="meta">
+                  {[g.event_date ? prettyDate(g.event_date) : "", ids.length + (ids.length === 1 ? " member" : " members")]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              </button>
               {g.auto_delete && g.event_date && <span className="tag">Deletes itself after the event</span>}
               <div style={{ marginTop: 6 }}>
                 {ids.map((id) => (
