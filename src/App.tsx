@@ -52,6 +52,8 @@ export default function App() {
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
   const [searchFrom, setSearchFrom] = useState<Tab>("search");
+  const [meFrom, setMeFrom] = useState<Tab>("incharges");
+  const [adminFrom, setAdminFrom] = useState<Tab>("incharges");
   const [heldRoles, setHeldRoles] = useState<string[]>([]);
   const [threadWith, setThreadWith] = useState<string | null>(null);
   // Called here, above every early return, so the hook count never changes.
@@ -257,21 +259,31 @@ export default function App() {
     ? adminTabs
     : (tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[]);
 
-  const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
+  const stripTabs = tabs.filter((t) => !t.hidden);
+  const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";
   const pushedGroups = isAdmin && activeTab === "groups";
   const pushedNotes = activeTab === "notifications";
   const pushedSearch = activeTab === "search" && !businessId;
-  const pushed = pushedGroups || pushedNotes || pushedSearch;
-  // Search, groups and notifications are each their own page: back returns to the
-  // last strip tab, so nothing is ever stranded.
-  const homeTab: Tab = tabs.find((t) => !t.hidden && t.id !== "search")?.id ?? "messages";
+  // The strip belongs to the main tabs. Every page opened from an icon or a card is
+  // its own page: it shows that one thing, and back returns to where he came from.
+  const pushed =
+    !!businessId || pushedGroups || pushedNotes || pushedSearch || !stripTabs.some((t) => t.id === activeTab);
+  const homeTab: Tab = stripTabs[0]?.id ?? "messages";
+  const sectionBack: { label: string; run: () => void } | null =
+    !pushed || businessId || pushedGroups || pushedNotes || pushedSearch
+      ? null
+      : activeTab === "me" || activeTab === "profile"
+      ? { label: "Back", run: () => setTab(meFrom) }
+      : activeTab === "admin"
+      ? { label: "Back", run: () => setTab(adminFrom) }
+      : { label: "Back", run: () => setTab("admin") };
   const back = pushedGroups
     ? { label: "Back", run: () => setTab(groupsFrom === "groups" ? homeTab : groupsFrom) }
     : pushedNotes
     ? { label: "Back", run: () => setTab(notesFrom === "notifications" ? homeTab : notesFrom) }
     : pushedSearch
     ? { label: "Back", run: () => setTab(searchFrom === "search" ? homeTab : searchFrom) }
-    : childBack;
+    : childBack ?? sectionBack;
 
   return (
     <div className="app">
@@ -331,7 +343,10 @@ export default function App() {
             <button
               className="iconbtn"
               aria-label="Admin"
-              onClick={() => setTab("admin")}
+              onClick={() => {
+                setAdminFrom(activeTab);
+                setTab("admin");
+              }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 17.5l-1-9 5 3.2L12 5l4 6.7 5-3.2-1 9z" />
@@ -342,7 +357,10 @@ export default function App() {
           <button
             className="avatar-btn"
             aria-label="Profile"
-            onClick={() => setTab(tabs.some((t) => t.id === "me") ? "me" : "profile")}
+            onClick={() => {
+              setMeFrom(activeTab === "me" || activeTab === "profile" ? homeTab : activeTab);
+              setTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
+            }}
           >
             {profile.avatar_url ? <img className="avatar-img" src={profile.avatar_url} alt="" /> : initials(profile.full_name)}
           </button>

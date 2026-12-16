@@ -2,15 +2,17 @@ import type { Role } from "./types";
 
 export type RoleTab = { id: string; label: string; hidden?: boolean };
 
-// A hidden tab is still reachable (the profile circle or a card opens it) but it
-// does not take a slot in the strip.
+// A hidden tab is still reachable (an icon in the top bar, the profile circle or a
+// card opens it) but it does not take a slot in the strip. Search and groups are
+// always icon-opened pages, so no role keeps them in the strip: a page he opens
+// from an icon shows that one thing and nothing else.
 export function tabsForRole(role: Role): RoleTab[] {
   if (role === "owner") {
     return [
-      { id: "search", label: "Search" },
+      { id: "search", label: "Search", hidden: true },
       { id: "incharges", label: "Incharges" },
       { id: "contractors", label: "Contractors" },
-      { id: "groups", label: "Groups" },
+      { id: "groups", label: "Groups", hidden: true },
       { id: "business", label: "My business" },
       { id: "messages", label: "Messages" },
       { id: "me", label: "My details", hidden: true },
@@ -19,10 +21,10 @@ export function tabsForRole(role: Role): RoleTab[] {
   }
   if (role === "incharge") {
     return [
-      { id: "search", label: "Search" },
+      { id: "search", label: "Search", hidden: true },
       { id: "incharges", label: "Incharges" },
       { id: "workers", label: "Workers" },
-      { id: "groups", label: "Groups" },
+      { id: "groups", label: "Groups", hidden: true },
       { id: "points", label: "Service points" },
       { id: "messages", label: "Messages" },
       { id: "me", label: "My details", hidden: true },
@@ -31,7 +33,7 @@ export function tabsForRole(role: Role): RoleTab[] {
   }
   if (role === "worker") {
     return [
-      { id: "search", label: "Search" },
+      { id: "search", label: "Search", hidden: true },
       { id: "points", label: "Service points" },
       { id: "profile", label: "My profile", hidden: true },
       { id: "messages", label: "Messages" },
@@ -39,7 +41,7 @@ export function tabsForRole(role: Role): RoleTab[] {
     ];
   }
   return [
-    { id: "search", label: "Find caterers" },
+    { id: "search", label: "Find caterers", hidden: true },
     { id: "messages", label: "Messages" },
     { id: "me", label: "My details", hidden: true },
     { id: "notifications", label: "Notifications", hidden: true },
