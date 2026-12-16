@@ -99,7 +99,8 @@ export function HomeScreen({
       .from("agent_stars")
       .upsert({ agent_id: agentId, given_by: profile.id, stars }, { onConflict: "agent_id,given_by" });
     setRatingBusy("");
-    if (error) return setErr(error.message);
+    // A refused row is said in words, not as a database error on the screen.
+    if (error) return setErr("இந்த முகவருக்கு நட்சத்திரம் போட முடியல. ஒரு முறை மட்டும் போடலாம்.");
     await load();
   };
 
@@ -178,7 +179,10 @@ export function HomeScreen({
                     </div>
                     <span className="chev">›</span>
                   </button>
-                  {isCustomer && (
+                  {/* A person cannot rate his own listing, so the stars are not offered
+                      on it at all: the platform refuses that row and the red error made
+                      a working screen look broken. */}
+                  {isCustomer && b.owner_id !== profile.id && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 4px 8px" }}>
                       <span className="meta">{myStars[b.owner_id] ? "Your rating" : "Rate this agent"}</span>
                       {[1, 2, 3, 4, 5].map((n) => (
