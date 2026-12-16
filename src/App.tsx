@@ -651,13 +651,7 @@ export default function App() {
       ) : activeTab === "messages" ? (
         <MessagesScreen profile={profile} openWith={threadWith} onOpened={() => setThreadWith(null)} />
       ) : (
-        <AdminScreen
-          profile={profile}
-          districts={districts}
-          onOpenPlatform={() => setTab("platform")}
-          onOpenPoints={() => setTab("points")}
-          onOpenWorkers={() => setTab("workers")}
-        />
+        <AdminScreen districts={districts} />
       )}
 
       <div className="foot">
