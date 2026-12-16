@@ -93,8 +93,10 @@ export type Application = {
 export const SERVICE_TYPES = ["Veg", "Non-veg"];
 
 export const ROLE_LABEL: Record<Role, string> = {
-  // The customer role is labelled Work everywhere in the app.
-  customer: "Work",
+  // The role is called Customer wherever the role itself is named: the Add role list,
+  // the Roles chips on a profile and the account line at the foot of the page. Work
+  // is the name of the work section on Home, not of the role.
+  customer: "Customer",
   owner: "Agent",
   worker: "Worker",
   incharge: "Incharge",

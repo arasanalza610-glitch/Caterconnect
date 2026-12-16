@@ -665,6 +665,7 @@ export default function App() {
         <AdminScreen districts={districts} />
       )}
 
+      {/* Who is signed in, in his own words: the name and the role, kept above the bar. */}
       <div className="foot">
         <span>
           {profile.full_name || "You"} · {ROLE_LABEL[profile.role]}

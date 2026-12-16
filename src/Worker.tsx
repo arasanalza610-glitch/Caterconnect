@@ -384,7 +384,26 @@ function OpenWork({
     if (data === "full") return setErr("Catering full. This event has enough people now.");
     if (data === "closed") return setErr("This event is closed.");
     setMyApps((p) => ({ ...p, [job.id]: "applied" }));
-    setSaved("நான் வரேன் noted. Your profile went to the incharge. They call you and add you to the event group.");
+    setSaved("நான் வரேன் noted. The incharge will message you to confirm, and then add you to the event group.");
+    void load();
+  };
+
+  // The same button has to work the other way: a worker who tapped by mistake, or who
+  // cannot come after all, takes his name back off the event.
+  const unvote = async (job: Job) => {
+    setErr("");
+    setSaved("");
+    setBusy(true);
+    const { data, error } = await supabase.rpc("unvote_for_job", { p_job: job.id });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "denied") return setErr("The incharge already added you to this event group. Message him to take you out.");
+    setMyApps((p) => {
+      const next = { ...p };
+      delete next[job.id];
+      return next;
+    });
+    setSaved("நான் வரல noted. You can say நான் வரேன் again any time.");
     void load();
   };
 
@@ -425,9 +444,18 @@ function OpenWork({
                 <></>
               ) : mine === "accepted" ? (
                 <p className="ok" style={{ margin: "8px 0 0" }}>You are in the group for this event.</p>
+              ) : mine && canVote ? (
+                <div className="row" style={{ marginTop: 10 }}>
+                  <button className="small" disabled={busy || preview} onClick={() => void vote(j)}>
+                    நான் வரேன் · I&apos;ll come ✓
+                  </button>
+                  <button className="ghost small" disabled={busy || preview} onClick={() => void unvote(j)}>
+                    நான் வரல · I&apos;m not coming
+                  </button>
+                </div>
               ) : mine ? (
                 <p className="ok" style={{ margin: "8px 0 0" }}>
-                  நான் வரேன் · waiting for the incharge to call and confirm
+                  நான் வரேன் · waiting for the incharge to message and confirm
                 </p>
               ) : full || !canVote ? (
                 <></>

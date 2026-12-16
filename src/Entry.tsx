@@ -190,12 +190,35 @@ export function RoleGate({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  const offers: { role: Role; title: string; sub: string; ico: string }[] = [
-    { role: "owner", title: "Agent", sub: "I take catering contracts. Your shop details go to the platform for approval first.", ico: "🍲" },
-    { role: "worker", title: "Worker", sub: "I work in catering jobs. Join straight away, no approval needed.", ico: "👷" },
+  // This is the very first screen after sign-in, so it says everything twice: the
+  // Tamil and the English both stay on screen whatever language the account picked.
+  const offers: { role: Role; title: string; titleTa: string; sub: string; subTa: string; ico: string }[] = [
+    {
+      role: "owner",
+      title: "Agent",
+      titleTa: "முகவர்",
+      sub: "I take catering contracts. Your shop details go to the platform for approval first.",
+      subTa: "நான் சமையல் ஒப்பந்தம் எடுக்கிறேன். உங்க கடை விவரம் முதலில் நிர்வாகத்துக்கு அனுமதிக்கு போகும்.",
+      ico: "🍲",
+    },
+    {
+      role: "worker",
+      title: "Worker",
+      titleTa: "வேலையாள்",
+      sub: "I work in catering jobs. Join straight away, no approval needed.",
+      subTa: "நான் சமையல் வேலை செய்கிறேன். உடனே சேரலாம், அனுமதி தேவை இல்ல.",
+      ico: "👷",
+    },
     // The Add role list keeps the word Customer here; everywhere else the role is
     // labelled Work.
-    { role: "customer", title: "Customer", sub: "I need catering. Straight in, no profile to fill.", ico: "📞" },
+    {
+      role: "customer",
+      title: "Customer",
+      titleTa: "வாடிக்கையாளர்",
+      sub: "I need catering. Straight in, no profile to fill.",
+      subTa: "எனக்கு சமையல் வேணும். உடனே உள்ளே, விவரம் எதுவும் நிரப்ப வேண்டாம்.",
+      ico: "📞",
+    },
   ];
   // One more way to come in as a customer. The name for it is not decided yet, so it
   // shows as a placeholder and cannot be picked.
@@ -250,11 +273,19 @@ export function RoleGate({
 
   return (
     <div className="app">
-      <h1>{mode === "add" ? "Add a role" : "Who are you?"}</h1>
-      <p className="sub">
+      <h1 data-no-i18n>{mode === "add" ? "Add a role" : "Who are you?"}</h1>
+      <p className="sub" data-no-i18n>
+        {mode === "add" ? "பாத்திரம் சேர்" : "நீங்க யாரு?"}
+      </p>
+      <p className="sub" data-no-i18n>
         {mode === "add"
           ? "Pick what else you want to do on heartyhands. Each one has its own details, one at a time."
           : "Pick everything you do. You can pick more than one, and switch between them later."}
+      </p>
+      <p className="sub" data-no-i18n>
+        {mode === "add"
+          ? "heartyhands-ல இன்னும் என்ன செய்யணும் என்று தேர்ந்தெடுங்க. ஒவ்வொண்ணுக்கும் அதன் விவரம் தனியா இருக்கும், ஒண்ணு ஒண்ணா."
+          : "நீங்க செய்யிற எல்லாத்தையும் தேர்ந்தெடுங்க. ஒண்ணுக்கு மேல தேர்ந்தெடுக்கலாம், அப்புறம் மாத்திக்கலாம்."}
       </p>
 
       {available.map((o) => (
@@ -265,8 +296,12 @@ export function RoleGate({
           onClick={() => toggle(o.role)}
         >
           <span className="choice-ico">{o.ico}</span>
-          <span>
-            <b>{o.title}{picked.includes(o.role) ? " ✓" : ""}</b>
+          <span data-no-i18n>
+            <b>
+              {o.titleTa} · {o.title}
+              {picked.includes(o.role) ? " ✓" : ""}
+            </b>
+            <span className="choice-sub">{o.subTa}</span>
             <span className="choice-sub">{o.sub}</span>
           </span>
         </button>
@@ -283,8 +318,8 @@ export function RoleGate({
       {available.length === 0 && <></>}
 
       {err && <p className="err">{err}</p>}
-      <button disabled={busy || picked.length === 0} onClick={() => void start()}>
-        {busy ? "Starting…" : mode === "add" ? "Add" : "Continue"}
+      <button disabled={busy || picked.length === 0} onClick={() => void start()} data-no-i18n>
+        {busy ? "Starting…" : mode === "add" ? "சேர் · Add" : "தொடரவும் · Continue"}
       </button>
       {mode === "add" && onCancel && (
         <button className="ghost" onClick={onCancel}>Cancel</button>

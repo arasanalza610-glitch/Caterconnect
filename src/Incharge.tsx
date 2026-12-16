@@ -195,6 +195,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
   const [openApps, setOpenApps] = useState<string | null>(null);
+  const [threadWith, setThreadWith] = useState<{ id: string; name: string } | null>(null);
 
   const [workDate, setWorkDate] = useState(addDays(istToday(), 1));
   const [people, setPeople] = useState("");
@@ -425,7 +426,21 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                         {inGroup && <span className="tag" style={{ color: "var(--ok)" }}>In group</span>}
                         {!inGroup && <span className="tag">Said they will come</span>}
                         <div className="meta">{[a.profiles?.area, a.profiles?.skills].filter(Boolean).join(" · ")}</div>
-                        {a.profiles?.phone && <a className="call" href={"tel:" + a.profiles.phone}>Call {a.profiles.phone}</a>}
+                        <div className="row" style={{ marginTop: 6 }}>
+                          <button
+                            className="ghost small"
+                            onClick={() =>
+                              setThreadWith({ id: a.worker_id, name: a.profiles?.full_name || "Worker" })
+                            }
+                          >
+                            Message
+                          </button>
+                          {a.profiles?.phone && (
+                            <a className="call" href={"tel:" + a.profiles.phone} style={{ flex: 1 }}>
+                              Call {a.profiles.phone}
+                            </a>
+                          )}
+                        </div>
                         {!preview && (
                           <div className="row" style={{ marginTop: 6 }}>
                             {!inGroup && (
@@ -477,6 +492,19 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           );
         })}
       </div>
+
+      {threadWith && (
+        <div className="sheet" onClick={() => setThreadWith(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <Thread
+              profile={profile}
+              other={threadWith.id}
+              otherName={threadWith.name}
+              onClose={() => setThreadWith(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

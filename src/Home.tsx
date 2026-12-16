@@ -4,7 +4,6 @@ import { CoinPhoto } from "./CoinPhoto";
 import { openBusiness } from "./App";
 import { Thread } from "./Messages";
 import { PostsScreen } from "./Posts";
-import { ServicePoints } from "./Incharge";
 import { WorkerHome } from "./Worker";
 import { initials, starText } from "./types";
 import { inDistricts, viewDistricts } from "./Districts";
@@ -166,17 +165,13 @@ export function HomeScreen({
       )}
 
       {section === "work" && (
-        isIncharge ? (
-          <ServicePoints profile={profile} districts={districts} />
-        ) : (
-          <WorkerHome
-            profile={profile}
-            districts={districts}
-            mode="work"
-            canVote={isWorker}
-            onProfileChange={async () => {}}
-          />
-        )
+        <WorkerHome
+          profile={profile}
+          districts={districts}
+          mode="work"
+          canVote={isWorker}
+          onProfileChange={async () => {}}
+        />
       )}
 
       {section === "workers" && (
