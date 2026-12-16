@@ -214,6 +214,9 @@ export default function App() {
     setThreadWith(null);
     setCreateIntent(null);
     setTab(next);
+    // A screen always opens at its own top, so its first card cannot sit hidden
+    // behind the sticky header when the previous screen was scrolled down.
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   useEffect(() => {
@@ -420,6 +423,11 @@ export default function App() {
 
   const stripTabs = tabs.filter((t) => !t.hidden);
   const activeTab: Tab = tab && tabs.some((t) => t.id === tab) ? tab : stripTabs[0]?.id ?? "messages";
+
+  // Same rule for every other way a screen opens: back, a notification, a sheet.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [activeTab]);
   if (stripTabs.some((t) => t.id === activeTab)) lastStrip.current = activeTab;
   const pushedGroups = isAdmin && activeTab === "groups";
   const pushedNotes = activeTab === "notifications";
