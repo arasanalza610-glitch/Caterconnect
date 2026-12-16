@@ -213,8 +213,8 @@ function WorkerProfile({
 function OpenWork({ profile, districts }: { profile: Profile; districts: District[] }) {
   const preview = usePreview();
   const [open, setOpen] = useState<Job[]>([]);
-  const [fill, setFill] = useState<Record<string, { taken: number; needed: number }>>({});
-  const [myApps, setMyApps] = useState<Record<string, boolean>>({});
+  const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
+  const [myApps, setMyApps] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -238,15 +238,15 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
     if (error) setErr(error.message);
     setOpen((data as Job[]) ?? []);
     const { data: f } = await supabase.rpc("job_fill");
-    const fmap: Record<string, { taken: number; needed: number }> = {};
-    ((f as { job_id: string; taken: number; needed: number }[]) ?? []).forEach((r) => {
-      fmap[r.job_id] = { taken: r.taken, needed: r.needed };
+    const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
+    ((f as { job_id: string; confirmed: number; voted: number; needed: number }[]) ?? []).forEach((r) => {
+      fmap[r.job_id] = { confirmed: r.confirmed, voted: r.voted, needed: r.needed };
     });
     setFill(fmap);
-    const { data: mine } = await supabase.from("job_applications").select("job_id").eq("worker_id", profile.id);
-    const map: Record<string, boolean> = {};
-    ((mine as { job_id: string }[]) ?? []).forEach((r) => {
-      map[r.job_id] = true;
+    const { data: mine } = await supabase.from("job_applications").select("job_id,status").eq("worker_id", profile.id);
+    const map: Record<string, string> = {};
+    ((mine as { job_id: string; status: string }[]) ?? []).forEach((r) => {
+      map[r.job_id] = r.status;
     });
     setMyApps(map);
     setLoading(false);
@@ -266,8 +266,8 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
     if (error) return setErr(error.message);
     if (data === "full") return setErr("Catering full. This event has enough people now.");
     if (data === "closed") return setErr("This event is closed.");
-    setMyApps((p) => ({ ...p, [job.id]: true }));
-    setSaved("நான் வரேன் noted. The incharge has your profile and you are in the event group.");
+    setMyApps((p) => ({ ...p, [job.id]: "applied" }));
+    setSaved("நான் வரேன் noted. Your profile went to the incharge. They call you and add you to the event group.");
     void load();
   };
 
@@ -296,7 +296,8 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
         {open.map((j) => {
           const who = [j.area, districtName(j.district_id)].filter(Boolean).join(", ");
           const f = fill[j.id];
-          const full = f ? f.taken >= f.needed : false;
+          const full = f ? f.confirmed >= f.needed : false;
+          const mine = myApps[j.id];
           return (
             <div className="item" key={j.id}>
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
@@ -305,14 +306,19 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
               {f && (
                 <div className="meta" style={{ marginTop: 4 }}>
-                  {f.taken} of {f.needed} said they will come
+                  {f.confirmed} of {f.needed} confirmed
+                  {f.voted > f.confirmed ? " · " + f.voted + " said they will come" : ""}
                 </div>
               )}
               {full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
               {isPast(j.work_date) ? (
                 <p className="sub" style={{ margin: "8px 0 0" }}>Date passed</p>
-              ) : myApps[j.id] ? (
-                <p className="ok" style={{ margin: "8px 0 0" }}>நான் வரேன் · you are in</p>
+              ) : mine === "accepted" ? (
+                <p className="ok" style={{ margin: "8px 0 0" }}>You are in the group for this event.</p>
+              ) : mine ? (
+                <p className="ok" style={{ margin: "8px 0 0" }}>
+                  நான் வரேன் · waiting for the incharge to call and confirm
+                </p>
               ) : full ? (
                 <p className="sub" style={{ margin: "8px 0 0" }}>Votes are closed, this event is full.</p>
               ) : (

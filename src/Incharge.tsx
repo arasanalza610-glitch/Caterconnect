@@ -163,7 +163,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
 export function ServicePoints({ profile, districts }: { profile: Profile; districts: District[] }) {
   const preview = usePreview();
   const [mine, setMine] = useState<Job[]>([]);
-  const [fill, setFill] = useState<Record<string, { taken: number; needed: number }>>({});
+  const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [workers, setWorkers] = useState<WorkerCard[]>([]);
   const [addOpen, setAddOpen] = useState<string | null>(null);
   const [apps, setApps] = useState<Record<string, Application[]>>({});
@@ -194,9 +194,9 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       .limit(100);
     setMine((data as Job[]) ?? []);
     const { data: f } = await supabase.rpc("job_fill");
-    const fmap: Record<string, { taken: number; needed: number }> = {};
-    ((f as { job_id: string; taken: number; needed: number }[]) ?? []).forEach((r) => {
-      fmap[r.job_id] = { taken: r.taken, needed: r.needed };
+    const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
+    ((f as { job_id: string; confirmed: number; voted: number; needed: number }[]) ?? []).forEach((r) => {
+      fmap[r.job_id] = { confirmed: r.confirmed, voted: r.voted, needed: r.needed };
     });
     setFill(fmap);
     const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
@@ -358,7 +358,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           const closed = j.status === "closed" || isPast(j.work_date);
           const who = [j.area, districtName(j.district_id)].filter(Boolean).join(", ");
           const f = fill[j.id];
-          const full = f ? f.taken >= f.needed : false;
+          const full = f ? f.confirmed >= f.needed : false;
           return (
             <div className="item" key={j.id}>
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
@@ -369,7 +369,12 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>
                   {j.status === "closed" ? "Closed" : isPast(j.work_date) ? "Date passed" : "Open"}
                 </span>
-                {f && <span className="tag">{f.taken + " of " + f.needed + " coming"}</span>}
+                {f && (
+                  <span className="tag">
+                    {f.confirmed + " of " + f.needed + " confirmed"}
+                    {f.voted > f.confirmed ? " · " + f.voted + " said they will come" : ""}
+                  </span>
+                )}
                 {full && !closed && (
                   <span className="tag" style={{ color: "var(--brand)", borderColor: "#9a3412" }}>
                     Catering full
@@ -391,24 +396,36 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                   {(apps[j.id] ?? []).length === 0 && (
                     <p className="sub" style={{ margin: 0 }}>No one has said they will come yet.</p>
                   )}
-                  {(apps[j.id] ?? []).map((a) => (
-                    <div key={a.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-                      <b>{a.profiles?.full_name || "Worker"}</b>
-                      {a.profiles?.age ? <span className="meta"> · {a.profiles.age} yrs</span> : null}
-                      <div className="meta">{[a.profiles?.area, a.profiles?.skills].filter(Boolean).join(" · ")}</div>
-                      {a.profiles?.phone && <a className="call" href={"tel:" + a.profiles.phone}>Call {a.profiles.phone}</a>}
-                      {!preview && (
-                        <button
-                          className="link tiny"
-                          style={{ color: "#fca5a5" }}
-                          disabled={busy}
-                          onClick={() => void removeWorker(j, a.worker_id)}
-                        >
-                          Remove from group
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                  {(apps[j.id] ?? []).map((a) => {
+                    const inGroup = a.status === "accepted";
+                    return (
+                      <div key={a.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+                        <b>{a.profiles?.full_name || "Worker"}</b>
+                        {a.profiles?.age ? <span className="meta"> · {a.profiles.age} yrs</span> : null}
+                        {inGroup && <span className="tag" style={{ color: "var(--ok)" }}>In group</span>}
+                        {!inGroup && <span className="tag">Said they will come</span>}
+                        <div className="meta">{[a.profiles?.area, a.profiles?.skills].filter(Boolean).join(" · ")}</div>
+                        {a.profiles?.phone && <a className="call" href={"tel:" + a.profiles.phone}>Call {a.profiles.phone}</a>}
+                        {!preview && (
+                          <div className="row" style={{ marginTop: 6 }}>
+                            {!inGroup && (
+                              <button className="small" disabled={busy || full} onClick={() => void addWorker(j, a.worker_id)}>
+                                Add to group
+                              </button>
+                            )}
+                            <button
+                              className="ghost small"
+                              style={{ color: "#fca5a5" }}
+                              disabled={busy}
+                              onClick={() => void removeWorker(j, a.worker_id)}
+                            >
+                              {inGroup ? "Remove from group" : "Remove vote"}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                   {!preview && (
                     <div style={{ marginTop: 8 }}>
                       <button className="ghost small" onClick={() => setAddOpen(addOpen === j.id ? null : j.id)}>
