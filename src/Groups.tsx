@@ -179,7 +179,6 @@ export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner
           type="button"
           className={list.includes(p.id) ? "chip on" : "chip"}
           aria-pressed={list.includes(p.id)}
-          disabled={preview}
           onClick={() => toggle(list, setList, p.id)}
         >
           {(p.full_name || "No name") + (p.stars > 0 ? " ★" + p.stars : "")}
@@ -199,7 +198,7 @@ export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner
           <button
             className="plus"
             aria-label="Create a group"
-            disabled={preview || busy === "new"}
+            disabled={busy === "new"}
             onClick={() => {
               setAdding(!adding);
               setErr("");
@@ -275,7 +274,6 @@ export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner
               <div className="row" style={{ marginTop: 8 }}>
                 <button
                   className="ghost small"
-                  disabled={preview}
                   onClick={() => {
                     setAddingTo(addingTo === g.id ? null : g.id);
                     setAddPicked([]);
