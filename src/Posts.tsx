@@ -251,7 +251,7 @@ export function PostsScreen({
           {/* The number always shows, on his own post too: an old post that was written
               before the field existed falls back to the number on his profile. */}
           <div className="meta" style={{ marginTop: 8 }}>
-            {`தொடர்பு: ${postPhone(p)}`}
+            {`Contact: ${postPhone(p)}`}
           </div>
           {p.customer_id !== profile.id && (
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
