@@ -58,9 +58,9 @@ export function HomeScreen({
     list.sort((a, b) => (a.is_platform === b.is_platform ? 0 : a.is_platform ? -1 : 1));
     // His own shop is his own business, not a person to message: it stays out of the
     // list so nobody opens a chat with himself.
-    setAgents(list.filter((b) => b.owner_id !== profile.id));
+    setAgents(list);
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
-    setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id).filter((i) => i.id !== profile.id));
+    setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
     // An incharge and a worker both see the workers of their district right here.
     if (isIncharge || isWorker) {
       const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
@@ -236,22 +236,24 @@ export function HomeScreen({
               {[open.area, districtName(open.district_id)].filter(Boolean).join(" · ")}
             </div>
             <div className="stars" style={{ marginTop: 4 }}>{starText(open.stars)}</div>
-            <div className="row" style={{ marginTop: 12 }}>
-              <button
-                className="ghost"
-                onClick={() => {
-                  setThreadWith(open);
-                  setOpen(null);
-                }}
-              >
-                Message
-              </button>
-              {open.phone ? (
-                <a className="call" href={"tel:" + open.phone} style={{ flex: 1 }}>Call {open.phone}</a>
-              ) : (
-                <button className="ghost" disabled>No number</button>
-              )}
-            </div>
+            {open.id !== profile.id && (
+              <div className="row" style={{ marginTop: 12 }}>
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    setThreadWith(open);
+                    setOpen(null);
+                  }}
+                >
+                  Message
+                </button>
+                {open.phone ? (
+                  <a className="call" href={"tel:" + open.phone} style={{ flex: 1 }}>Call {open.phone}</a>
+                ) : (
+                  <button className="ghost" disabled>No number</button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
