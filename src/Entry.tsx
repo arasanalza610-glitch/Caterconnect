@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useBackHandler } from "./back";
+import { ROLE_LABEL } from "./types";
 import { supabase } from "./supabase";
 import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
@@ -164,58 +165,107 @@ export function RoleGate({
   profile,
   districts,
   onDone,
+  mode = "signup",
+  held = [],
+  onCancel,
 }: {
   profile: Profile;
   districts: District[];
   onDone: () => Promise<void>;
+  mode?: "signup" | "add";
+  held?: string[];
+  onCancel?: () => void;
 }) {
-  const [picked, setPicked] = useState<Role | null>(null);
+  const [picked, setPicked] = useState<Role[]>([]);
+  const [queue, setQueue] = useState<Role[]>([]);
+  const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  // A customer needs no profile at all: join, then find a caterer and talk.
-  const joinAsCustomer = async () => {
-    setErr("");
-    setBusy(true);
-    const { error } = await supabase.from("profiles").update({ role: "customer", role_chosen: true }).eq("id", profile.id);
-    setBusy(false);
-    if (error) return setErr(error.message);
+  const offers: { role: Role; title: string; sub: string; ico: string }[] = [
+    { role: "owner", title: "Contractor", sub: "I take catering contracts. Your shop details go to the platform for approval first.", ico: "🍲" },
+    { role: "worker", title: "Worker", sub: "I work in catering jobs. Join straight away, no approval needed.", ico: "👷" },
+    { role: "customer", title: "Customer", sub: "I need catering. Straight in, no profile to fill.", ico: "📞" },
+  ];
+  const available = offers.filter((o) => !held.includes(o.role));
+
+  const toggle = (role: Role) =>
+    setPicked((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]));
+
+  const finishAll = async () => {
+    // Land in a role that is usable straight away: a contractor still waiting for
+    // approval should not be the role the app opens on.
+    const ready = queue.find((r) => r !== "owner") ?? queue[0];
+    if (ready) await supabase.rpc("set_active_role", { p_role: ready });
     await onDone();
   };
 
-  if (picked === "worker") return <WorkerSetup profile={profile} districts={districts} onDone={onDone} onBack={() => setPicked(null)} />;
-  if (picked === "owner") return <ContractorApply profile={profile} districts={districts} onDone={onDone} onBack={() => setPicked(null)} />;
+  const runFrom = async (start: number) => {
+    let i = start;
+    while (i < queue.length && queue[i] === "customer") {
+      await supabase.from("profiles").update({ role: "customer", role_chosen: true }).eq("id", profile.id);
+      i += 1;
+    }
+    if (i >= queue.length) {
+      await finishAll();
+      return;
+    }
+    setStep(i);
+  };
+
+  const start = async () => {
+    setErr("");
+    if (picked.length === 0) return setErr("Pick at least one");
+    setBusy(true);
+    const order: Role[] = (["owner", "worker", "customer"] as Role[]).filter((r) => picked.includes(r));
+    setQueue(order);
+    setBusy(false);
+    await runFrom(0);
+  };
+
+  if (queue.length > 0) {
+    const current = queue[step];
+    if (current === "worker") {
+      return <WorkerSetup profile={profile} districts={districts} onDone={() => runFrom(step + 1)} onBack={mode === "add" ? onCancel : undefined} />;
+    }
+    if (current === "owner") {
+      return <ContractorApply profile={profile} districts={districts} onDone={() => runFrom(step + 1)} onBack={mode === "add" ? onCancel : undefined} />;
+    }
+  }
 
   return (
     <div className="app">
-      <h1>Who are you?</h1>
-      <p className="sub">Pick one to continue. This decides what you see inside CaterConnect.</p>
+      <h1>{mode === "add" ? "Add a role" : "Who are you?"}</h1>
+      <p className="sub">
+        {mode === "add"
+          ? "Pick what else you want to do on CaterConnect. Each one has its own details, one at a time."
+          : "Pick everything you do. You can pick more than one, and switch between them later."}
+      </p>
 
-      <button className="choice" onClick={() => setPicked("worker")}>
-        <span className="choice-ico">👷</span>
-        <span>
-          <b>Worker</b>
-          <span className="choice-sub">I work in catering jobs. Join straight away, no approval needed.</span>
-        </span>
-      </button>
+      {available.map((o) => (
+        <button
+          key={o.role}
+          className={picked.includes(o.role) ? "choice on" : "choice"}
+          aria-pressed={picked.includes(o.role)}
+          onClick={() => toggle(o.role)}
+        >
+          <span className="choice-ico">{o.ico}</span>
+          <span>
+            <b>{o.title}{picked.includes(o.role) ? " ✓" : ""}</b>
+            <span className="choice-sub">{o.sub}</span>
+          </span>
+        </button>
+      ))}
 
-      <button className="choice" onClick={() => setPicked("owner")}>
-        <span className="choice-ico">🍲</span>
-        <span>
-          <b>Contractor</b>
-          <span className="choice-sub">I take catering contracts. Your shop details go to the platform for approval first.</span>
-        </span>
-      </button>
-
-      <button className="choice" disabled={busy} onClick={() => void joinAsCustomer()}>
-        <span className="choice-ico">📞</span>
-        <span>
-          <b>Customer</b>
-          <span className="choice-sub">I need catering. Straight in, no profile to fill.</span>
-        </span>
-      </button>
+      {available.length === 0 && <p className="sub">You already hold every role.</p>}
 
       {err && <p className="err">{err}</p>}
+      <button disabled={busy || picked.length === 0} onClick={() => void start()}>
+        {busy ? "Starting…" : mode === "add" ? "Add" : "Continue"}
+      </button>
+      {mode === "add" && onCancel && (
+        <button className="ghost" onClick={onCancel}>Cancel</button>
+      )}
       <p className="sub" style={{ marginTop: 16 }}>You are signed in as {profile.full_name || "your account"}.</p>
     </div>
   );
@@ -430,7 +480,17 @@ export function ContractorApply({
   );
 }
 
-export function PendingHold({ profile, business }: { profile: Profile; business: Business }) {
+export function PendingHold({
+  profile,
+  business,
+  others = [],
+  onSwitch,
+}: {
+  profile: Profile;
+  business: Business;
+  others?: string[];
+  onSwitch?: (role: string) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const rejected = business.status === "rejected";
@@ -468,6 +528,19 @@ export function PendingHold({ profile, business }: { profile: Profile; business:
           <button disabled={busy} onClick={() => void resubmit()}>{busy ? "Sending…" : "Send for approval again"}</button>
         )}
       </div>
+      {others.length > 0 && onSwitch && (
+        <div className="card">
+          <h2>Use CaterConnect meanwhile</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>You hold other roles, so you can carry on in one of them while this waits.</p>
+          <div>
+            {others.map((r) => (
+              <button key={r} type="button" className="chip" onClick={() => onSwitch(r)}>
+                {ROLE_LABEL[r as keyof typeof ROLE_LABEL] ?? r}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
+import { RoleGate } from "./Entry";
 import { SettingsScreen } from "./Settings";
+import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 
@@ -36,8 +38,25 @@ export function MyProfile({
   const [saved, setSaved] = useState("");
 
   const [stars, setStars] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void supabase
+      .from("profile_roles")
+      .select("role")
+      .eq("user_id", profile.id)
+      .then(({ data }) => {
+        if (!alive) return;
+        setHeldRoles(((data as { role: string }[]) ?? []).map((r) => r.role));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profile.id, profile.role]);
   const [settings, setSettings] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [addingRole, setAddingRole] = useState(false);
+  const [heldRoles, setHeldRoles] = useState<string[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -109,6 +128,22 @@ export function MyProfile({
   useBackHandler("Back to profile", settings ? () => setSettings(false) : editing ? () => setEditing(false) : null);
 
   if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
+
+  if (addingRole) {
+    return (
+      <RoleGate
+        profile={profile}
+        districts={districts}
+        held={heldRoles}
+        mode="add"
+        onCancel={() => setAddingRole(false)}
+        onDone={async () => {
+          setAddingRole(false);
+          await onProfileChange();
+        }}
+      />
+    );
+  }
 
   const details = (
     <div className="card">
@@ -208,6 +243,8 @@ export function MyProfile({
           </>
         )}
       </div>
+
+      <RoleSwitch profile={profile} onChanged={onProfileChange} onAddRole={() => setAddingRole(true)} />
 
       <div className="prof-actions">
         <button className="prof-act" aria-label="Edit profile" onClick={() => setEditing(true)}>

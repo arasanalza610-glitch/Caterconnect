@@ -149,3 +149,6 @@ button.iconbtn.bell{color:var(--text)}
 
 /* unread notification row */
 .item.note-unread{border-color:rgba(37,99,235,.5)}
+
+/* a chosen role in the picker */
+button.choice.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(37,99,235,.35)}

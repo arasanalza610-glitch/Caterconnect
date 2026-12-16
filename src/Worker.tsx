@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { RoleGate } from "./Entry";
 import { SettingsScreen } from "./Settings";
+import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
 import type { District, Job, Profile } from "./types";
 
@@ -58,6 +60,7 @@ function WorkerProfile({
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
   const [settings, setSettings] = useState(false);
+  const [addingRole, setAddingRole] = useState(false);
   const preview = false;
 
   const changePhoto = async (files: FileList | null) => {
@@ -132,6 +135,21 @@ function WorkerProfile({
   });
 
   if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
+
+  if (addingRole) {
+    return (
+      <RoleGate
+        profile={profile}
+        districts={districts}
+        mode="add"
+        onCancel={() => setAddingRole(false)}
+        onDone={async () => {
+          setAddingRole(false);
+          await onProfileChange();
+        }}
+      />
+    );
+  }
 
   return (
     <div>
@@ -218,6 +236,8 @@ function WorkerProfile({
         </div>
       )}
       {saved && <p className="ok">{saved}</p>}
+
+      <RoleSwitch profile={profile} onChanged={onProfileChange} onAddRole={() => setAddingRole(true)} />
 
       <div className="card">
         <h2>Settings</h2>

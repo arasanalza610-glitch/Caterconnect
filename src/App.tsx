@@ -51,6 +51,7 @@ export default function App() {
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
+  const [heldRoles, setHeldRoles] = useState<string[]>([]);
   // Called here, above every early return, so the hook count never changes.
   const childBack = useBack();
   const businessId = useBusinessParam();
@@ -99,6 +100,26 @@ export default function App() {
       void supabase.removeChannel(channel);
     };
   }, [profile?.id]);
+
+  // Every role this account holds, so a pending role never locks the app.
+  useEffect(() => {
+    const me = profile?.id;
+    if (!me) {
+      setHeldRoles([]);
+      return;
+    }
+    let alive = true;
+    void supabase
+      .from("profile_roles")
+      .select("role")
+      .eq("user_id", me)
+      .then(({ data }) => {
+        if (alive) setHeldRoles(((data as { role: string }[]) ?? []).map((r) => r.role));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id, profile?.role]);
 
   useEffect(() => {
     supabase
@@ -190,7 +211,17 @@ export default function App() {
       );
     }
     if (business.status !== "approved") {
-      return <PendingHold profile={profile} business={business} />;
+      return (
+        <PendingHold
+          profile={profile}
+          business={business}
+          others={heldRoles.filter((r) => r !== "owner")}
+          onSwitch={async (role) => {
+            await supabase.rpc("set_active_role", { p_role: role });
+            await loadProfile();
+          }}
+        />
+      );
     }
   }
 
