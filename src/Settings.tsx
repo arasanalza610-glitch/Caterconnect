@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { Thread } from "./Messages";
+import { currentSubscription, disablePush, enablePush, pushSupported } from "./push";
 import type { Profile } from "./types";
 
 // The browser fires this before it will show its own install prompt. It can arrive
@@ -13,8 +14,6 @@ if (typeof window !== "undefined") {
     installEvent = e as InstallEvent;
   });
 }
-
-const NOTIFY_KEY = "cc-notify";
 
 function isIos() {
   if (typeof navigator === "undefined") return false;
@@ -31,7 +30,7 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    setNotify(localStorage.getItem(NOTIFY_KEY) === "on");
+    void currentSubscription().then((sub) => setNotify(!!sub && Notification.permission === "granted"));
     let alive = true;
     void supabase
       .from("profiles")
@@ -53,24 +52,18 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
 
   const toggleNotify = async () => {
     setNote("");
+    setBusy(true);
     if (notify) {
-      localStorage.setItem(NOTIFY_KEY, "off");
+      const res = await disablePush();
+      setBusy(false);
       setNotify(false);
-      setNote("Alerts are off.");
+      setNote(res.message);
       return;
     }
-    if (typeof Notification === "undefined") {
-      setNote("This browser cannot show notifications at all.");
-      return;
-    }
-    const answer = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-    if (answer !== "granted") {
-      setNote("The phone did not allow notifications. You can allow them in the browser settings for this site.");
-      return;
-    }
-    localStorage.setItem(NOTIFY_KEY, "on");
-    setNotify(true);
-    setNote("Alerts are on for this phone.");
+    const res = await enablePush(profile);
+    setBusy(false);
+    if (res.ok) setNotify(true);
+    setNote(res.message);
   };
 
   const install = async () => {
@@ -119,12 +112,17 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
       <div className="card">
         <h2>Notifications</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
-          {notify ? "Alerts are on for this phone." : "Alerts are off."} They only reach you while CaterConnect is open.
-          Alerts when the app is closed need a push service, which is not built yet.
+          {notify
+            ? "Alerts are on for this phone. You will get a push when someone messages you."
+            : "Alerts are off. Turn them on once and this phone gets a push when someone messages you."}
+          {!pushSupported() && " This browser cannot receive alerts. On an iPhone, add CaterConnect to your Home Screen first."}
         </p>
-        <button className={notify ? "" : "ghost"} disabled={busy} onClick={() => void toggleNotify()}>
-          {notify ? "Turn alerts off" : "Turn alerts on"}
+        <button className={notify ? "" : ""} disabled={busy} onClick={() => void toggleNotify()}>
+          {busy ? "Working…" : notify ? "Turn alerts off" : "Turn alerts on"}
         </button>
+        <p className="sub" style={{ margin: "8px 0 0" }}>
+          On an iPhone: add CaterConnect to your Home Screen first (Share, then Add to Home Screen), then turn alerts on.
+        </p>
       </div>
 
       <div className="card">
