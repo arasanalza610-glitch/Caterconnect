@@ -1,5 +1,35 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+type DealMessage = { id: string; from_id: string; body: string; created_at: string };
+
+// Read-only view of one customer <-> contractor conversation.
+function DealThread({ a, b, aName, bName }: { a: string; b: string; aName: string; bName: string }) {
+  const [rows, setRows] = useState<DealMessage[]>([]);
+  useEffect(() => {
+    void supabase
+      .from("messages")
+      .select("id,from_id,body,created_at")
+      .or(`and(from_id.eq.${a},to_id.eq.${b}),and(from_id.eq.${b},to_id.eq.${a})`)
+      .order("created_at")
+      .then(({ data }) => setRows((data as DealMessage[]) ?? []));
+  }, [a, b]);
+  return (
+    <div className="thread">
+      <div className="thread-head">
+        <b>{aName} · {bName}</b>
+      </div>
+      <div className="thread-body">
+        {rows.length === 0 && <p className="sub" style={{ margin: 0 }}>No messages in this conversation.</p>}
+        {rows.map((m) => (
+          <div key={m.id} className="bubble">
+            <b style={{ fontSize: 11, color: "var(--brand)" }}>{m.from_id === a ? aName : bName}</b>
+            <div>{m.body}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 import { ROLE_LABEL, initials, starText } from "./types";
 import type { Business, District, InchargeCard, Profile, Promotion } from "./types";
 
@@ -8,7 +38,7 @@ type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "di
   is_admin?: boolean;
 };
 
-type Section = "contractors" | "customers" | "incharge" | "workers" | "requests" | "promotions";
+type Section = "contractors" | "incharge" | "workers" | "requests" | "promotions" | "deals";
 
 export function AdminScreen({ districts }: { districts: District[] }) {
   const [pending, setPending] = useState<Business[]>([]);
@@ -19,6 +49,8 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
   const [myWorkerStars, setMyWorkerStars] = useState<Record<string, boolean>>({});
   const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [deals, setDeals] = useState<{ key: string; a: string; b: string; aName: string; bName: string; last: string; at: string }[]>([]);
+  const [dealOpen, setDealOpen] = useState<{ a: string; b: string; aName: string; bName: string } | null>(null);
   const [pick, setPick] = useState("");
   const [pickDistrict, setPickDistrict] = useState("");
   // His sketch puts the four role lists first: Contractors, Customers, Incharge, Workers.
@@ -61,7 +93,10 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
       .order("created_at", { ascending: false })
       .limit(300);
-    const all = ((profiles as Person[]) ?? []).filter((p) => !p.is_admin && !systemIds.includes(p.id));
+    // Customers never make a profile, so they are not listed here.
+    const all = ((profiles as Person[]) ?? []).filter(
+      (p) => !p.is_admin && !systemIds.includes(p.id) && p.role !== "customer"
+    );
     setPeople(all);
     const map: Record<string, string> = {};
     all.forEach((p) => {
@@ -69,10 +104,11 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     });
     setOwners(map);
 
-    const { data: starRows } = await supabase.from("worker_cards").select("id,stars");
+    // Count stars straight from the star rows, so a removed worker still shows theirs.
+    const { data: starRows } = await supabase.from("worker_stars").select("worker_id");
     const smap: Record<string, number> = {};
-    ((starRows as { id: string; stars: number }[]) ?? []).forEach((r) => {
-      smap[r.id] = r.stars;
+    ((starRows as { worker_id: string }[]) ?? []).forEach((r) => {
+      smap[r.worker_id] = (smap[r.worker_id] ?? 0) + 1;
     });
     setStars(smap);
 
@@ -105,6 +141,41 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       .eq("status", "pending")
       .order("created_at");
     const plist = (promo as Promotion[]) ?? [];
+    // Conversations between a customer and a contractor, so the owner can read the dealings.
+    const { data: msgs } = await supabase
+      .from("messages")
+      .select("id,from_id,to_id,body,created_at")
+      .order("created_at", { ascending: false })
+      .limit(400);
+    const roles: Record<string, string> = {};
+    const names: Record<string, string> = {};
+    ((profiles as Person[]) ?? []).forEach((p) => {
+      roles[p.id] = p.role;
+      names[p.id] = p.full_name ?? "";
+    });
+    const seen = new Set<string>();
+    const found: { key: string; a: string; b: string; aName: string; bName: string; last: string; at: string }[] = [];
+    ((msgs as { from_id: string; to_id: string; body: string; created_at: string }[]) ?? []).forEach((m) => {
+      const pair = [m.from_id, m.to_id].sort();
+      const key = pair.join("|");
+      if (seen.has(key)) return;
+      const ra = roles[pair[0]];
+      const rb = roles[pair[1]];
+      const isDeal = (ra === "customer" && rb === "owner") || (ra === "owner" && rb === "customer");
+      if (!isDeal) return;
+      seen.add(key);
+      found.push({
+        key,
+        a: pair[0],
+        b: pair[1],
+        aName: names[pair[0]] || "Customer",
+        bName: names[pair[1]] || "Contractor",
+        last: m.body,
+        at: m.created_at,
+      });
+    });
+    setDeals(found);
+
     setPromotions(
       plist.map((p) => ({
         ...p,
@@ -225,7 +296,6 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const byRole = (role: Person["role"]) => people.filter((p) => p.role === role);
 
   const contractors = byRole("owner");
-  const customers = byRole("customer");
   const incharges = byRole("incharge");
   const workers = byRole("worker");
 
@@ -250,7 +320,6 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
   const menu: { id: Section; label: string; count: number }[] = [
     { id: "contractors", label: "Contractors", count: contractors.length },
-    { id: "customers", label: "Customers", count: customers.length },
     { id: "incharge", label: "Incharge", count: incharges.length },
     { id: "workers", label: "Workers", count: workers.length },
   ];
@@ -262,7 +331,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   );
 
   const roleOf = (s: Section): Person["role"] | null =>
-    s === "contractors" ? "owner" : s === "customers" ? "customer" : s === "incharge" ? "incharge" : s === "workers" ? "worker" : null;
+    s === "contractors" ? "owner" : s === "incharge" ? "incharge" : s === "workers" ? "worker" : null;
 
   const personRow = (p: Person) => {
     const biz = p.role === "owner" ? bizOf(p.id) : undefined;
@@ -304,6 +373,14 @@ export function AdminScreen({ districts }: { districts: District[] }) {
           <button className="small" onClick={() => setSection("requests")}>Review requests</button>
         </div>
       )}
+      <div className="card">
+        <h2 style={{ marginBottom: 2 }}>Customer and contractor messages</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>
+          {deals.length === 0 ? "No customer has messaged a contractor yet." : deals.length + (deals.length > 1 ? " conversations to read." : " conversation to read.")}
+        </p>
+        <button className="small ghost" onClick={() => { setSection("deals"); setDealOpen(null); }}>Read them</button>
+      </div>
+
       {promotions.length > 0 && (
         <div className="card">
           <h2 style={{ marginBottom: 2 }}>{promotions.length} promotion{promotions.length > 1 ? "s" : ""} waiting</h2>
@@ -324,6 +401,36 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       {(section === "requests" || section === "promotions") && (
         <div className="tabs wrap">
           <button className="ghost" onClick={() => setSection("contractors")}>← Back to people</button>
+        </div>
+      )}
+
+      {section === "deals" && dealOpen && (
+        <div className="card">
+          <button className="link" onClick={() => setDealOpen(null)} style={{ marginBottom: 8 }}>Back to dealings</button>
+          <DealThread a={dealOpen.a} b={dealOpen.b} aName={dealOpen.aName} bName={dealOpen.bName} />
+        </div>
+      )}
+
+      {section === "deals" && !dealOpen && (
+        <div className="card">
+          <h2>Customer and contractor messages</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>Every conversation between a customer and a contractor. You can read these; you cannot reply here.</p>
+          {deals.length === 0 && <p className="sub" style={{ margin: 0 }}>No customer has messaged a contractor yet.</p>}
+          {deals.map((d) => (
+            <button key={d.key} className="person-row" onClick={() => setDealOpen(d)}>
+              <div className="person-main">
+                <b>{d.aName} · {d.bName}</b>
+                <div className="meta">{d.last.slice(0, 70)}</div>
+              </div>
+              <span className="chev" aria-hidden="true">›</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {section === "deals" && (
+        <div className="tabs wrap">
+          <button className="ghost" onClick={() => { setSection("contractors"); setDealOpen(null); }}>← Back to people</button>
         </div>
       )}
 
@@ -385,8 +492,6 @@ export function AdminScreen({ districts }: { districts: District[] }) {
             nothing(
               section === "contractors"
                 ? "No contractor yet."
-                : section === "customers"
-                ? "No customer has joined yet."
                 : section === "incharge"
                 ? "No incharge yet. Make one below."
                 : "No workers yet."

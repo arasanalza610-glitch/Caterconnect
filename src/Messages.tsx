@@ -19,11 +19,13 @@ export function Thread({
   other,
   otherName,
   onClose,
+  readOnly,
 }: {
   profile: Profile;
   other: string;
   otherName: string;
   onClose?: () => void;
+  readOnly?: boolean;
 }) {
   const preview = usePreview();
   const [rows, setRows] = useState<ChatMessage[]>([]);
@@ -87,7 +89,8 @@ export function Thread({
         <div ref={endRef} />
       </div>
       {err && <p className="err">{err}</p>}
-      <div className="thread-send">
+      {readOnly && <p className="sub" style={{ margin: "0 0 6px" }}>Read only. This is a conversation between two other people.</p>}
+      {!readOnly && <div className="thread-send">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -100,7 +103,7 @@ export function Thread({
         <button className="small" disabled={busy || preview} onClick={() => void send()}>
           Send
         </button>
-      </div>
+      </div>}
       {preview && <p className="sub" style={{ margin: "6px 0 0" }}>{PREVIEW_SHORT}</p>}
     </div>
   );

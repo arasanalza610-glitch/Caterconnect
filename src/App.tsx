@@ -212,10 +212,8 @@ export default function App() {
           {tabs.some((t) => t.id === "admin") && (
             <button className="iconbtn" aria-label="Admin" onClick={() => setTab("admin")}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
-                <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
-                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
-                <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+                <path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z" />
+                <path d="M9.2 12.2l2 2 3.6-3.8" />
               </svg>
             </button>
           )}
