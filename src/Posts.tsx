@@ -27,6 +27,23 @@ type Post = {
   profiles: { full_name: string | null; area: string | null; phone: string | null } | null;
 };
 
+// A padlock drawn here, not an emoji: an emoji keeps its own colour, so an open
+// lock and a shut one look the same on a phone. Blue and open means free, red and
+// shut means an agent has taken it.
+function LockIcon({ shut }: { shut: boolean }) {
+  const color = shut ? "#ef4444" : "#3b82f6";
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style={{ verticalAlign: "-2px" }}>
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.2" fill={color} />
+      {shut ? (
+        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      ) : (
+        <path d="M8 10.5V8a4 4 0 0 1 7.6-1.7" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
 // The number the agents ring: the one written on the post, or the one on the
 // customer's profile for a post written before the field existed.
 const postPhone = (p: Post) => (p.contact_phone && p.contact_phone.trim()) || (p.profiles?.phone ?? "") || "-";
@@ -324,9 +341,7 @@ export function PostsScreen({
         <div className="card" key={p.id}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
             <h2 style={{ marginBottom: 2, flex: 1 }}>
-              <span className={p.locked_by ? "lock-shut" : "lock-open"} title={p.locked_by ? "Locked" : "Open"}>
-                {p.locked_by ? "🔒" : "🔓"}
-              </span>{" "}
+              <LockIcon shut={!!p.locked_by} />{" "}
               {p.event}
             </h2>
             {p.customer_id === profile.id && (
