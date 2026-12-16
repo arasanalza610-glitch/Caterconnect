@@ -19,12 +19,16 @@ export function Thread({
   other,
   otherName,
   onClose,
+  postId,
   readOnly,
 }: {
   profile: Profile;
   other: string;
   otherName: string;
   onClose?: () => void;
+  // The post this chat is about. A key is given for one post, so the key button
+  // only exists on a chat opened from a post.
+  postId?: string;
   readOnly?: boolean;
 }) {
   const preview = false;
@@ -36,6 +40,12 @@ export function Thread({
   const [otherRoles, setOtherRoles] = useState<string[]>([]);
   const [askKey, setAskKey] = useState(false);
   const [keyGiven, setKeyGiven] = useState(false);
+  // Which of the customer's posts this key is for. Opened from a post it is known;
+  // opened from the message list the customer picks the post first, because a key
+  // belongs to one post.
+  const [post, setPost] = useState(postId ?? "");
+  const [askPost, setAskPost] = useState(false);
+  const [myPosts, setMyPosts] = useState<{ id: string; event: string | null }[]>([]);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const load = async () => {
@@ -55,7 +65,7 @@ export function Thread({
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [other, profile.id]);
+  }, [other, profile.id, post]);
 
   // Who is on the other side, and whether this customer already handed him the key.
   useEffect(() => {
@@ -73,6 +83,7 @@ export function Thread({
       .select("agent_id")
       .eq("customer_id", profile.id)
       .eq("agent_id", other)
+      .eq("post_id", post)
       .maybeSingle()
       .then(({ data }) => {
         if (alive) setKeyGiven(!!data);
@@ -82,13 +93,34 @@ export function Thread({
     };
   }, [other, profile.id]);
 
+  // The customer's own posts, so a key given from the message list can name one.
+  useEffect(() => {
+    if (profile.role !== "customer" || postId) return;
+    let alive = true;
+    void supabase
+      .from("customer_posts")
+      .select("id,event")
+      .eq("customer_id", profile.id)
+      .is("locked_by", null)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (alive) setMyPosts(((data as { id: string; event: string | null }[]) ?? []));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profile.id, profile.role, postId]);
+
   const giveKey = async () => {
     setAskKey(false);
     setBusy(true);
     setErr("");
     const { error } = await supabase
       .from("agent_keys")
-      .upsert({ customer_id: profile.id, agent_id: other }, { onConflict: "customer_id,agent_id" });
+      .upsert(
+        { customer_id: profile.id, agent_id: other, post_id: post },
+        { onConflict: "customer_id,agent_id,post_id" },
+      );
     if (error) {
       setBusy(false);
       return setErr(error.message);
@@ -155,12 +187,19 @@ export function Thread({
       {err && <p className="err">{err}</p>}
       {readOnly && <></>}
       {!readOnly && <div className="thread-send">
-        {profile.role === "customer" && otherRoles.includes("owner") && (
+        {profile.role === "customer" && otherRoles.includes("owner") && (!!post || myPosts.length > 0) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
             title={keyGiven ? "Key given" : "Give the key"}
-            onClick={() => setAskKey(true)}
+            onClick={() => {
+              // One post open, no question needed. More than one, he picks it.
+              if (post) setAskKey(true);
+              else if (myPosts.length === 1) {
+                setPost(myPosts[0].id);
+                setAskKey(true);
+              } else setAskPost(true);
+            }}
           >
             🔑
           </button>
@@ -178,6 +217,29 @@ export function Thread({
           Send
         </button>
       </div>}
+
+      {askPost && (
+        <div className="sheet" onClick={() => setAskPost(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Which work is this key for?</h3>
+            {myPosts.map((mp) => (
+              <button
+                key={mp.id}
+                onClick={() => {
+                  setPost(mp.id);
+                  setAskPost(false);
+                  setAskKey(true);
+                }}
+              >
+                {mp.event || "Work"}
+              </button>
+            ))}
+            <button className="ghost" onClick={() => setAskPost(false)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
 
       {askKey && (
         <div className="sheet" onClick={() => setAskKey(false)}>

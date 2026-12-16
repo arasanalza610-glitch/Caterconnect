@@ -68,7 +68,7 @@ export function PostsScreen({
   const [writing, setWriting] = useState(!!startWriting);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [openWith, setOpenWith] = useState<{ id: string; name: string } | null>(null);
+  const [openWith, setOpenWith] = useState<{ id: string; name: string; postId: string } | null>(null);
   const [sent, setSent] = useState(false);
   // The customers who handed this agent their key, and the names of the agents who
   // have already taken a post.
@@ -122,8 +122,8 @@ export function PostsScreen({
     setPosts(list);
     // The keys this agent holds, and who took the posts that are already gone.
     if (profile.role === "owner") {
-      const { data: k } = await supabase.from("agent_keys").select("customer_id").eq("agent_id", profile.id);
-      setKeyed(((k as { customer_id: string }[]) ?? []).map((r) => r.customer_id));
+      const { data: k } = await supabase.from("agent_keys").select("post_id").eq("agent_id", profile.id);
+      setKeyed(((k as { post_id: string | null }[]) ?? []).map((r) => r.post_id).filter((x): x is string => !!x));
     }
     const taken = list.map((p) => p.locked_by).filter((x): x is string => !!x);
     if (taken.length > 0) {
@@ -232,7 +232,15 @@ export function PostsScreen({
   };
 
   if (openWith) {
-    return <Thread profile={profile} other={openWith.id} otherName={openWith.name} onClose={() => setOpenWith(null)} />;
+    return (
+      <Thread
+        profile={profile}
+        other={openWith.id}
+        otherName={openWith.name}
+        postId={openWith.postId}
+        onClose={() => setOpenWith(null)}
+      />
+    );
   }
 
   if (writing) {
@@ -383,7 +391,7 @@ export function PostsScreen({
               {`Already claimed by ${lockNames[p.locked_by] || "an agent"}`}
             </p>
           )}
-          {!p.locked_by && profile.role === "owner" && p.customer_id !== profile.id && keyed.includes(p.customer_id) && (
+          {!p.locked_by && profile.role === "owner" && p.customer_id !== profile.id && keyed.includes(p.id) && (
             <button
               style={{ marginTop: 10 }}
               disabled={lockBusy === p.id}
@@ -402,7 +410,7 @@ export function PostsScreen({
               <button
                 className="small"
                 style={{ flex: 1 }}
-                onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer" })}
+                onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer", postId: p.id })}
               >
                 Message
               </button>
