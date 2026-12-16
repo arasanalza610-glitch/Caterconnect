@@ -13,6 +13,7 @@ export function WorkerHome({
   districts,
   mode,
   joinAsWorker,
+  canVote,
   onProfileChange,
   onOpenProfile,
 }: {
@@ -20,10 +21,12 @@ export function WorkerHome({
   districts: District[];
   mode: "profile" | "work";
   joinAsWorker?: boolean;
+  canVote?: boolean;
   onProfileChange: () => Promise<void>;
   onOpenProfile?: () => void;
 }) {
-  if (mode === "work") return <OpenWork profile={profile} districts={districts} onOpenProfile={onOpenProfile} />;
+  if (mode === "work")
+    return <OpenWork profile={profile} districts={districts} canVote={canVote} onOpenProfile={onOpenProfile} />;
 
   return (
     <WorkerProfile
@@ -314,7 +317,18 @@ function WorkerProfile({
   );
 }
 
-function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; districts: District[]; onOpenProfile?: () => void }) {
+function OpenWork({
+  profile,
+  districts,
+  canVote = true,
+  onOpenProfile,
+}: {
+  profile: Profile;
+  districts: District[];
+  // Only a worker says "I will come" to a job. Everyone else reads the same list.
+  canVote?: boolean;
+  onOpenProfile?: () => void;
+}) {
   const preview = false;
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
@@ -421,7 +435,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
                 <p className="ok" style={{ margin: "8px 0 0" }}>
                   நான் வரேன் · waiting for the incharge to call and confirm
                 </p>
-              ) : full ? (
+              ) : full || !canVote ? (
                 <></>
               ) : (
                 <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void vote(j)}>
@@ -433,7 +447,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
         })}
       </div>
 
-      {onOpenProfile && (
+      {onOpenProfile && canVote && (
         <div className="card" style={{ marginTop: 14 }}>
           <h2>Your worker profile</h2>
           <p className="sub" style={{ marginBottom: 8 }}>

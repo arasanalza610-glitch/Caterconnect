@@ -410,7 +410,9 @@ export default function App() {
   // What the Work tab shows depends on the role being viewed, not on admin rights: a
   // worker never gets a form that creates a service point, even when that account also
   // runs the platform. Service points are created from an incharge's Points tab.
-  const workerPoints = effectiveRole === "worker";
+  // The Work page is a person's own work list for a worker, an agent and a customer;
+  // an incharge's Work page is where he posts the work for his workers.
+  const workerPoints = effectiveRole !== "incharge";
 
   // His own account is a contractor's account. The strip is the same as any other
   // contractor's; everything only he can do is opened from the Admin panel the
@@ -629,6 +631,7 @@ export default function App() {
             profile={profile}
             districts={districts}
             mode="work"
+            canVote={effectiveRole === "worker"}
             onProfileChange={loadProfile}
             onOpenProfile={() => setTab("profile")}
           />

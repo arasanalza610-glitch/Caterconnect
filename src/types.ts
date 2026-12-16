@@ -93,7 +93,8 @@ export type Application = {
 export const SERVICE_TYPES = ["Veg", "Non-veg"];
 
 export const ROLE_LABEL: Record<Role, string> = {
-  customer: "Customer",
+  // The customer role is labelled Work everywhere in the app.
+  customer: "Work",
   owner: "Agent",
   worker: "Worker",
   incharge: "Incharge",

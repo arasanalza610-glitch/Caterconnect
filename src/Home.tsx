@@ -88,15 +88,13 @@ export function HomeScreen({
 
   return (
     <div>
-      {isWorker && (
-        <div className="card">
-          <h2>Work</h2>
-          <div className="row">
-            <button onClick={() => onOpen?.("points")}>Work</button>
-            <button className="ghost" onClick={() => onOpen?.("profile")}>My profile</button>
-          </div>
+      <div className="card">
+        <h2>Work</h2>
+        <div className="row">
+          <button onClick={() => onOpen?.("points")}>Work</button>
+          <button className="ghost" onClick={() => onOpen?.(isWorker ? "profile" : "me")}>My profile</button>
         </div>
-      )}
+      </div>
 
       <div className="card">
         <h2>Who is who</h2>

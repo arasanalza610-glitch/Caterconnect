@@ -16,6 +16,8 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "incharges", label: "Incharges", hidden: true },
       { id: "groups", label: "Groups", hidden: true },
       { id: "business", label: "Business", icon: "bag" },
+      // Work is opened from the button on Home, so it takes no slot in the strip.
+      { id: "points", label: "Work", hidden: true },
       { id: "messages", label: "Messages", icon: "chat" },
       { id: "me", label: "My details", hidden: true },
       { id: "notifications", label: "Notifications", hidden: true },
@@ -49,6 +51,7 @@ export function tabsForRole(role: Role): RoleTab[] {
     { id: "search", label: "Find caterers", hidden: true },
     // A customer writes a post for the agents; the list itself is theirs only.
     { id: "posts", label: "Posts", hidden: true },
+    { id: "points", label: "Work", hidden: true },
     { id: "messages", label: "Messages", icon: "chat" },
     { id: "me", label: "My details", hidden: true },
     { id: "notifications", label: "Notifications", hidden: true },

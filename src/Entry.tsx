@@ -193,8 +193,11 @@ export function RoleGate({
   const offers: { role: Role; title: string; sub: string; ico: string }[] = [
     { role: "owner", title: "Agent", sub: "I take catering contracts. Your shop details go to the platform for approval first.", ico: "🍲" },
     { role: "worker", title: "Worker", sub: "I work in catering jobs. Join straight away, no approval needed.", ico: "👷" },
-    { role: "customer", title: "Customer", sub: "I need catering. Straight in, no profile to fill.", ico: "📞" },
+    { role: "customer", title: "Work", sub: "I need catering. Straight in, no profile to fill.", ico: "📞" },
   ];
+  // One more way to come in as a customer. The name for it is not decided yet, so it
+  // shows as a placeholder and cannot be picked.
+  const extraOffer = { title: "New role", sub: "Coming soon", ico: "✨" };
   const available = offers.filter((o) => !held.includes(o.role));
 
   const toggle = (role: Role) =>
@@ -266,6 +269,14 @@ export function RoleGate({
           </span>
         </button>
       ))}
+
+      <button type="button" className="choice" disabled aria-disabled="true">
+        <span className="choice-ico">{extraOffer.ico}</span>
+        <span>
+          <b>{extraOffer.title}</b>
+          <span className="choice-sub">{extraOffer.sub}</span>
+        </span>
+      </button>
 
       {available.length === 0 && <></>}
 
