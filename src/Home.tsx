@@ -5,18 +5,32 @@ import { openBusiness } from "./App";
 import { Thread } from "./Messages";
 import { PostsScreen } from "./Posts";
 import { initials, starText } from "./types";
-import { districtNames, inDistricts, viewDistricts } from "./Districts";
-import type { Business, District, InchargeCard, Profile } from "./types";
+import { inDistricts, viewDistricts } from "./Districts";
+import type { Business, District, InchargeCard, Profile, WorkerCard } from "./types";
 
-type Section = "agents" | "incharges" | "posts";
+type Section = "agents" | "incharges" | "workers" | "posts";
 
 // The one home page every role opens on. The top half is who is who (the agents and
 // the incharges), which only changes when someone joins or leaves; the bottom half is
 // the customers' posts, which is the part that keeps moving. A list of agents can run
 // long, so the three parts are picked from a row of chips instead of a long scroll.
-export function HomeScreen({ profile, districts }: { profile: Profile; districts: District[] }) {
+export function HomeScreen({
+  profile,
+  districts,
+  onOpen,
+}: {
+  profile: Profile;
+  districts: District[];
+  onOpen?: (tab: string) => void;
+}) {
   const isWorker = profile.role === "worker";
-  const [section, setSection] = useState<Section>(isWorker ? "incharges" : "agents");
+  const isIncharge = profile.role === "incharge";
+  const isAgent = profile.role === "owner";
+  // Every role opens on what belongs to it: an incharge on his own incharges, a
+  // worker on the incharges over him, an agent on the agents around him.
+  const [section, setSection] = useState<Section>(isWorker || isIncharge ? "incharges" : "agents");
+  const [mine, setMine] = useState<Business | null>(null);
+  const [workers, setWorkers] = useState<WorkerCard[]>([]);
   const [agents, setAgents] = useState<Business[]>([]);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
   const [open, setOpen] = useState<InchargeCard | null>(null);
@@ -43,6 +57,16 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
     setAgents(list);
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
     setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
+    // An agent's own service, so his home shows his shop and not only the others.
+    if (isAgent) {
+      const { data: own } = await supabase.from("businesses").select("*").eq("owner_id", profile.id).limit(1);
+      setMine(((own as Business[]) ?? [])[0] ?? null);
+    }
+    // An incharge sees the workers of his district right here on home.
+    if (isIncharge) {
+      const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
+      setWorkers(inDistricts((wl as WorkerCard[]) ?? [], ids, (w) => w.district_id).filter((w) => w.id !== profile.id));
+    }
     setLoading(false);
   };
 
@@ -52,20 +76,61 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
   }, [profile.id]);
 
   // A worker lives on incharges, so that is what his home opens on.
-  const order: Section[] = isWorker ? ["incharges", "agents", "posts"] : ["agents", "incharges", "posts"];
-  const chipLabel: Record<Section, string> = { agents: "Agents", incharges: "Incharges", posts: "Customer posts" };
+  const order: Section[] = isIncharge
+    ? ["incharges", "workers", "agents", "posts"]
+    : isWorker
+    ? ["incharges", "agents", "posts"]
+    : ["agents", "incharges", "posts"];
+  const chipLabel: Record<Section, string> = {
+    agents: "Agents",
+    incharges: "Incharges",
+    workers: "Workers",
+    posts: "Customer posts",
+  };
 
   return (
     <div>
+      {isAgent && mine && (
+        <div className="card">
+          <h2>Business</h2>
+          <button className="person-row" onClick={() => onOpen?.("business")}>
+            {mine.photos && mine.photos.length > 0 ? (
+              <img className="avatar" src={mine.photos[0]} alt="" />
+            ) : (
+              <div className="avatar empty-avatar">{initials(mine.name)}</div>
+            )}
+            <div className="person-main">
+              <b>{mine.name}</b>
+              <div className="meta">{[mine.area, districtName(mine.district_id)].filter(Boolean).join(" · ")}</div>
+            </div>
+            <span className="chev">›</span>
+          </button>
+        </div>
+      )}
+
+      {isIncharge && (
+        <div className="card">
+          <h2>Workers</h2>
+          <div className="row">
+            <button onClick={() => onOpen?.("workers")}>Workers</button>
+            <button className="ghost" onClick={() => onOpen?.("points")}>Points</button>
+          </div>
+        </div>
+      )}
+
+      {isWorker && (
+        <div className="card">
+          <h2>Work</h2>
+          <div className="row">
+            <button onClick={() => onOpen?.("points")}>Work</button>
+            <button className="ghost" onClick={() => onOpen?.("profile")}>My profile</button>
+          </div>
+        </div>
+      )}
+
       <div className="card">
         <h2>Who is who</h2>
         <></>
-        <p className="meta" style={{ marginBottom: 0 }}>
-          {(() => {
-            const ids = viewDistricts(profile);
-            return ids.length === 0 ? "Showing every district." : "Showing " + districtNames(districts, ids) + ". Change it in your profile.";
-          })()}
-        </p>
         {err && <p className="err">{err}</p>}
         <div style={{ marginTop: 10 }}>
           {order.map((s) => (
@@ -126,6 +191,31 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
                     <b>{i.full_name || "Incharge"}</b>
                     <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
                     <div className="stars">{starText(i.stars)}</div>
+                  </div>
+                  <span className="chev">›</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {section === "workers" && (
+        <>
+          {!loading && workers.length === 0 && <p className="empty">No worker is listed in this district yet.</p>}
+          {workers.length > 0 && (
+            <div className="card">
+              {workers.map((w) => (
+                <button className="person-row" key={w.id} onClick={() => onOpen?.("workers")}>
+                  {w.avatar_url ? (
+                    <img className="avatar" src={w.avatar_url} alt="" />
+                  ) : (
+                    <div className="avatar empty-avatar">{initials(w.full_name)}</div>
+                  )}
+                  <div className="person-main">
+                    <b>{w.full_name || "Worker"}</b>
+                    <div className="meta">{[w.area, districtName(w.district_id)].filter(Boolean).join(" · ")}</div>
+                    <div className="stars">{starText(w.stars ?? 0)}</div>
                   </div>
                   <span className="chev">›</span>
                 </button>

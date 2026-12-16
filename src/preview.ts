@@ -12,7 +12,8 @@ export function tabsForRole(role: Role): RoleTab[] {
     return [
       { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
-      { id: "incharges", label: "Incharges", icon: "users" },
+      // The incharges list lives on Home now, so it keeps no slot in the strip.
+      { id: "incharges", label: "Incharges", hidden: true },
       { id: "groups", label: "Groups", hidden: true },
       { id: "business", label: "Business", icon: "bag" },
       { id: "messages", label: "Messages", icon: "chat" },
@@ -24,7 +25,7 @@ export function tabsForRole(role: Role): RoleTab[] {
     return [
       { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
-      { id: "incharges", label: "Incharges", icon: "users" },
+      { id: "incharges", label: "Incharges", hidden: true },
       { id: "workers", label: "Workers", icon: "tool" },
       { id: "groups", label: "Groups", hidden: true },
       { id: "points", label: "Points", icon: "calendar" },

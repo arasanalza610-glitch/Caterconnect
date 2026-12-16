@@ -580,7 +580,7 @@ export default function App() {
       ) : activeTab === "settings" ? (
         <SettingsScreen profile={profile} onBack={() => setTab(settingsFrom)} />
       ) : activeTab === "home" ? (
-        <HomeScreen profile={profile} districts={districts} />
+        <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} />
       ) : activeTab === "search" ? (
         effectiveRole === "customer" ? (
           <SearchScreen profile={profile} districts={districts} />
