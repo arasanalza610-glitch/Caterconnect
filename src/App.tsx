@@ -147,7 +147,9 @@ function TabIcon({ name }: { name?: TabIconName }) {
   if (name === "tool")
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M14.6 6.6a3.6 3.6 0 0 0 4.6 4.6L11 19.4a2.7 2.7 0 1 1-3.8-3.8z" />
+        <path d="M4 17.4h16" />
+        <path d="M6.2 17.4v-2.6a5.8 5.8 0 0 1 11.6 0v2.6" />
+        <path d="M9.8 8.9V5.8h4.4v3.1" />
       </svg>
     );
   return (
