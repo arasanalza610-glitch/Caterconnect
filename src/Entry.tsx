@@ -324,7 +324,10 @@ export function RoleGate({
       {mode === "add" && onCancel && (
         <button className="ghost" onClick={onCancel}>Cancel</button>
       )}
-      <p className="sub" style={{ marginTop: 16 }}>You are signed in as {profile.full_name || "your account"}.</p>
+      <p className="sub" style={{ marginTop: 16 }} data-no-i18n>
+        நீங்க உள்நுழைந்திருப்பது {profile.full_name || "your account"} · signed in as{" "}
+        {profile.full_name || "your account"}.
+      </p>
     </div>
   );
 }
