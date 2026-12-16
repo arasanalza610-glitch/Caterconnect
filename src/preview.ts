@@ -9,6 +9,7 @@ export function tabsForRole(role: Role): RoleTab[] {
     return [
       { id: "search", label: "Search" },
       { id: "incharges", label: "Incharges" },
+      { id: "contractors", label: "Contractors" },
       { id: "groups", label: "Groups" },
       { id: "business", label: "My business" },
       { id: "messages", label: "Messages" },
@@ -18,6 +19,7 @@ export function tabsForRole(role: Role): RoleTab[] {
   if (role === "incharge") {
     return [
       { id: "search", label: "Search" },
+      { id: "incharges", label: "Incharges" },
       { id: "workers", label: "Workers" },
       { id: "groups", label: "Groups" },
       { id: "points", label: "Service points" },

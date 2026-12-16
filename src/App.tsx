@@ -7,7 +7,7 @@ import { AuthScreen, ContractorApply, PendingHold, RemovedScreen, RoleGate } fro
 import { BusinessDetail, SearchScreen } from "./Customer";
 import { SearchAll } from "./Search";
 import { MyProfile } from "./Profile";
-import { InchargesBrowse, MyBusiness } from "./Contractor";
+import { ContractorsList, InchargesBrowse, MyBusiness } from "./Contractor";
 import { InchargeWorkers, ServicePoints } from "./Incharge";
 import { WorkerHome } from "./Worker";
 import { MessagesScreen } from "./Messages";
@@ -16,7 +16,7 @@ import { GroupsScreen } from "./Groups";
 import { tabsForRole } from "./preview";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "search" | "incharges" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
+type Tab = "search" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -262,6 +262,8 @@ export default function App() {
         <GroupsScreen profile={profile} role={effectiveRole === "incharge" ? "incharge" : "owner"} />
       ) : activeTab === "incharges" ? (
         <InchargesBrowse profile={profile} districts={districts} />
+      ) : activeTab === "contractors" ? (
+        <ContractorsList profile={profile} districts={districts} />
       ) : activeTab === "workers" ? (
         <InchargeWorkers profile={profile} districts={districts} />
       ) : activeTab === "points" ? (
