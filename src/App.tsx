@@ -439,12 +439,6 @@ export default function App() {
           <div className="brand">CaterConnect</div>
         </div>
         <div className="appbar-actions">
-          <IconBtn className="iconbtn" label="Home" onClick={() => setTab(homeTab)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 11l8-6.6 8 6.6" />
-              <path d="M6.6 10v9.2h10.8V10" />
-            </svg>
-          </IconBtn>
           {tabs.some((t) => t.id === "search") && (
             <IconBtn
               className="iconbtn"
