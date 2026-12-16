@@ -43,6 +43,9 @@ export function PostsScreen({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [openWith, setOpenWith] = useState<{ id: string; name: string } | null>(null);
+  const [sent, setSent] = useState(false);
+  // A customer post is for the agents: only an agent reads the list.
+  const canRead = profile.role === "owner";
 
   const [event, setEvent] = useState("");
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
@@ -63,6 +66,10 @@ export function PostsScreen({
   }, [startWriting]);
 
   const load = async () => {
+    if (!canRead) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const { data, error } = await supabase
       .from("customer_posts")
@@ -109,6 +116,7 @@ export function PostsScreen({
     setTotal("");
     setNote("");
     setDays("");
+    setSent(true);
     await load();
   };
 
@@ -176,10 +184,11 @@ export function PostsScreen({
       )}
 
       {err && <p className="err">{err}</p>}
-      {loading && <></>}
-      {!loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
+      {sent && !canRead && <p className="ok">Post sent to the agents.</p>}
+      {canRead && loading && <></>}
+      {canRead && !loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
 
-      {shown.map((p) => (
+      {canRead && shown.map((p) => (
         <div className="card" key={p.id}>
           <h2 style={{ marginBottom: 2 }}>{p.event}</h2>
           <div className="meta">

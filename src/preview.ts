@@ -47,7 +47,8 @@ export function tabsForRole(role: Role): RoleTab[] {
   return [
     { id: "home", label: "Home", icon: "home" },
     { id: "search", label: "Find caterers", hidden: true },
-    { id: "posts", label: "Posts", icon: "megaphone" },
+    // A customer writes a post for the agents; the list itself is theirs only.
+    { id: "posts", label: "Posts", hidden: true },
     { id: "messages", label: "Messages", icon: "chat" },
     { id: "me", label: "My details", hidden: true },
     { id: "notifications", label: "Notifications", hidden: true },

@@ -76,11 +76,15 @@ export function HomeScreen({
   }, [profile.id]);
 
   // A worker lives on incharges, so that is what his home opens on.
+  // Customer posts are for agents only, so the chip is the agent's alone.
+  const canSeePosts = isAgent;
   const order: Section[] = isIncharge
-    ? ["incharges", "workers", "agents", "posts"]
+    ? ["incharges", "workers", "agents"]
     : isWorker
-    ? ["incharges", "agents", "posts"]
-    : ["agents", "incharges", "posts"];
+    ? ["incharges", "agents"]
+    : canSeePosts
+    ? ["agents", "incharges", "posts"]
+    : ["agents", "incharges"];
   const chipLabel: Record<Section, string> = {
     agents: "Agents",
     incharges: "Incharges",
@@ -215,7 +219,7 @@ export function HomeScreen({
         </>
       )}
 
-      {section === "posts" && (
+      {section === "posts" && canSeePosts && (
         <>
           <div className="card">
             <h2 style={{ fontSize: 15 }}>Customer posts</h2>
