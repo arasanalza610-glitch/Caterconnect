@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { RoleGate } from "./Entry";
-import { SettingsScreen } from "./Settings";
 import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, districtNames, inDistricts, viewDistricts } from "./Districts";
@@ -60,7 +59,6 @@ function WorkerProfile({
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
-  const [settings, setSettings] = useState(false);
   const [addingRole, setAddingRole] = useState(false);
   const preview = false;
 
@@ -136,7 +134,6 @@ function WorkerProfile({
     photo_ok: photoOk,
   });
 
-  if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
 
   if (addingRole) {
     return (
@@ -234,12 +231,6 @@ function WorkerProfile({
       {saved && <p className="ok">{saved}</p>}
 
       <RoleSwitch profile={profile} onChanged={onProfileChange} onAddRole={() => setAddingRole(true)} />
-
-      <div className="card">
-        <h2>Settings</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>Messages to the owner, alerts, installing the app and logging out.</p>
-        <button className="ghost" onClick={() => setSettings(true)}>Open settings</button>
-      </div>
     </div>
   );
 }

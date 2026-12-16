@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { RoleGate } from "./Entry";
-import { SettingsScreen } from "./Settings";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, districtNames, viewDistricts } from "./Districts";
@@ -54,7 +53,6 @@ export function MyProfile({
       alive = false;
     };
   }, [profile.id, profile.role]);
-  const [settings, setSettings] = useState(false);
   const [editing, setEditing] = useState(false);
   const [addingRole, setAddingRole] = useState(false);
   const [heldRoles, setHeldRoles] = useState<string[]>([]);
@@ -129,11 +127,10 @@ export function MyProfile({
 
   useBackHandler(
     "Back to profile",
-    settings ? () => setSettings(false) : editing ? () => setEditing(false) : null,
-    settings ? "Settings" : editing ? "Edit my profile" : undefined
+    editing ? () => setEditing(false) : null,
+    editing ? "Edit my profile" : undefined
   );
 
-  if (settings) return <SettingsScreen profile={profile} onBack={() => setSettings(false)} />;
 
   if (addingRole) {
     return (
@@ -253,13 +250,6 @@ export function MyProfile({
             <path d="M13.5 6.5l4 4" />
           </svg>
           <span>Edit profile</span>
-        </button>
-        <button className="prof-act" aria-label="Settings" onClick={() => setSettings(true)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="3.1" />
-            <path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l1.7-1.3-1.7-3-2 .8a7.6 7.6 0 0 0-2.6-1.5L14.5 3h-3.4l-.3 2.2a7.6 7.6 0 0 0-2.6 1.5l-2-.8-1.7 3 1.7 1.3a7.7 7.7 0 0 0 0 3l-1.7 1.3 1.7 3 2-.8a7.6 7.6 0 0 0 2.6 1.5l.3 2.2h3.4l.3-2.2a7.6 7.6 0 0 0 2.6-1.5l2 .8 1.7-3z" />
-          </svg>
-          <span>Settings</span>
         </button>
       </div>
 
