@@ -663,7 +663,7 @@ export function AdminScreen({
                   <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
               </select>
-              <button disabled={busy === "pick"} onClick={() => void makeIncharge()}>{busy === "pick" ? "Saving…" : "Make incharge"}</button>
+              <button disabled={!pick || busy === "pick"} onClick={() => void makeIncharge()}>{busy === "pick" ? "Saving…" : "Make incharge"}</button>
             </div>
           )}
           {list(roleOf(section) as Person["role"], section).map(personRow)}
