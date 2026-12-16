@@ -70,6 +70,9 @@ export type Job = {
   contact_phone: string | null;
   status: "open" | "closed";
   closed_at: string | null;
+  // The incharge who took this work. Nobody else is offered it until the work date.
+  claimed_by?: string | null;
+  claimed_at?: string | null;
   created_at: string;
 };
 

@@ -330,6 +330,7 @@ function OpenWork({
   onOpenProfile?: () => void;
 }) {
   const preview = false;
+  const isIncharge = profile.role === "incharge";
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, string>>({});
@@ -395,6 +396,21 @@ function OpenWork({
 
   // The same button has to work the other way: a worker who tapped by mistake, or who
   // cannot come after all, takes his name back off the event.
+  // An incharge takes a piece of work that came down the chain, and it is his from
+  // then on: nobody else is offered it while it is taken.
+  const claim = async (job: Job) => {
+    setErr("");
+    setSaved("");
+    setBusy(true);
+    const { data, error } = await supabase.rpc("claim_job", { p_job: job.id });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "taken") return setErr("Another incharge took this work already.");
+    if (data === "closed") return setErr("This work is closed.");
+    setSaved("This work is yours now. It is off the other incharges' lists until the work date passes.");
+    void load();
+  };
+
   const unvote = async (job: Job) => {
     setErr("");
     setSaved("");
@@ -445,6 +461,19 @@ function OpenWork({
                 </div>
               )}
               {full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
+              {isIncharge && !isPast(j.work_date) && (
+                j.claimed_by === profile.id ? (
+                  <p className="ok" style={{ margin: "8px 0 0" }}>Yours · taken on this account</p>
+                ) : j.claimed_by ? (
+                  <p className="meta" style={{ margin: "8px 0 0" }}>Taken by another incharge</p>
+                ) : j.owner_id === profile.id ? (
+                  <p className="meta" style={{ margin: "8px 0 0" }}>Your own work</p>
+                ) : (
+                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void claim(j)}>
+                    Take this work
+                  </button>
+                )
+              )}
               {isPast(j.work_date) ? (
                 <></>
               ) : mine === "accepted" ? (
