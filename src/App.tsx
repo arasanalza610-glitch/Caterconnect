@@ -191,7 +191,7 @@ export default function App() {
     setViewAs(next);
     if (next) localStorage.setItem(VIEW_AS_KEY, next);
     else localStorage.removeItem(VIEW_AS_KEY);
-    setTab(next ? ((tabsForRole(next)[0].id) as Tab) : "admin");
+    setTab(next ? ((tabsForRole(next)[0].id) as Tab) : "search");
   };
 
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
@@ -227,7 +227,7 @@ export default function App() {
         </div>
       </div>
 
-      {isAdmin && (
+      {isAdmin && activeTab !== "admin" && (
         <div className={previewing ? "viewas on" : "viewas"}>
           <div className="viewas-row">
             <span className="viewas-label">View as</span>
