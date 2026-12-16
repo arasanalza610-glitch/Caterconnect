@@ -46,6 +46,7 @@ export function Thread({
   const [post, setPost] = useState(postId ?? "");
   const [askPost, setAskPost] = useState(false);
   const [myPosts, setMyPosts] = useState<{ id: string; event: string | null }[]>([]);
+  const [postsLoaded, setPostsLoaded] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const load = async () => {
@@ -104,7 +105,9 @@ export function Thread({
       .is("locked_by", null)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
-        if (alive) setMyPosts(((data as { id: string; event: string | null }[]) ?? []));
+        if (!alive) return;
+        setMyPosts((data as { id: string; event: string | null }[]) ?? []);
+        setPostsLoaded(true);
       });
     return () => {
       alive = false;
@@ -217,6 +220,16 @@ export function Thread({
           Send
         </button>
       </div>}
+
+      {profile.role === "customer" &&
+        otherRoles.includes("owner") &&
+        !post &&
+        postsLoaded &&
+        myPosts.length === 0 && (
+          <p className="sub" style={{ margin: "6px 2px 0" }}>
+            No open work, so there is no key to give yet.
+          </p>
+        )}
 
       {askPost && (
         <div className="sheet" onClick={() => setAskPost(false)}>
