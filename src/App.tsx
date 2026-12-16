@@ -15,11 +15,12 @@ import { AdminScreen } from "./Admin";
 import { GroupsScreen } from "./Groups";
 import { tabsForRole } from "./preview";
 import { NotificationsScreen } from "./Notifications";
+import { PostsScreen } from "./Posts";
 import { BackButton } from "./Back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
+type Tab = "posts" | "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -428,6 +429,8 @@ export default function App() {
         )
       ) : activeTab === "groups" ? (
         <GroupsScreen profile={profile} role={effectiveRole === "incharge" ? "incharge" : "owner"} />
+      ) : activeTab === "posts" ? (
+        <PostsScreen profile={profile} districts={districts} />
       ) : activeTab === "incharges" ? (
         <InchargesBrowse profile={profile} districts={districts} />
       ) : activeTab === "notifications" ? (
