@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { prettyDate } from "./types";
 
@@ -15,7 +15,11 @@ type Group = {
 
 type Candidate = { id: string; full_name: string | null; area: string | null; district_id: number | null; stars: number };
 
-type GroupMsg = { id: string; sender_id: string; body: string | null; created_at: string };
+type GroupMsg = { id: string; sender_id: string; body: string | null; audio_url: string | null; created_at: string };
+
+// A voice message stops on its own at three minutes.
+const VOICE_MAX = 180;
+const mmss = (n: number) => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 
 // A group chat: the messages of one group, a box to write in, and the group's own
 // details when the name at the top is tapped.
@@ -39,11 +43,16 @@ function GroupThread({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [info, setInfo] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const tickRef = useRef<number | null>(null);
 
   const load = async () => {
     const { data, error } = await supabase
       .from("group_messages")
-      .select("id,sender_id,body,created_at")
+      .select("id,sender_id,body,audio_url,created_at")
       .eq("group_id", group.id)
       .order("created_at")
       .limit(300);
@@ -57,6 +66,51 @@ function GroupThread({
     return () => window.clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group.id]);
+
+  // Three minutes is the cap: the recording stops itself and still sends.
+  useEffect(() => {
+    if (recording && secs >= VOICE_MAX) recRef.current?.stop();
+  }, [recording, secs]);
+
+  const startRecording = async () => {
+    setErr("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (tickRef.current) window.clearInterval(tickRef.current);
+        setRecording(false);
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        if (blob.size < 800) return;
+        setBusy(true);
+        const path = me + "/voice-" + Date.now() + ".webm";
+        const up = await supabase.storage.from("site").upload(path, blob, { contentType: blob.type });
+        if (up.error) {
+          setBusy(false);
+          return setErr(up.error.message);
+        }
+        const { data: pub } = supabase.storage.from("site").getPublicUrl(path);
+        const { error } = await supabase
+          .from("group_messages")
+          .insert({ group_id: group.id, sender_id: me, audio_url: pub.publicUrl, kind: "voice" });
+        setBusy(false);
+        if (error) return setErr(error.message);
+        void load();
+      };
+      rec.start();
+      recRef.current = rec;
+      setSecs(0);
+      setRecording(true);
+      tickRef.current = window.setInterval(() => setSecs((n) => n + 1), 1000);
+    } catch {
+      setErr("Microphone is not available here.");
+    }
+  };
 
   const send = async () => {
     const body = text.trim();
@@ -113,7 +167,11 @@ function GroupThread({
               {m.sender_id !== me && (
                 <b style={{ fontSize: 11, color: "var(--brand)" }}>{nameOf(m.sender_id)}</b>
               )}
-              <div>{m.body}</div>
+              {m.audio_url ? (
+                <audio controls preload="metadata" src={m.audio_url} style={{ maxWidth: "100%", height: 36 }} />
+              ) : (
+                <div>{m.body}</div>
+              )}
             </div>
           ))}
         </div>
@@ -128,6 +186,15 @@ function GroupThread({
             placeholder="Write a message"
             aria-label="Write a message"
           />
+          <button
+            className={recording ? "small" : "ghost small"}
+            disabled={busy}
+            onClick={() => (recording ? recRef.current?.stop() : void startRecording())}
+            aria-label={recording ? "Stop recording" : "Record a voice message"}
+            style={{ flex: "0 0 auto" }}
+          >
+            {recording ? "⏹ " + mmss(secs) : "🎤"}
+          </button>
           <button disabled={busy || !text.trim()} onClick={() => void send()} aria-label="Send">
             Send
           </button>
