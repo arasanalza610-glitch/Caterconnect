@@ -192,7 +192,10 @@ export default function App() {
     <div className="app">
       <div className="topbar">
       <div className="appbar">
-        <div className="brand">CaterConnect</div>
+        <div className="brand-wrap">
+          <img className="brand-mark" src="./icon-192.png" alt="" />
+          <div className="brand">CaterConnect</div>
+        </div>
         <div className="appbar-actions">
           {tabs.some((t) => t.id === "search") && (
             <button className="iconbtn" aria-label="Search" onClick={() => setTab("search")}>
