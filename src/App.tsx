@@ -172,6 +172,8 @@ export default function App() {
   // No tab until the role is known: the app opens on the role's own main page, which
   // is also where the home icon goes.
   const [tab, setTab] = useState<Tab | null>(null);
+  // What the plus in the top bar was pressed for: a group, or a post for a customer.
+  const [createIntent, setCreateIntent] = useState<"group" | "post" | null>(null);
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
@@ -447,13 +449,21 @@ export default function App() {
               </svg>
             </IconBtn>
           )}
-          {isAdmin && (
+          {/* One plus, and what it makes depends on who is holding the phone: a group for
+              an agent or an incharge, a post for a customer. A worker has no plus at all. */}
+          {effectiveRole !== "worker" && (
             <IconBtn
               className="iconbtn"
-              label="Groups"
+              label={effectiveRole === "customer" ? "Create a post" : "Create a group"}
               onClick={() => {
-                setGroupsFrom(activeTab);
-                setTab("groups");
+                if (effectiveRole === "customer") {
+                  setCreateIntent("post");
+                  setTab("posts");
+                } else {
+                  setGroupsFrom(activeTab);
+                  setCreateIntent("group");
+                  setTab("groups");
+                }
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -538,9 +548,19 @@ export default function App() {
           <SearchAll profile={profile} districts={districts} role={effectiveRole} />
         )
       ) : activeTab === "groups" ? (
-        <GroupsScreen profile={profile} role={effectiveRole === "incharge" ? "incharge" : "owner"} />
+        <GroupsScreen
+          profile={profile}
+          role={effectiveRole === "incharge" ? "incharge" : "owner"}
+          startAdding={createIntent === "group"}
+          onStartDone={() => setCreateIntent(null)}
+        />
       ) : activeTab === "posts" ? (
-        <PostsScreen profile={profile} districts={districts} />
+        <PostsScreen
+          profile={profile}
+          districts={districts}
+          startWriting={createIntent === "post"}
+          onStartDone={() => setCreateIntent(null)}
+        />
       ) : activeTab === "incharges" ? (
         <InchargesBrowse profile={profile} districts={districts} />
       ) : activeTab === "notifications" ? (

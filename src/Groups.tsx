@@ -16,7 +16,17 @@ type Group = {
 type Candidate = { id: string; full_name: string | null; area: string | null; district_id: number | null; stars: number };
 
 // Groups belong to a contractor (holds incharges) or an incharge (holds workers).
-export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner" | "incharge" }) {
+export function GroupsScreen({
+  profile,
+  role,
+  startAdding,
+  onStartDone,
+}: {
+  profile: Profile;
+  role: "owner" | "incharge";
+  startAdding?: boolean;
+  onStartDone?: () => void;
+}) {
   const preview = false;
   const [groups, setGroups] = useState<Group[]>([]);
   const [members, setMembers] = useState<Record<string, string[]>>({});
@@ -26,7 +36,7 @@ export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
 
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(!!startAdding);
   const [name, setName] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [autoDelete, setAutoDelete] = useState(false);
@@ -34,6 +44,15 @@ export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner
 
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [addPicked, setAddPicked] = useState<string[]>([]);
+
+  // The plus in the top bar opens the new-group form straight away.
+  useEffect(() => {
+    if (startAdding) {
+      setAdding(true);
+      onStartDone?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startAdding]);
 
   const who = role === "owner" ? "incharge" : "worker";
   const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name || "Member";

@@ -22,10 +22,20 @@ type Post = {
 
 const money = (n: number | null) => (n === null || n === undefined ? "" : "₹" + Number(n).toLocaleString("en-IN"));
 
-export function PostsScreen({ profile, districts }: { profile: Profile; districts: District[] }) {
+export function PostsScreen({
+  profile,
+  districts,
+  startWriting,
+  onStartDone,
+}: {
+  profile: Profile;
+  districts: District[];
+  startWriting?: boolean;
+  onStartDone?: () => void;
+}) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
-  const [writing, setWriting] = useState(false);
+  const [writing, setWriting] = useState(!!startWriting);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [openWith, setOpenWith] = useState<{ id: string; name: string } | null>(null);
@@ -38,6 +48,15 @@ export function PostsScreen({ profile, districts }: { profile: Profile; district
   const [total, setTotal] = useState("");
   const [note, setNote] = useState("");
   const [days, setDays] = useState("");
+
+  // The plus in the top bar opens the write-a-post form straight away.
+  useEffect(() => {
+    if (startWriting) {
+      setWriting(true);
+      onStartDone?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startWriting]);
 
   const load = async () => {
     setLoading(true);
