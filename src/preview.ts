@@ -37,7 +37,6 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "search", label: "Search", hidden: true },
       { id: "points", label: "Work", icon: "bag" },
       { id: "profile", label: "My profile", hidden: true },
-      { id: "posts", label: "Posts" },
       { id: "messages", label: "Messages", icon: "chat" },
       { id: "notifications", label: "Notifications", hidden: true },
     ];
