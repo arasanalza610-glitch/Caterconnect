@@ -16,8 +16,9 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "incharges", label: "Incharges", hidden: true },
       { id: "groups", label: "Groups", hidden: true },
       { id: "business", label: "Business", icon: "bag" },
-      // Work is opened from the button on Home, so it takes no slot in the strip.
-      { id: "points", label: "Work", hidden: true },
+      // An agent posts the work he passes down to incharges, so he keeps a Points tab
+      // of his own, the same one an incharge has.
+      { id: "points", label: "Points", icon: "calendar" },
       { id: "messages", label: "Messages", icon: "chat" },
       { id: "me", label: "My details", hidden: true },
       { id: "notifications", label: "Notifications", hidden: true },

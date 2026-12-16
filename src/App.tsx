@@ -412,7 +412,9 @@ export default function App() {
   // runs the platform. Service points are created from an incharge's Points tab.
   // The Work page is a person's own work list for a worker, an agent and a customer;
   // an incharge's Work page is where he posts the work for his workers.
-  const workerPoints = effectiveRole !== "incharge";
+  // An incharge and an agent both post work, so Points is their page for it. A worker
+  // and a customer see the work list there instead.
+  const workerPoints = effectiveRole === "worker" || effectiveRole === "customer";
 
   // His own account is a contractor's account. The strip is the same as any other
   // contractor's; everything only he can do is opened from the Admin panel the
