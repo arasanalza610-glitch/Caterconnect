@@ -41,7 +41,7 @@ export function Thread({
   const load = async () => {
     const { data, error } = await supabase
       .from("messages")
-      .select("id,from_id,to_id,body,kind,created_at,read_at")
+      .select("id,from_id,to_id,from_role,body,kind,created_at,read_at")
       .or(`and(from_id.eq.${profile.id},to_id.eq.${other}),and(from_id.eq.${other},to_id.eq.${profile.id})`)
       .order("created_at");
     if (error) return setErr(error.message);
@@ -92,7 +92,7 @@ export function Thread({
     }
     const { error: msgErr } = await supabase
       .from("messages")
-      .insert({ from_id: profile.id, to_id: other, body: "Key given", kind: "key" });
+      .insert({ from_id: profile.id, to_id: other, from_role: profile.role, body: "Key given", kind: "key" });
     setBusy(false);
     if (msgErr) return setErr(msgErr.message);
     setKeyGiven(true);
@@ -114,7 +114,7 @@ export function Thread({
       setBusy(false);
       return setErr("This person is no longer on heartyhands.");
     }
-    const { error } = await supabase.from("messages").insert({ from_id: profile.id, to_id: other, body: text.trim() });
+    const { error } = await supabase.from("messages").insert({ from_id: profile.id, to_id: other, from_role: profile.role, body: text.trim() });
     setBusy(false);
     if (error) {
       if (error.code === "23503") return setErr("This person is no longer on heartyhands.");
@@ -141,7 +141,7 @@ export function Thread({
         {rows.map((m) => (
           <div
             key={m.id}
-            className={(m.from_id === profile.id ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
+            className={(m.from_id === profile.id && (!m.from_role || m.from_role === profile.role) ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
           >
             {m.kind === "key" ? "🔑 Key given" : m.body}
             <span className="bubble-time">{timeShort(m.created_at)}</span>

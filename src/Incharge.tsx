@@ -91,7 +91,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
     const targets = rows.filter((w) => w.id !== profile.id);
     let sent = 0;
     for (const w of targets) {
-      const { error } = await supabase.from("messages").insert({ from_id: profile.id, to_id: w.id, body: bulkText.trim() });
+      const { error } = await supabase.from("messages").insert({ from_id: profile.id, to_id: w.id, from_role: profile.role, body: bulkText.trim() });
       if (!error) sent += 1;
     }
     setBulkBusy(false);

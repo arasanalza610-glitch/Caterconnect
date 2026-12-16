@@ -319,6 +319,10 @@ export type ChatMessage = {
   id: string;
   from_id: string;
   to_id: string;
+  // The role the sender was in when he sent it. A message he sent from another
+  // role is not his on this screen: the side of the bubble follows the role you
+  // are in, not the account.
+  from_role: string | null;
   body: string;
   // A plain message, or the key a customer hands to an agent so that agent can
   // take the customer's post.
