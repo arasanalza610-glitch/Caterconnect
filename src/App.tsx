@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { ROLE_LABEL, initials } from "./types";
@@ -38,6 +39,75 @@ export function openBusiness(id: string) {
   url.searchParams.set("b", id);
   window.history.pushState({}, "", url.toString());
   window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+// A top-bar icon says nothing on its own, so a long press shows its name for a moment.
+// The press that shows the name does not also open the page.
+function IconBtn({
+  label,
+  className,
+  onClick,
+  ariaLabel,
+  ariaCurrent,
+  children,
+}: {
+  label: string;
+  className: string;
+  onClick?: () => void;
+  ariaLabel?: string;
+  ariaCurrent?: "page" | undefined;
+  children: ReactNode;
+}) {
+  const [tip, setTip] = useState(false);
+  const held = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  const begin = () => {
+    held.current = false;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      held.current = true;
+      setTip(true);
+    }, 420);
+  };
+  const end = () => window.clearTimeout(timer.current);
+  useEffect(() => {
+    if (!tip) return;
+    const t = window.setTimeout(() => setTip(false), 1500);
+    return () => window.clearTimeout(t);
+  }, [tip]);
+  return (
+    <button
+      className={className}
+      aria-label={ariaLabel ?? label}
+      aria-current={ariaCurrent}
+      onPointerDown={begin}
+      onPointerUp={end}
+      onPointerLeave={end}
+      onPointerCancel={end}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => {
+        if (held.current) {
+          held.current = false;
+          return;
+        }
+        onClick?.();
+      }}
+    >
+      {children}
+      {tip && <span className="icon-tip">{label}</span>}
+    </button>
+  );
+}
+
+// The strip tab that opens messages: an icon instead of a word, so five tabs fit.
+function MessageIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4.5 5.5h15v10.5h-8.2L7 19.5v-3.5H4.5z" />
+      <path d="M8.5 9.5h7" />
+      <path d="M8.5 12.5h4.5" />
+    </svg>
+  );
 }
 
 export default function App() {
@@ -264,8 +334,8 @@ export default function App() {
 
   // The strip follows the role he is in, the way switching an account changes the
   // whole page. Only he can open the admin pages, so those ride along hidden.
-  const roleTabs = tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean }[];
-  const tabs: { id: Tab; label: string; hidden?: boolean }[] = isAdmin
+  const roleTabs = tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean; icon?: "message" }[];
+  const tabs: { id: Tab; label: string; hidden?: boolean; icon?: "message" }[] = isAdmin
     ? [...roleTabs, ...adminTabs.filter((a) => a.hidden && !roleTabs.some((t) => t.id === a.id))]
     : roleTabs;
 
@@ -305,16 +375,16 @@ export default function App() {
           <div className="brand">CaterConnect</div>
         </div>
         <div className="appbar-actions">
-          <button className="iconbtn" aria-label="Home" onClick={() => setTab(homeTab)}>
+          <IconBtn className="iconbtn" label="Home" onClick={() => setTab(homeTab)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 11l8-6.6 8 6.6" />
               <path d="M6.6 10v9.2h10.8V10" />
             </svg>
-          </button>
+          </IconBtn>
           {tabs.some((t) => t.id === "search") && (
-            <button
+            <IconBtn
               className="iconbtn"
-              aria-label="Search"
+              label="Search"
               onClick={() => {
                 setSearchFrom(activeTab === "search" ? homeTab : activeTab);
                 setTab("search");
@@ -324,12 +394,12 @@ export default function App() {
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.6-3.6" />
               </svg>
-            </button>
+            </IconBtn>
           )}
           {isAdmin && (
-            <button
+            <IconBtn
               className="iconbtn"
-              aria-label="Groups"
+              label="Groups"
               onClick={() => {
                 setGroupsFrom(activeTab);
                 setTab("groups");
@@ -339,11 +409,12 @@ export default function App() {
                 <path d="M12 5v14" />
                 <path d="M5 12h14" />
               </svg>
-            </button>
+            </IconBtn>
           )}
-          <button
+          <IconBtn
             className="iconbtn bell"
-            aria-label={unread > 0 ? unread + " new notifications" : "Notifications"}
+            label="Notifications"
+            ariaLabel={unread > 0 ? unread + " new notifications" : "Notifications"}
             onClick={() => {
               setNotesFrom(activeTab);
               setTab("notifications");
@@ -355,11 +426,11 @@ export default function App() {
               <path d="M10 18.5a2 2 0 0 0 4 0" />
             </svg>
             {unread > 0 && <span className="bell-dot">{unread > 9 ? "9+" : unread}</span>}
-          </button>
+          </IconBtn>
           {isAdmin && (
-            <button
+            <IconBtn
               className="iconbtn"
-              aria-label="Admin"
+              label="Admin"
               onClick={() => {
                 setAdminFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
                 setTab("admin");
@@ -369,18 +440,18 @@ export default function App() {
                 <path d="M4 17.5l-1-9 5 3.2L12 5l4 6.7 5-3.2-1 9z" />
                 <path d="M4.2 20.5h15.6" />
               </svg>
-            </button>
+            </IconBtn>
           )}
-          <button
+          <IconBtn
             className="avatar-btn"
-            aria-label="Profile"
+            label="Profile"
             onClick={() => {
               setMeFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
               setTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
             }}
           >
             {profile.avatar_url ? <img className="avatar-img" src={profile.avatar_url} alt="" /> : initials(profile.full_name)}
-          </button>
+          </IconBtn>
         </div>
       </div>
 
@@ -407,14 +478,15 @@ export default function App() {
 
       <div className="tabs" style={pushed ? { display: "none" } : undefined}>
         {tabs.filter((t) => !t.hidden).map((t) => (
-          <button
+          <IconBtn
             key={t.id}
-            className={activeTab === t.id ? "on" : "ghost"}
-            aria-current={activeTab === t.id ? "page" : undefined}
+            className={(activeTab === t.id ? "on" : "ghost") + (t.icon ? " tabicon" : "")}
+            label={t.label}
+            ariaCurrent={activeTab === t.id ? "page" : undefined}
             onClick={() => setTab(t.id)}
           >
-            {t.label}
-          </button>
+            {t.icon === "message" ? <MessageIcon /> : t.label}
+          </IconBtn>
         ))}
       </div>
 

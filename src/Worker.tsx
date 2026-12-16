@@ -3,8 +3,9 @@ import { supabase } from "./supabase";
 import { RoleGate } from "./Entry";
 import { SettingsScreen } from "./Settings";
 import { RoleSwitch } from "./RoleSwitch";
-import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
-import type { District, Job, Profile } from "./types";
+import { initials, isPast, missingWorkerFields, prettyDate, starText, uploadWorkerPhoto } from "./types";
+import type { District, InchargeCard, Job, Profile } from "./types";
+import { Thread } from "./Messages";
 
 
 export function WorkerHome({
@@ -251,6 +252,8 @@ function WorkerProfile({
 function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; districts: District[]; onOpenProfile?: () => void }) {
   const preview = false;
   const [open, setOpen] = useState<Job[]>([]);
+  const [incharges, setIncharges] = useState<InchargeCard[]>([]);
+  const [openIncharge, setOpenIncharge] = useState<InchargeCard | null>(null);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -287,6 +290,8 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
       map[r.job_id] = r.status;
     });
     setMyApps(map);
+    const { data: il } = await supabase.rpc("incharge_list", { p_district: districtId ? Number(districtId) : null });
+    setIncharges((il as InchargeCard[]) ?? []);
     setLoading(false);
   };
 
@@ -309,25 +314,14 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
     void load();
   };
 
+  // A worker's home is the work itself: what is coming up, and who runs it. Nothing
+  // here creates a service point; only an incharge does that.
   return (
     <div>
-      {onOpenProfile && (
-        <div className="card">
-          <h2>Your worker profile</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            {profile.age && profile.area && profile.avatar_url
-              ? "Your worker profile is ready. Your name, photo, place and work show here and to the incharge."
-              : "You do not have a worker profile yet. Create it once and it is your own profile, the same one everywhere."}
-          </p>
-          <button className="small" onClick={onOpenProfile}>
-            {profile.age && profile.area ? "Edit my worker profile" : "Create my worker profile"}
-          </button>
-        </div>
-      )}
       <div className="card">
-        <h2>Service points</h2>
+        <h2>Work coming up</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
-          Your incharge creates these by date with the number of people needed. Tap நான் வரேன் and they get your profile.
+          Service points your incharge puts up, by date, with the number of people needed. Tap நான் வரேன் and they get your profile.
         </p>
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
@@ -341,7 +335,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
       </div>
 
       {loading && <p className="sub">Loading…</p>}
-      {!loading && open.length === 0 && <p className="empty">No service points right now. Your incharge creates them by date, so check again later.</p>}
+      {!loading && open.length === 0 && <p className="empty">No service point is up right now. Your incharge creates them by date, so check again later.</p>}
 
       <div className="list">
         {open.map((j) => {
@@ -373,17 +367,65 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
               ) : full ? (
                 <p className="sub" style={{ margin: "8px 0 0" }}>Votes are closed, this event is full.</p>
               ) : (
-                <>
-                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void vote(j)}>
-                    நான் வரேன் · I&apos;ll come
-                  </button>
-                  
-                </>
+                <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void vote(j)}>
+                  நான் வரேன் · I&apos;ll come
+                </button>
               )}
             </div>
           );
         })}
       </div>
+
+      <div className="card" style={{ marginTop: 14 }}>
+        <h2>Incharges in your district</h2>
+        <p className="sub" style={{ marginBottom: 0 }}>
+          They run the workers and put up the service points. Call them or message them.
+        </p>
+      </div>
+
+      {!loading && incharges.length === 0 && <p className="empty">No incharge in this district yet.</p>}
+
+      <div className="list">
+        {incharges.map((i) => (
+          <div className="item" key={i.id}>
+            <div className="wrow">
+              <div className="avatar empty-avatar">{initials(i.full_name)}</div>
+              <div style={{ minWidth: 0 }}>
+                <h3 style={{ margin: 0 }}>{i.full_name || "Incharge"}</h3>
+                <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
+                <div className="stars">{starText(i.stars)}</div>
+              </div>
+            </div>
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="ghost" onClick={() => setOpenIncharge(openIncharge?.id === i.id ? null : i)}>
+                {openIncharge?.id === i.id ? "Close message" : "Message"}
+              </button>
+              {i.phone ? (
+                <a className="call" href={"tel:" + i.phone} style={{ flex: 1 }}>Call {i.phone}</a>
+              ) : (
+                <button className="ghost" disabled>No number</button>
+              )}
+            </div>
+            {openIncharge?.id === i.id && (
+              <Thread profile={profile} other={i.id} otherName={i.full_name || "Incharge"} onClose={() => setOpenIncharge(null)} />
+            )}
+          </div>
+        ))}
+      </div>
+
+      {onOpenProfile && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <h2>Your worker profile</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>
+            {profile.age && profile.area && profile.avatar_url
+              ? "Your worker profile is ready. Your name, photo, place and work show here and to the incharge."
+              : "You do not have a worker profile yet. Create it once and it is your own profile, the same one everywhere."}
+          </p>
+          <button className="small" onClick={onOpenProfile}>
+            {profile.age && profile.area ? "Edit my worker profile" : "Create my worker profile"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
