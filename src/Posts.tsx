@@ -24,6 +24,10 @@ type Post = {
   profiles: { full_name: string | null; area: string | null; phone: string | null } | null;
 };
 
+// The number the agents ring: the one written on the post, or the one on the
+// customer's profile for a post written before the field existed.
+const postPhone = (p: Post) => (p.contact_phone && p.contact_phone.trim()) || (p.profiles?.phone ?? "") || "-";
+
 export function PostsScreen({
   profile,
   districts,
@@ -244,13 +248,16 @@ export function PostsScreen({
           <div className="meta" style={{ marginTop: 8 }}>
             {`Posted by ${p.profiles?.full_name || "a customer"}${p.profiles?.area ? " · " + p.profiles.area : ""} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
           </div>
+          {/* The number always shows, on his own post too: an old post that was written
+              before the field existed falls back to the number on his profile. */}
+          <div className="meta" style={{ marginTop: 8 }}>
+            {`தொடர்பு: ${postPhone(p)}`}
+          </div>
           {p.customer_id !== profile.id && (
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              {p.contact_phone ? (
-                <a className="call" href={"tel:" + p.contact_phone} style={{ flex: 1 }}>
-                  {`Call ${p.contact_phone}`}
-                </a>
-              ) : null}
+              <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
+                {`Call ${postPhone(p)}`}
+              </a>
               <button
                 className="small"
                 style={{ flex: 1 }}
