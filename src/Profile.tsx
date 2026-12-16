@@ -220,6 +220,25 @@ export function MyProfile({
           onPick={(f) => setPendingPhoto(f)}
         />
       )}
+      {isContractor && (
+        <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
+          <label>Your own photo</label>
+          <div className="wrow">
+            {ownerPhoto ? (
+              <img className="avatar big" src={ownerPhoto} alt="" />
+            ) : (
+              <div className="avatar big empty-avatar">{initials(profile.full_name)}</div>
+            )}
+            <div style={{ flex: 1 }}>
+              <PhotoInput
+                label={ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add your photo"}
+                disabled={ownerBusy}
+                onPick={(f) => setPendingOwnerPhoto(f)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
       <label>Name</label>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
       <label>Phone</label>
@@ -291,27 +310,6 @@ export function MyProfile({
       </div>
 
       <RoleSwitch profile={profile} onChanged={onProfileChange} onAddRole={() => setAddingRole(true)} />
-
-      {isContractor && (
-        <div className="card">
-          <h2>Your own photo</h2>
-          <></>
-          <div className="wrow">
-            {ownerPhoto ? (
-              <img className="avatar big" src={ownerPhoto} alt="" />
-            ) : (
-              <div className="avatar big empty-avatar">{initials(profile.full_name)}</div>
-            )}
-            <div style={{ flex: 1 }}>
-              <PhotoInput
-                label={ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add your photo"}
-                disabled={ownerBusy}
-                onPick={(f) => setPendingOwnerPhoto(f)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
       {cropSheets}
 
