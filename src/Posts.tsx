@@ -14,6 +14,8 @@ type Post = {
   people_needed: number | null;
   rate_per_person: number | null;
   total_amount: number | null;
+  food_details: string | null;
+  guests: number | null;
   days_up: number;
   note: string | null;
   expires_at: string;
@@ -52,7 +54,8 @@ export function PostsScreen({
   const [area, setArea] = useState(profile.area ?? "");
   const [people, setPeople] = useState("");
   const [rate, setRate] = useState("");
-  const [total, setTotal] = useState("");
+  const [food, setFood] = useState("");
+  const [guests, setGuests] = useState("");
   const [note, setNote] = useState("");
   const [days, setDays] = useState("");
 
@@ -87,6 +90,12 @@ export function PostsScreen({
     void load();
   }, []);
 
+  // The total is never typed: it follows the two numbers above it.
+  const peopleNum = Number(people);
+  const rateNum = Number(rate);
+  const totalNum =
+    people.trim() && rate.trim() && peopleNum > 0 && rateNum > 0 ? peopleNum * rateNum : null;
+
   const daysNum = Number(days);
   const ready = event.trim() && districtId && area.trim() && days !== "" && daysNum >= 1 && daysNum <= 30;
 
@@ -102,7 +111,9 @@ export function PostsScreen({
       area: area.trim(),
       people_needed: people.trim() ? Number(people) : null,
       rate_per_person: rate.trim() ? Number(rate) : null,
-      total_amount: total.trim() ? Number(total) : null,
+      total_amount: totalNum,
+      food_details: food.trim() || null,
+      guests: guests.trim() ? Number(guests) : null,
       days_up: daysNum,
       note: note.trim() || null,
       expires_at: expires,
@@ -113,7 +124,8 @@ export function PostsScreen({
     setEvent("");
     setPeople("");
     setRate("");
-    setTotal("");
+    setFood("");
+    setGuests("");
     setNote("");
     setDays("");
     setSent(true);
@@ -152,7 +164,25 @@ export function PostsScreen({
             </div>
           </div>
           <label>Total amount</label>
-          <input value={total} onChange={(e) => setTotal(e.target.value)} placeholder="8000" inputMode="numeric" />
+          <input
+            value={totalNum === null ? "" : money(totalNum)}
+            readOnly
+            placeholder="Fills itself"
+            style={{ opacity: 0.9 }}
+          />
+          <label>Food and service</label>
+          <textarea
+            value={food}
+            onChange={(e) => setFood(e.target.value)}
+            placeholder="Veg biryani, chicken 65, sweet and water for the guests"
+          />
+          <label>How many people to cook for</label>
+          <input
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+            placeholder="300 guests"
+            inputMode="numeric"
+          />
           <label>Your line to them</label>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="If you do this service, contact me" />
           <label>Stay up for (days)</label>
@@ -203,6 +233,10 @@ export function PostsScreen({
               .filter(Boolean)
               .join(" · ")}
           </div>
+          {p.food_details && (
+            <div className="meta" style={{ marginTop: 6 }}>Food: {p.food_details}</div>
+          )}
+          {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{p.guests} people to cook for</div> : null}
           {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{p.note}</p>}
           <div className="meta" style={{ marginTop: 8 }}>
             Posted by {p.profiles?.full_name || "a customer"}
