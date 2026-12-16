@@ -3,9 +3,8 @@ import { supabase } from "./supabase";
 import { RoleGate } from "./Entry";
 import { SettingsScreen } from "./Settings";
 import { RoleSwitch } from "./RoleSwitch";
-import { initials, isPast, missingWorkerFields, prettyDate, starText, uploadWorkerPhoto } from "./types";
-import type { District, InchargeCard, Job, Profile } from "./types";
-import { Thread } from "./Messages";
+import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
+import type { District, Job, Profile } from "./types";
 
 
 export function WorkerHome({
@@ -252,8 +251,6 @@ function WorkerProfile({
 function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; districts: District[]; onOpenProfile?: () => void }) {
   const preview = false;
   const [open, setOpen] = useState<Job[]>([]);
-  const [incharges, setIncharges] = useState<InchargeCard[]>([]);
-  const [openIncharge, setOpenIncharge] = useState<InchargeCard | null>(null);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -290,8 +287,6 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
       map[r.job_id] = r.status;
     });
     setMyApps(map);
-    const { data: il } = await supabase.rpc("incharge_list", { p_district: districtId ? Number(districtId) : null });
-    setIncharges((il as InchargeCard[]) ?? []);
     setLoading(false);
   };
 
@@ -374,43 +369,6 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
             </div>
           );
         })}
-      </div>
-
-      <div className="card" style={{ marginTop: 14 }}>
-        <h2>Incharges in your district</h2>
-        <p className="sub" style={{ marginBottom: 0 }}>
-          They run the workers and put up the service points. Call them or message them.
-        </p>
-      </div>
-
-      {!loading && incharges.length === 0 && <p className="empty">No incharge in this district yet.</p>}
-
-      <div className="list">
-        {incharges.map((i) => (
-          <div className="item" key={i.id}>
-            <div className="wrow">
-              <div className="avatar empty-avatar">{initials(i.full_name)}</div>
-              <div style={{ minWidth: 0 }}>
-                <h3 style={{ margin: 0 }}>{i.full_name || "Incharge"}</h3>
-                <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
-                <div className="stars">{starText(i.stars)}</div>
-              </div>
-            </div>
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="ghost" onClick={() => setOpenIncharge(openIncharge?.id === i.id ? null : i)}>
-                {openIncharge?.id === i.id ? "Close message" : "Message"}
-              </button>
-              {i.phone ? (
-                <a className="call" href={"tel:" + i.phone} style={{ flex: 1 }}>Call {i.phone}</a>
-              ) : (
-                <button className="ghost" disabled>No number</button>
-              )}
-            </div>
-            {openIncharge?.id === i.id && (
-              <Thread profile={profile} other={i.id} otherName={i.full_name || "Incharge"} onClose={() => setOpenIncharge(null)} />
-            )}
-          </div>
-        ))}
       </div>
 
       {onOpenProfile && (
