@@ -217,7 +217,7 @@ export function AdminScreen({
         a: pair[0],
         b: pair[1],
         aName: names[pair[0]] || "Customer",
-        bName: names[pair[1]] || "Contractor",
+        bName: names[pair[1]] || "Manager",
         last: m.body,
         at: m.created_at,
       });
@@ -367,7 +367,7 @@ export function AdminScreen({
   const shownPromotions = promotions.filter((p) => hit(p.worker_name, p.by_name, p.note));
 
   const menu: { id: Section; label: string; count: number }[] = [
-    { id: "contractors", label: "Contractors", count: contractors.length },
+    { id: "contractors", label: "Managers", count: contractors.length },
     { id: "incharge", label: "Incharge", count: incharges.length },
     { id: "workers", label: "Workers", count: workers.length },
   ];
@@ -649,7 +649,7 @@ export function AdminScreen({
 
       {section === "requests" && (
         <div className="card">
-          <h2>Contractor requests</h2>
+          <h2>Manager requests</h2>
           <p className="sub" style={{ marginBottom: 8 }}>
             A contractor cannot get inside the site until you accept them here. Only you see this.
           </p>

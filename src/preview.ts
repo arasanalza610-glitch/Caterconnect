@@ -11,7 +11,7 @@ export function tabsForRole(role: Role): RoleTab[] {
     return [
       { id: "search", label: "Search", hidden: true },
       { id: "incharges", label: "Incharges" },
-      { id: "contractors", label: "Contractors" },
+      { id: "contractors", label: "Managers" },
       { id: "groups", label: "Groups", hidden: true },
       { id: "business", label: "My business" },
       { id: "messages", label: "Messages" },

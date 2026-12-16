@@ -97,7 +97,7 @@ export function MyProfile({
       if (!districtId) return setErr("Pick your district");
       if (!area.trim()) return setErr("Type your area");
     }
-    if (isContractor && !avatar) return setErr("A contractor needs a profile photo. Add one of yourself.");
+    if (isContractor && !avatar) return setErr("A manager needs a profile photo. Add one of yourself.");
     setBusy(true);
     const patch: {
       full_name: string;
