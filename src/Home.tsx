@@ -52,11 +52,17 @@ export function HomeScreen({
     const { data, error } = await q.limit(60);
     if (error) setErr(error.message);
     const ids = viewDistricts(profile);
-    const list = inDistricts((data as Business[]) ?? [], ids, (b) => b.district_id);
+    // His own shop already has the card at the top of home, so it is not repeated below.
+    const list = inDistricts((data as Business[]) ?? [], ids, (b) => b.district_id).filter(
+      (b) => b.owner_id !== profile.id
+    );
     list.sort((a, b) => (a.is_platform === b.is_platform ? 0 : a.is_platform ? -1 : 1));
     setAgents(list);
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
-    setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
+    // An incharge is on the list too, so his own row is dropped here as well.
+    setIncharges(
+      inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id).filter((i) => i.id !== profile.id)
+    );
     // An agent's own service, so his home shows his shop and not only the others.
     if (isAgent) {
       const { data: own } = await supabase.from("businesses").select("*").eq("owner_id", profile.id).limit(1);
