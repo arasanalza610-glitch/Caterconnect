@@ -38,16 +38,25 @@ export function SettingsScreen({ profile, onBack }: { profile: Profile; onBack: 
   useEffect(() => {
     void currentSubscription().then((sub) => setNotify(!!sub && Notification.permission === "granted"));
     let alive = true;
-    void supabase
-      .from("profiles")
-      .select("id,is_admin")
-      .eq("is_admin", true)
-      .limit(20)
-      .then(({ data }) => {
-        if (!alive) return;
-        const other = ((data as { id: string; is_admin: boolean }[]) ?? []).find((p) => p.id !== profile.id);
-        if (other) setOwnerId(other.id);
-      });
+    // Who runs the app, so anyone can ask a question about it from here.
+    void supabase.rpc("platform_owner").then(({ data }) => {
+      if (!alive) return;
+      const row = data as { id?: string } | null;
+      if (row?.id && row.id !== profile.id) {
+        setOwnerId(row.id);
+        return;
+      }
+      void supabase
+        .from("profiles")
+        .select("id,is_admin")
+        .eq("is_admin", true)
+        .limit(20)
+        .then(({ data: admins }) => {
+          if (!alive) return;
+          const other = ((admins as { id: string; is_admin: boolean }[]) ?? []).find((p) => p.id !== profile.id);
+          if (other) setOwnerId(other.id);
+        });
+    });
     return () => {
       alive = false;
     };

@@ -216,14 +216,10 @@ function WorkerProfile({
           <textarea value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="3 years of wedding catering work" />
           {err && <p className="err">{err}</p>}
           {preview && (
-            <p className="sub" style={{ marginTop: 8 }}>
-              These worker details save on your own profile. You stay admin and contractor, and this is the same profile, not a second one.
-            </p>
+            <></>
           )}
           {!preview && joinAsWorker && profile.role !== "worker" && (
-            <p className="sub" style={{ marginTop: 8 }}>
-              Saving here makes your own account a worker profile, so it shows up in Admin &gt; Workers. You stay admin.
-            </p>
+            <></>
           )}
           <button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save profile"}</button>
         </div>
@@ -301,9 +297,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
     <div>
       <div className="card">
         <h2>Work coming up</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          Service points your incharge puts up, by date, with the number of people needed. Tap நான் வரேன் and they get your profile.
-        </p>
+        <></>
         <p className="meta" style={{ marginBottom: 0 }}>
           {(() => {
             const ids = viewDistricts(profile);
@@ -314,7 +308,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
         {saved && <p className="ok">{saved}</p>}
       </div>
 
-      {loading && <p className="sub">Loading…</p>}
+      {loading && <></>}
       {!loading && open.length === 0 && <p className="empty">No service point is up right now. Your incharge creates them by date, so check again later.</p>}
 
       <div className="list">
@@ -337,7 +331,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
               )}
               {full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
               {isPast(j.work_date) ? (
-                <p className="sub" style={{ margin: "8px 0 0" }}>Date passed</p>
+                <></>
               ) : mine === "accepted" ? (
                 <p className="ok" style={{ margin: "8px 0 0" }}>You are in the group for this event.</p>
               ) : mine ? (
@@ -345,7 +339,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
                   நான் வரேன் · waiting for the incharge to call and confirm
                 </p>
               ) : full ? (
-                <p className="sub" style={{ margin: "8px 0 0" }}>Votes are closed, this event is full.</p>
+                <></>
               ) : (
                 <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void vote(j)}>
                   நான் வரேன் · I&apos;ll come

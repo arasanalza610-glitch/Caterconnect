@@ -110,11 +110,11 @@ export function SearchAll({ profile, districts, role }: Props) {
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Name or area" />
           </div>
         </div>
-        {profile.district_id ? null : <p className="sub" style={{ margin: "8px 0 0" }}>Pick your district to narrow this down.</p>}
+        {profile.district_id ? null : <></>}
       </div>
 
       {err && <p className="err">{err}</p>}
-      {loading && <p className="sub">Searching…</p>}
+      {loading && <></>}
 
       {role === "owner" && (
         <div className="card">

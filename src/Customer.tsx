@@ -26,6 +26,7 @@ function ServicePhotos({ photos, ownerPhoto }: { photos: string[] | null; ownerP
   if (shots.length === 0) return null;
   return (
     <div className="swipewrap">
+      <div className="swipetrack">
       <div
         className="swipe"
         onScroll={(e) => {
@@ -39,6 +40,7 @@ function ServicePhotos({ photos, ownerPhoto }: { photos: string[] | null; ownerP
             {ownerPhoto && n === shots.length - 1 && <span className="slide-tag">Owner</span>}
           </div>
         ))}
+      </div>
       </div>
       {shots.length > 1 && (
         <div className="dots">
@@ -122,21 +124,17 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
   return (
     <div>
 
-      {state === "loading" && <p className="sub">Loading…</p>}
+      {state === "loading" && <></>}
       {state === "pending" && (
         <div className="card">
           <h2>Waiting for approval</h2>
-          <p className="sub" style={{ margin: 0 }}>
-            This caterer has listed with CaterConnect and the listing is being checked. It will show up in search once it is approved.
-          </p>
+          <></>
         </div>
       )}
       {state === "rejected" && (
         <div className="card">
           <h2>This listing is not available</h2>
-          <p className="sub" style={{ margin: 0 }}>
-            This caterer&apos;s listing was not approved, so it is not shown to customers.
-          </p>
+          <></>
         </div>
       )}
       {(state === "missing" || state === "closed") && (
@@ -162,9 +160,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
             ))}
           </div>
           {b.is_platform && (
-            <p className="sub" style={{ margin: "10px 0 0" }}>
-              This is the platform&apos;s own catering team. We use our own workers and take the order directly.
-            </p>
+            <></>
           )}
           <div className="row" style={{ marginTop: 10 }}>
             <CallButton phone={b.phone} />
@@ -291,7 +287,7 @@ export function CustomerDetails({ profile, onProfileChange }: { profile: Profile
   return (
     <div className="card">
       <h2>My details</h2>
-      <p className="sub" style={{ marginBottom: 8 }}>Caterers see your name and number when you call them, so they can call you back.</p>
+      <></>
       <label>Name</label>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
       <label>Phone</label>

@@ -39,7 +39,7 @@ export function AuthScreen() {
   return (
     <div className="app">
       <h1>CaterConnect</h1>
-      <p className="sub">Catering customers, catering contractors and catering workers, district by district.</p>
+      <></>
       <form className="card" onSubmit={submit}>
         <h2>{mode === "in" ? "Log in" : "Create an account"}</h2>
         {mode === "up" && (
@@ -158,7 +158,7 @@ function PhotoPicker({
       {photos.length < max && (
         <label className="upload">
           <span>{busy ? "Checking photo…" : "Add photo"}</span>
-          <input type="file" accept="image/*" capture="user" onChange={(e) => add(e.target.files)} disabled={busy} />
+          <input type="file" accept="image/*" onChange={(e) => add(e.target.files)} disabled={busy} />
         </label>
       )}
       {pending && (
@@ -172,7 +172,7 @@ function PhotoPicker({
           }}
         />
       )}
-      {person && <p className="sub" style={{ margin: "6px 0 0" }}>Use a real photo of your face. A picture of a shop, a logo or a dish is not accepted.</p>}
+      {person && <></>}
       {note && <p className="ok">{note}</p>}
       {err && <p className="err">{err}</p>}
     </div>
@@ -277,7 +277,7 @@ export function RoleGate({
         </button>
       ))}
 
-      {available.length === 0 && <p className="sub">You already hold every role.</p>}
+      {available.length === 0 && <></>}
 
       {err && <p className="err">{err}</p>}
       <button disabled={busy || picked.length === 0} onClick={() => void start()}>
@@ -355,7 +355,7 @@ function WorkerSetup({
     <div className="app">
       {null}
       <h1>Your worker profile</h1>
-      <p className="sub">All of these are needed to join as a worker: a photo of yourself, your name, age, district, area and phone.</p>
+      <></>
       <div className="card">
         <PhotoPicker photos={photos} setPhotos={setPhotos} max={1} person onPhotoOk={setPhotoOk} />
         <label>Name</label>
@@ -460,10 +460,7 @@ export function ContractorApply({
     <div className="app">
 
       <h1>Agent sign up</h1>
-      <p className="sub">
-        Fill your shop details and add a photo as proof. After you send it, the platform owner checks it and lets you in.
-        You cannot get inside until it is approved.
-      </p>
+      <></>
       <div className="card">
         <label>Shop or business name</label>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="For example, Sri Balaji Catering" />
@@ -551,7 +548,7 @@ export function PendingHold({
       {others.length > 0 && onSwitch && (
         <div className="card">
           <h2>Use CaterConnect meanwhile</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>You hold other roles, so you can carry on in one of them while this waits.</p>
+          <></>
           <div>
             {others.map((r) => (
               <button key={r} type="button" className="chip" onClick={() => onSwitch(r)}>
@@ -571,9 +568,7 @@ export function RemovedScreen({ onSignOut }: { onSignOut: () => void }) {
       <h1>CaterConnect</h1>
       <div className="card">
         <h2>Your account was removed</h2>
-        <p className="sub" style={{ margin: 0 }}>
-          The platform owner removed this account from CaterConnect. If you think this is a mistake, contact the platform.
-        </p>
+        <></>
         <button className="ghost" onClick={onSignOut}>Sign out</button>
       </div>
     </div>

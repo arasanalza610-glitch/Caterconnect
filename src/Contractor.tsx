@@ -35,9 +35,7 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
     <div>
       <div className="card">
         <h2>Incharges in your district</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          Every incharge the platform owner has created in your districts. They run the workers and the service points.
-        </p>
+        <></>
         {err && <p className="err">{err}</p>}
         <button className="ghost" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh list"}</button>
       </div>
@@ -113,9 +111,7 @@ export function ContractorsList({ profile, districts }: { profile: Profile; dist
     <div>
       <div className="card">
         <h2>Agents</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          Every catering contractor on CaterConnect who is approved and open for work in your districts. Tap one to see their page.
-        </p>
+        <></>
         {err && <p className="err">{err}</p>}
         <button className="ghost" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh list"}</button>
       </div>
@@ -272,7 +268,7 @@ export function MyBusiness({
     setSaved(active ? "Listing is open again. Customers can find you." : "Listing paused. It is hidden from search but nothing is lost.");
   };
 
-  if (!loaded) return <p className="sub">Loading…</p>;
+  if (!loaded) return <></>;
 
   if (!row) {
     return (

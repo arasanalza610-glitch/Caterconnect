@@ -332,9 +332,9 @@ export default function App() {
       });
   }, [profile, isAdmin, isContractor]);
 
-  if (!ready) return <div className="app"><p className="sub">Loading…</p></div>;
+  if (!ready) return <div className="app"><></></div>;
   if (!session) return <AuthScreen />;
-  if (!profileLoaded || !profile) return <div className="app"><p className="sub">Setting up your account…</p></div>;
+  if (!profileLoaded || !profile) return <div className="app"><></></div>;
 
   if (profile.removed_at && !isAdmin) {
     return <RemovedScreen onSignOut={() => void supabase.auth.signOut()} />;
@@ -354,7 +354,7 @@ export default function App() {
 
   // A contractor only gets inside after the platform approves the listing.
   if (isContractor && !isAdmin) {
-    if (!businessLoaded) return <div className="app"><p className="sub">Loading…</p></div>;
+    if (!businessLoaded) return <div className="app"><></></div>;
     if (!business) {
       return (
         <ContractorApply
@@ -591,6 +591,7 @@ export default function App() {
             setThreadWith(actor);
             setTab("messages");
           }}
+          onOpenBusiness={(id) => openBusiness(id)}
         />
       ) : activeTab === "contractors" ? (
         <ContractorsList profile={profile} districts={districts} />

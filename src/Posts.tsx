@@ -121,9 +121,7 @@ export function PostsScreen({
       <div>
         <div className="card">
           <h2>Write a post</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            Say what the event is, how many people you need, the rate for each and the total. Whoever can do it will contact you.
-          </p>
+          <></>
           <label>Event</label>
           <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Wedding function" />
           <label>District</label>
@@ -151,9 +149,7 @@ export function PostsScreen({
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="If you do this service, contact me" />
           <label>Stay up for (days)</label>
           <input value={days} onChange={(e) => setDays(e.target.value)} placeholder="7" inputMode="numeric" />
-          <p className="sub" style={{ margin: "6px 0 0" }}>
-            The post goes up only after you set the days. It comes down on its own after that.
-          </p>
+          <></>
           {err && <p className="err">{err}</p>}
           <button disabled={busy || !ready} onClick={() => void publish()}>
             {busy ? "Publishing…" : ready ? "Publish post" : "Set the days to publish"}
@@ -174,15 +170,13 @@ export function PostsScreen({
       {!embedded && (
         <div className="card">
           <h2>Posts</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            Events where someone needs people. Each post carries the person who posted it, so you can contact them.
-          </p>
+          <></>
           <button onClick={() => setWriting(true)}>Write a post</button>
         </div>
       )}
 
       {err && <p className="err">{err}</p>}
-      {loading && <p className="sub">Loading…</p>}
+      {loading && <></>}
       {!loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
 
       {shown.map((p) => (

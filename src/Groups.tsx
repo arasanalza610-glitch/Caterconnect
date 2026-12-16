@@ -253,9 +253,7 @@ export function GroupsScreen({
               <span>Delete this group by itself after the event date</span>
             </label>
             {!eventDate && (
-              <p className="sub" style={{ margin: "4px 0 0" }}>
-                Pick an event date to turn this on.
-              </p>
+              <></>
             )}
             <label>Add {who}s</label>
             {pickList(picked, setPicked)}
@@ -266,7 +264,7 @@ export function GroupsScreen({
         )}
       </div>
 
-      {loading && <p className="sub">Loading…</p>}
+      {loading && <></>}
       {!loading && groups.length === 0 && <p className="empty">No group yet. Tap + to make one.</p>}
 
       <div className="list">

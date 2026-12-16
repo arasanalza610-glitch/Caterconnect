@@ -101,9 +101,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
     <div>
       <div className="card">
         <h2>Workers in your district</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          Message any worker, message all of them at once, or recommend a good worker for promotion. The platform owner approves promotions.
-        </p>
+        <></>
         {err && <p className="err">{err}</p>}
         {note && <p className="ok">{note}</p>}
         <div className="row">
@@ -332,10 +330,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
 
       <div className="card">
         <h2>New catering event</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          Pick the event date and the head count. Workers in your district see it and tap நான் வரேன். Everyone who votes
-          goes into that event&apos;s worker group.
-        </p>
+        <></>
         <label>Work date</label>
         <input type="date" value={workDate} min={istToday()} onChange={(e) => setWorkDate(e.target.value)} />
         <div className="row">
@@ -372,7 +367,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       </div>
 
       <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>My service points</h2>
-      {loading && <p className="sub">Loading…</p>}
+      {loading && <></>}
       {!loading && mine.length === 0 && <p className="empty">No service points yet.</p>}
       <div className="list">
         {mine.map((j) => {
@@ -415,7 +410,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
               {openApps === j.id && (
                 <div style={{ marginTop: 10, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
                   {(apps[j.id] ?? []).length === 0 && (
-                    <p className="sub" style={{ margin: 0 }}>No one has said they will come yet.</p>
+                    <></>
                   )}
                   {(apps[j.id] ?? []).map((a) => {
                     const inGroup = a.status === "accepted";
@@ -467,7 +462,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                                 {(w.full_name || "Worker") + (w.stars > 0 ? " ★" + w.stars : "")}
                               </button>
                             ))}
-                          {workers.length === 0 && <p className="sub" style={{ margin: 0 }}>No worker to add yet.</p>}
+                          {workers.length === 0 && <></>}
                         </div>
                       )}
                     </div>

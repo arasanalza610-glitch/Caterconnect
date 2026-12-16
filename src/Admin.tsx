@@ -20,7 +20,7 @@ function DealThread({ a, b, aName, bName }: { a: string; b: string; aName: strin
         <b>{aName} · {bName}</b>
       </div>
       <div className="thread-body">
-        {rows.length === 0 && <p className="sub" style={{ margin: 0 }}>No messages in this conversation.</p>}
+        {rows.length === 0 && <></>}
         {rows.map((m) => (
           <div key={m.id} className="bubble">
             <b style={{ fontSize: 11, color: "var(--brand)" }}>{m.from_id === a ? aName : bName}</b>
@@ -429,7 +429,7 @@ export function AdminScreen({
       {pending.length > 0 && (
         <div className="card" style={{ borderColor: "var(--brand)" }}>
           <h2 style={{ marginBottom: 2 }}>{pending.length} contractor request{pending.length > 1 ? "s" : ""} waiting</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>A contractor cannot get inside the site until you accept them.</p>
+          <></>
           <button className="small" onClick={() => setSection("requests")}>Review requests</button>
         </div>
       )}
@@ -476,7 +476,7 @@ export function AdminScreen({
       {promotions.length > 0 && (
         <div className="card">
           <h2 style={{ marginBottom: 2 }}>{promotions.length} promotion{promotions.length > 1 ? "s" : ""} waiting</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>An incharge recommended a worker. You decide.</p>
+          <></>
           <button className="small ghost" onClick={() => setSection("promotions")}>Review promotions</button>
         </div>
       )}
@@ -513,7 +513,7 @@ export function AdminScreen({
       {section === "deals" && !msgOpen && !dealOpen && (
         <div className="card">
           <h2>Message anyone</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>Every contractor, worker, incharge and customer on the site.</p>
+          <></>
           <input type="search" value={msgQ} onChange={(e) => setMsgQ(e.target.value)} placeholder="Search a name" aria-label="Search people to message" />
           <select value={msgPick} onChange={(e) => setMsgPick(e.target.value)} aria-label="Choose a person">
             <option value="">Choose a person</option>
@@ -544,8 +544,8 @@ export function AdminScreen({
       {section === "deals" && !dealOpen && (
         <div className="card">
           <h2>Customer and contractor messages</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>Every conversation between a customer and a contractor. You can read these; you cannot reply here.</p>
-          {deals.length === 0 && <p className="sub" style={{ margin: 0 }}>No customer has messaged a contractor yet.</p>}
+          <></>
+          {deals.length === 0 && <></>}
           {deals.map((d) => (
             <button key={d.key} className="person-row" onClick={() => setDealOpen(d)}>
               <div className="person-main">
@@ -595,7 +595,7 @@ export function AdminScreen({
       {roleOf(section) && needle && (
         <div className="card">
           <h2>Search results</h2>
-          <p className="sub" style={{ marginBottom: 6 }}>Everyone on the site, any role and any district. Tap a person to open their profile.</p>
+          <></>
           {globalHits.length === 0 && <p className="sub" style={{ margin: 0 }}>No match for “{q.trim()}”.</p>}
           {globalHits.map((p) => (
             <button key={p.id} className="person-row" onClick={() => setOpen(p)} aria-label={"Open " + (p.full_name || ROLE_LABEL[p.role])}>
@@ -617,7 +617,7 @@ export function AdminScreen({
 
       {roleOf(section) && !needle && (
         <div className="card">
-          {loading && people.length === 0 && <p className="sub">Loading…</p>}
+          {loading && people.length === 0 && <></>}
           {!loading && list(roleOf(section) as Person["role"], section).length === 0 &&
             nothing(
               section === "contractors"
@@ -631,9 +631,7 @@ export function AdminScreen({
           {section === "incharge" && (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
               <label>Make a worker an incharge</label>
-              <p className="sub" style={{ margin: "0 0 4px" }}>
-                Only workers already on the platform. The ones with the most stars are at the top.
-              </p>
+              <></>
               <select value={pick} onChange={(e) => setPick(e.target.value)}>
                 <option value="">Choose a person</option>
                 {candidates.map((p) => (
@@ -662,10 +660,8 @@ export function AdminScreen({
       {section === "requests" && (
         <div className="card">
           <h2>Agent requests</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            A contractor cannot get inside the site until you accept them here. Only you see this.
-          </p>
-          {loading && pending.length === 0 && <p className="sub">Loading…</p>}
+          <></>
+          {loading && pending.length === 0 && <></>}
           {!loading && shownPending.length === 0 && nothing("Nothing is waiting right now.")}
           {shownPending.map((b) => (
             <div key={b.id} style={{ padding: "12px 0", borderTop: "1px solid var(--line)" }}>
@@ -701,9 +697,7 @@ export function AdminScreen({
       {section === "promotions" && (
         <div className="card">
           <h2>Worker promotions</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            An incharge recommends a worker, and the worker becomes an incharge only when you accept here.
-          </p>
+          <></>
           {!loading && shownPromotions.length === 0 && nothing("No promotion is waiting.")}
           {shownPromotions.map((p) => (
             <div key={p.id} style={{ padding: "10px 0", borderTop: "1px solid var(--line)" }}>

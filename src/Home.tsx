@@ -58,9 +58,7 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
     <div>
       <div className="card">
         <h2>Who is who</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>
-          The agents who take catering work, and the incharges who run the workers.
-        </p>
+        <></>
         <p className="meta" style={{ marginBottom: 0 }}>
           {(() => {
             const ids = viewDistricts(profile);
@@ -82,7 +80,7 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
         </div>
       </div>
 
-      {section !== "posts" && loading && <p className="sub">Loading…</p>}
+      {section !== "posts" && loading && <></>}
 
       {section === "agents" && (
         <>
@@ -132,9 +130,7 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
         <>
           <div className="card">
             <h2 style={{ fontSize: 15 }}>Customer posts</h2>
-            <p className="sub" style={{ marginBottom: 0 }}>
-              Events where a customer needs people. Each post carries the person who wrote it, so you can contact them.
-            </p>
+            <></>
           </div>
           <PostsScreen profile={profile} districts={districts} embedded onlyDistricts={viewDistricts(profile)} />
         </>

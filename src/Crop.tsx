@@ -92,7 +92,7 @@ export function CropSheet({
     <div className="cropsheet">
       <div className="cropbox">
         <h2>Frame your photo</h2>
-        <p className="sub" style={{ margin: "4px 0 12px" }}>Drag the photo to move it, slide to zoom. Keep your face in the circle.</p>
+        <></>
         <div
           className="cropview"
           style={{ width: VIEW, height: VIEW }}

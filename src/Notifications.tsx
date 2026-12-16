@@ -7,6 +7,7 @@ type Note = {
   id: string;
   kind: string;
   actor_id: string | null;
+  business_id: string | null;
   title: string;
   body: string | null;
   created_at: string;
@@ -30,10 +31,12 @@ export function NotificationsScreen({
   profile,
   onBack,
   onOpenThread,
+  onOpenBusiness,
 }: {
   profile: Profile;
   onBack: () => void;
   onOpenThread?: (actorId: string) => void;
+  onOpenBusiness?: (businessId: string) => void;
 }) {
   const [rows, setRows] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +49,7 @@ export function NotificationsScreen({
     (async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id,kind,actor_id,title,body,created_at,read_at")
+        .select("id,kind,actor_id,business_id,title,body,created_at,read_at")
         .eq("user_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -73,11 +76,15 @@ export function NotificationsScreen({
   return (
     <div>
       {err && <p className="err">{err}</p>}
-      {loading && <p className="sub">Loading…</p>}
+      {loading && <></>}
       {!loading && rows.length === 0 && <p className="empty">Nothing yet. Messages and visits to your listing land here.</p>}
       <div className="list">
         {rows.map((n) => {
-          const canOpen = n.kind === "message" && !!n.actor_id && !!onOpenThread;
+          // A notification opens what it is about: a message opens that chat, a
+          // visit opens that listing.
+          const openThread = n.kind === "message" && !!n.actor_id && !!onOpenThread;
+          const openListing = !!n.business_id && !!onOpenBusiness;
+          const canOpen = openThread || openListing;
           const inner = (
             <>
               <div style={{ minWidth: 0, textAlign: "left" }}>
@@ -92,7 +99,10 @@ export function NotificationsScreen({
             <button
               className={n.read_at ? "item note-row" : "item note-row note-unread"}
               key={n.id}
-              onClick={() => onOpenThread?.(n.actor_id as string)}
+              onClick={() => {
+                if (openThread) onOpenThread?.(n.actor_id as string);
+                else if (openListing) onOpenBusiness?.(n.business_id as string);
+              }}
             >
               {inner}
             </button>

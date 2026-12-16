@@ -205,9 +205,7 @@ export function MyProfile({
     <div className="card">
       <h2>{isCustomer ? "My details" : "Edit my profile"}</h2>
       {isCustomer && (
-        <p className="sub" style={{ marginBottom: 8 }}>
-          You do not need a profile to use CaterConnect. Your name and number are only so a caterer can call you back.
-        </p>
+        <></>
       )}
       {isContractor && <label>Profile photo</label>}
       {isContractor && (
@@ -300,9 +298,7 @@ export function MyProfile({
       {isContractor && (
         <div className="card">
           <h2>Your own photo</h2>
-          <p className="sub" style={{ marginBottom: 10 }}>
-            Customers see your service first. Swipe on your service page and they see you.
-          </p>
+          <></>
           <div className="wrow">
             {ownerPhoto ? (
               <img className="avatar big" src={ownerPhoto} alt="" />
@@ -314,8 +310,7 @@ export function MyProfile({
               <input
                 type="file"
                 accept="image/*"
-                capture="user"
-                disabled={ownerBusy}
+                                disabled={ownerBusy}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) setPendingOwnerPhoto(f);

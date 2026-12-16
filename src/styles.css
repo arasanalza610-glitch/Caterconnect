@@ -129,7 +129,7 @@ button.avatar-btn{width:34px;height:34px;padding:0;margin:0;border-radius:999px;
 
 /* Where am I: the section name stays pinned under the bar, and the open tab is unmistakable. */
 .screen-head{padding:2px 0 8px;border-bottom:1px solid var(--line)}
-.screen-head h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.screen-head h1{font-size:18px;margin:0;letter-spacing:-.01em;line-height:1.45;padding:2px 0 1px}
 .tabs button.on{background:var(--brand);color:#fff;box-shadow:0 0 0 2px rgba(37,99,235,.35)}
 
 /* profile actions: icon and a small label, the way a profile row works */
@@ -219,7 +219,8 @@ button.setrow.danger:hover{background:rgba(248,113,113,.08)}
 .avatar,.avatar-img,.navavatar{object-position:center center}
 
 /* Service page: logo first, the owner's own photo one swipe away. */
-.swipewrap{margin-bottom:10px}
+.swipewrap{margin-bottom:10px;overflow:hidden;border-radius:12px}
+.swipetrack{overflow:hidden;border-radius:12px}
 .swipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:12px;scrollbar-width:none}
 .swipe::-webkit-scrollbar{display:none}
 .swipe .slide{flex:0 0 100%;scroll-snap-align:center;position:relative}
@@ -228,3 +229,7 @@ button.setrow.danger:hover{background:rgba(248,113,113,.08)}
 .swipewrap .dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
 .swipewrap .dot{width:6px;height:6px;border-radius:50%;background:#334155}
 .swipewrap .dot.on{background:var(--brand);width:16px;border-radius:999px}
+
+/* Tamil letters carry tall marks, so headings need room above and below them. */
+h1{line-height:1.45}
+h2{line-height:1.4}

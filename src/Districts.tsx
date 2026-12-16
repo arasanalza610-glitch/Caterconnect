@@ -33,9 +33,7 @@ export function DistrictPicker({
               <h2 style={{ margin: 0 }}>Districts</h2>
               <button className="link sheet-x" onClick={() => setOpen(false)}>Done</button>
             </div>
-            <p className="sub" style={{ margin: "6px 0 10px" }}>
-              Pick the districts you work in. Pick none to see everything.
-            </p>
+            <></>
             <button
               className={"chip" + (value.length === 0 ? " on" : "")}
               style={{ width: "auto" }}
