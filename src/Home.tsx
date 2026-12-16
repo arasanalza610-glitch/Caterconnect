@@ -100,7 +100,7 @@ export function HomeScreen({
       .upsert({ agent_id: agentId, given_by: profile.id, stars }, { onConflict: "agent_id,given_by" });
     setRatingBusy("");
     // A refused row is said in words, not as a database error on the screen.
-    if (error) return setErr("இந்த முகவருக்கு நட்சத்திரம் போட முடியல. ஒரு முறை மட்டும் போடலாம்.");
+    if (error) return setErr("That rating could not be saved. You can rate an agent once.");
     await load();
   };
 

@@ -54,7 +54,7 @@ export function RoleHome({
   return (
     <div className="app">
       <h1 data-no-i18n>Who are you?</h1>
-      <p className="sub" data-no-i18n>நீங்க யாரு?</p>
+      <p className="sub" data-no-i18n>Who are you?</p>
       <p className="sub" data-no-i18n>
         Pick the role you want to open. You stay signed in.
       </p>
@@ -71,7 +71,7 @@ export function RoleHome({
           onClick={() => void pick(r)}
         >
           <span className="choice-ico">{ICON[r] ?? "•"}</span>
-          <span data-no-i18n>
+          <span>
             <b>{ROLE_LABEL[r as Role] ?? r}</b>
           </span>
         </button>
