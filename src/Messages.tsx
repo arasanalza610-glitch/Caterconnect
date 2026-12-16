@@ -122,8 +122,8 @@ export function Thread({
     }
     setText("");
     await load();
-    // Sent is done with the conversation: go back to the list it came from.
-    onClose?.();
+    // Sending keeps you in the conversation: the message lands in the thread and the
+    // box is empty for the next one. Only the back arrow leaves.
   };
 
   return (
