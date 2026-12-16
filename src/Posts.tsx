@@ -239,8 +239,7 @@ export function PostsScreen({
           {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{`${p.guests} people to cook for`}</div> : null}
           {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{p.note}</p>}
           <div className="meta" style={{ marginTop: 8 }}>
-            Posted by {p.profiles?.full_name || "a customer"}
-            {p.profiles?.area ? " · " + p.profiles.area : ""} · up for {p.days_up} day{p.days_up > 1 ? "s" : ""}
+            {`Posted by ${p.profiles?.full_name || "a customer"}${p.profiles?.area ? " · " + p.profiles.area : ""} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
           </div>
           {p.customer_id !== profile.id && (
             <button
