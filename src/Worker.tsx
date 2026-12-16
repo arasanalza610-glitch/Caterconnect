@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { fetchWorkerStars, initials, isPast, missingWorkerFields, prettyDate, starText, uploadWorkerPhoto } from "./types";
+import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
 import type { District, Job, Profile } from "./types";
 
 export function WorkerHome({
@@ -14,26 +14,18 @@ export function WorkerHome({
   mode: "profile" | "work";
   onProfileChange: () => Promise<void>;
 }) {
-  const [stars, setStars] = useState<number | null>(null);
-
-  useEffect(() => {
-    void fetchWorkerStars([profile.id]).then((m) => setStars(m[profile.id] ?? 0));
-  }, [profile.id]);
-
   if (mode === "work") return <OpenWork profile={profile} districts={districts} />;
 
-  return <WorkerProfile profile={profile} districts={districts} stars={stars ?? 0} onProfileChange={onProfileChange} />;
+  return <WorkerProfile profile={profile} districts={districts} onProfileChange={onProfileChange} />;
 }
 
 function WorkerProfile({
   profile,
   districts,
-  stars,
   onProfileChange,
 }: {
   profile: Profile;
   districts: District[];
-  stars: number;
   onProfileChange: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -122,14 +114,10 @@ function WorkerProfile({
                 .filter(Boolean)
                 .join(" · ")}
             </div>
-            <div className="stars big-stars">{"★".repeat(Math.min(stars, 5))} {starText(stars)}</div>
           </div>
         </div>
         {profile.skills && <p style={{ margin: "10px 0 0", fontSize: 14 }}>{profile.skills}</p>}
         {profile.experience && <p className="sub" style={{ margin: "4px 0 0" }}>{profile.experience}</p>}
-        <p className="sub" style={{ margin: "10px 0 0" }}>
-          Contractors give stars for good work. More stars means more contractors call you.
-        </p>
         {missing.length > 0 && (
           <div className="warn">
             <b>Profile incomplete</b>
@@ -243,8 +231,8 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
   return (
     <div>
       <div className="card">
-        <h2>Open work</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>Contractors post work by date. Apply and they call you.</p>
+        <h2>Service points</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>Your incharge creates service points by date. Apply and they call you.</p>
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
           <option value="">All districts</option>
@@ -257,7 +245,7 @@ function OpenWork({ profile, districts }: { profile: Profile; districts: Distric
       </div>
 
       {loading && <p className="sub">Loading…</p>}
-      {!loading && open.length === 0 && <p className="empty">No open work right now. Contractors post by date, so check again later.</p>}
+      {!loading && open.length === 0 && <p className="empty">No service points right now. Your incharge creates them by date, so check again later.</p>}
 
       <div className="list">
         {open.map((j) => {

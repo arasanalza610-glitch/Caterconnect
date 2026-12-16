@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { starText } from "./types";
-import type { Business, District, Profile } from "./types";
+import type { Business, District, InchargeCard, Profile, Promotion } from "./types";
 
-type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok" | "can_give_stars"> & {
+type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "district_id" | "removed_at" | "age" | "avatar_url" | "photo_ok"> & {
   stars?: number;
 };
 
@@ -13,6 +13,11 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [owners, setOwners] = useState<Record<string, string>>({});
   const [workers, setWorkers] = useState<Person[]>([]);
   const [contractors, setContractors] = useState<Person[]>([]);
+  const [incharges, setIncharges] = useState<InchargeCard[]>([]);
+  const [myStars, setMyStars] = useState<Record<string, boolean>>({});
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [pick, setPick] = useState("");
+  const [pickDistrict, setPickDistrict] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -40,7 +45,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
     const { data: people } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok,can_give_stars")
+      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
       .order("created_at", { ascending: false })
       .limit(300);
     const all = ((people as (Person & { is_admin: boolean })[]) ?? []).filter((p) => !p.is_admin);
@@ -58,6 +63,31 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       smap[r.id] = r.stars;
     });
     setWorkers((prev) => prev.map((w) => ({ ...w, stars: smap[w.id] ?? 0 })));
+
+    const { data: inch } = await supabase.rpc("incharge_list", { p_district: null });
+    setIncharges((inch as InchargeCard[]) ?? []);
+
+    const me = (await supabase.auth.getUser()).data.user?.id ?? "";
+    const { data: stars } = await supabase.from("incharge_stars").select("incharge_id").eq("given_by", me);
+    const stmap: Record<string, boolean> = {};
+    ((stars as { incharge_id: string }[]) ?? []).forEach((r) => {
+      stmap[r.incharge_id] = true;
+    });
+    setMyStars(stmap);
+
+    const { data: promo } = await supabase
+      .from("promotions")
+      .select("id,worker_id,requested_by,note,status,created_at")
+      .eq("status", "pending")
+      .order("created_at");
+    const plist = (promo as Promotion[]) ?? [];
+    setPromotions(
+      plist.map((p) => ({
+        ...p,
+        worker_name: map[p.worker_id] ?? "Worker",
+        by_name: map[p.requested_by] ?? "Incharge",
+      }))
+    );
     setLoading(false);
   };
 
@@ -80,6 +110,17 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     void load();
   };
 
+  const removePerson = async (p: Person, remove: boolean) => {
+    setBusy(p.id);
+    setErr("");
+    setSaved("");
+    const { error } = await supabase.rpc(remove ? "admin_remove_user" : "admin_restore_user", { p_user: p.id });
+    setBusy("");
+    if (error) return setErr(error.message);
+    setSaved((p.full_name || "Account") + (remove ? " removed from the site." : " restored."));
+    void load();
+  };
+
   const verifyPhoto = async (w: Person, ok: boolean) => {
     setBusy(w.id);
     setErr("");
@@ -91,27 +132,47 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     void load();
   };
 
-  const setStars = async (c: Person, ok: boolean) => {
-    setBusy(c.id);
+  const giveStar = async (i: InchargeCard) => {
+    setBusy(i.id);
     setErr("");
     setSaved("");
-    const { error } = await supabase.rpc("admin_set_can_give_stars", { p_user: c.id, p_ok: ok });
+    const me = (await supabase.auth.getUser()).data.user?.id ?? "";
+    const { error } = await supabase.from("incharge_stars").insert({ incharge_id: i.id, given_by: me });
     setBusy("");
     if (error) return setErr(error.message);
-    setSaved((c.full_name || "Contractor") + (ok ? " can give stars now." : " can no longer give stars."));
+    setSaved("Star given to " + (i.full_name || "this incharge") + ".");
     void load();
   };
 
-  const removePerson = async (p: Person, remove: boolean) => {
+  const makeIncharge = async () => {
+    setErr("");
+    setSaved("");
+    if (!pick) return setErr("Pick a person first");
+    setBusy("pick");
+    const { error } = await supabase.rpc("admin_set_role", {
+      p_user: pick,
+      p_role: "incharge",
+      p_district: pickDistrict ? Number(pickDistrict) : null,
+    });
+    setBusy("");
+    if (error) return setErr(error.message);
+    setSaved("That account is an incharge now.");
+    setPick("");
+    void load();
+  };
+
+  const reviewPromotion = async (p: Promotion, approve: boolean) => {
     setBusy(p.id);
     setErr("");
     setSaved("");
-    const { error } = await supabase.rpc(remove ? "admin_remove_user" : "admin_restore_user", { p_user: p.id });
+    const { error } = await supabase.rpc("admin_review_promotion", { p_id: p.id, p_approve: approve });
     setBusy("");
     if (error) return setErr(error.message);
-    setSaved((p.full_name || "Account") + (remove ? " removed from the site." : " restored."));
+    setSaved(approve ? (p.worker_name || "Worker") + " is an incharge now." : "Promotion rejected. They stay a worker.");
     void load();
   };
+
+  const candidates = [...workers, ...contractors].filter((p) => !p.removed_at);
 
   return (
     <div>
@@ -156,6 +217,71 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       </div>
 
       <div className="card">
+        <h2>Worker promotions</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>
+          An incharge recommends a worker, and the worker becomes an incharge only when you accept here.
+        </p>
+        {!loading && promotions.length === 0 && <p className="sub" style={{ margin: 0 }}>No promotion is waiting.</p>}
+        {promotions.map((p) => (
+          <div key={p.id} style={{ padding: "10px 0", borderTop: "1px solid var(--line)" }}>
+            <b>{p.worker_name}</b>
+            <div className="meta">Recommended by {p.by_name}</div>
+            {p.note && <p className="sub" style={{ margin: "4px 0 0" }}>{p.note}</p>}
+            <div className="row" style={{ marginTop: 8 }}>
+              <button disabled={busy === p.id} onClick={() => void reviewPromotion(p, true)}>Make incharge</button>
+              <button className="ghost" style={{ color: "#fca5a5" }} disabled={busy === p.id} onClick={() => void reviewPromotion(p, false)}>
+                Reject
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h2>Incharges</h2>
+        <p className="sub" style={{ marginBottom: 8 }}>
+          Only you create incharges, and only you give them stars.
+        </p>
+        {incharges.length === 0 && !loading && <p className="sub" style={{ margin: 0 }}>No incharge yet. Make one below.</p>}
+        {incharges.map((i) => (
+          <div key={i.id} className="admin-row">
+            <div style={{ minWidth: 0 }}>
+              <b>{i.full_name || "Incharge"}</b>
+              <div className="meta">{[i.area, districtName(i.district_id)].filter(Boolean).join(" · ")}</div>
+              <div className="stars">{starText(i.stars)}</div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {myStars[i.id] ? (
+                <button className="ghost small" disabled>Star given</button>
+              ) : (
+                <button className="small" disabled={busy === i.id} onClick={() => void giveStar(i)}>Give star</button>
+              )}
+            </div>
+          </div>
+        ))}
+
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+          <label>Make someone an incharge</label>
+          <select value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="">Choose a person</option>
+            {candidates.map((p) => (
+              <option key={p.id} value={p.id}>
+                {(p.full_name || "No name") + " · " + p.role + (p.phone ? " · " + p.phone : "")}
+              </option>
+            ))}
+          </select>
+          <label>Their district</label>
+          <select value={pickDistrict} onChange={(e) => setPickDistrict(e.target.value)}>
+            <option value="">Keep their own district</option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+          <button disabled={busy === "pick"} onClick={() => void makeIncharge()}>{busy === "pick" ? "Saving…" : "Make incharge"}</button>
+        </div>
+      </div>
+
+      <div className="card">
         <h2>Workers</h2>
         <p className="sub" style={{ marginBottom: 8 }}>Anyone can join as a worker. Remove one here if needed.</p>
         {workers.length === 0 && !loading && <p className="sub" style={{ margin: 0 }}>No workers yet.</p>}
@@ -166,7 +292,6 @@ export function AdminScreen({ districts }: { districts: District[] }) {
               <div className="meta">
                 {[w.age ? w.age + " yrs" : "", w.area, districtName(w.district_id)].filter(Boolean).join(" · ")}
               </div>
-              <div className="stars">{starText(w.stars ?? 0)}</div>
               {!w.avatar_url && <span className="tag" style={{ color: "#fca5a5" }}>No photo</span>}
               {w.avatar_url && !w.photo_ok && <span className="tag" style={{ color: "#fbbf24" }}>Photo not checked</span>}
               {w.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
@@ -191,7 +316,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
       <div className="card">
         <h2>Contractors</h2>
-        <p className="sub" style={{ marginBottom: 8 }}>Removing a contractor also takes their listing out of customer search. Only contractors you allow can give stars.</p>
+        <p className="sub" style={{ marginBottom: 8 }}>Removing a contractor also takes their listing out of customer search.</p>
         {contractors.length === 0 && !loading && <p className="sub" style={{ margin: 0 }}>No contractors yet.</p>}
         {contractors.map((c) => {
           const biz = reviewed.find((b) => b.owner_id === c.id) ?? pending.find((b) => b.owner_id === c.id);
@@ -204,24 +329,16 @@ export function AdminScreen({ districts }: { districts: District[] }) {
                   <span className="tag" style={biz?.status === "approved" ? { color: "var(--ok)" } : { color: "#fca5a5" }}>
                     {biz ? biz.status : "no listing"}
                   </span>
-                  <span className="tag" style={c.can_give_stars ? { color: "var(--ok)" } : {}}>
-                    Stars {c.can_give_stars ? "on" : "off"}
-                  </span>
                   {c.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
                 </div>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <button className="ghost small" disabled={busy === c.id} onClick={() => void setStars(c, !c.can_give_stars)}>
-                  {c.can_give_stars ? "Stop stars" : "Allow stars"}
-                </button>
-                <button
-                  className="ghost small"
-                  disabled={busy === c.id}
-                  onClick={() => void removePerson(c, !c.removed_at)}
-                >
-                  {c.removed_at ? "Restore" : "Remove"}
-                </button>
-              </div>
+              <button
+                className="ghost small"
+                disabled={busy === c.id}
+                onClick={() => void removePerson(c, !c.removed_at)}
+              >
+                {c.removed_at ? "Restore" : "Remove"}
+              </button>
             </div>
           );
         })}

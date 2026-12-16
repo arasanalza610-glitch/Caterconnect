@@ -5,11 +5,13 @@ import { ROLE_LABEL } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 import { AuthScreen, ContractorApply, PendingHold, RemovedScreen, RoleGate } from "./Entry";
 import { BusinessDetail, CustomerDetails, SearchScreen } from "./Customer";
-import { MyBusiness, WorkersBrowse, WorkPosts } from "./Contractor";
+import { InchargesBrowse, MyBusiness } from "./Contractor";
+import { InchargeWorkers, ServicePoints } from "./Incharge";
 import { WorkerHome } from "./Worker";
+import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
 
-type Tab = "search" | "workers" | "work" | "business" | "profile" | "me" | "admin";
+type Tab = "search" | "incharges" | "workers" | "points" | "business" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -112,14 +114,13 @@ export default function App() {
 
   if (!ready) return <div className="app"><p className="sub">Loading…</p></div>;
   if (!session) return <AuthScreen />;
-  if (!profileLoaded) return <div className="app"><p className="sub">Setting up your account…</p></div>;
-  if (!profile) return <div className="app"><p className="sub">Setting up your account…</p></div>;
+  if (!profileLoaded || !profile) return <div className="app"><p className="sub">Setting up your account…</p></div>;
 
   if (profile.removed_at && !isAdmin) {
     return <RemovedScreen onSignOut={() => void supabase.auth.signOut()} />;
   }
 
-  if (!profile.role_chosen && !isAdmin) {
+  if (!profile.role_chosen && !isAdmin && profile.role !== "incharge") {
     return (
       <RoleGate
         profile={profile}
@@ -153,19 +154,28 @@ export default function App() {
   const tabs: { id: Tab; label: string }[] = [];
   if (isAdmin) {
     tabs.push({ id: "search", label: "Search" });
+    tabs.push({ id: "incharges", label: "Incharges" });
     tabs.push({ id: "workers", label: "Workers" });
-    tabs.push({ id: "work", label: "Work posts" });
+    tabs.push({ id: "points", label: "Service points" });
     tabs.push({ id: "business", label: "Platform" });
     tabs.push({ id: "admin", label: "Admin" });
   } else if (isContractor) {
-    tabs.push({ id: "workers", label: "Workers" });
-    tabs.push({ id: "work", label: "Work posts" });
+    tabs.push({ id: "incharges", label: "Incharges" });
     tabs.push({ id: "business", label: "My business" });
+    tabs.push({ id: "messages", label: "Messages" });
+    tabs.push({ id: "me", label: "My details" });
+  } else if (profile.role === "incharge") {
+    tabs.push({ id: "workers", label: "Workers" });
+    tabs.push({ id: "points", label: "Service points" });
+    tabs.push({ id: "messages", label: "Messages" });
+    tabs.push({ id: "me", label: "My details" });
   } else if (profile.role === "worker") {
+    tabs.push({ id: "points", label: "Service points" });
     tabs.push({ id: "profile", label: "My profile" });
-    tabs.push({ id: "work", label: "Open work" });
+    tabs.push({ id: "messages", label: "Messages" });
   } else {
     tabs.push({ id: "search", label: "Find caterers" });
+    tabs.push({ id: "messages", label: "Messages" });
     tabs.push({ id: "me", label: "My details" });
   }
 
@@ -198,16 +208,18 @@ export default function App() {
       </div>
 
       {businessId ? (
-        <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} />
+        <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "search" ? (
         <SearchScreen profile={profile} districts={districts} />
+      ) : activeTab === "incharges" ? (
+        <InchargesBrowse profile={profile} districts={districts} />
       ) : activeTab === "workers" ? (
-        <WorkersBrowse profile={profile} districts={districts} />
-      ) : activeTab === "work" ? (
+        <InchargeWorkers profile={profile} districts={districts} />
+      ) : activeTab === "points" ? (
         profile.role === "worker" && !isAdmin ? (
           <WorkerHome profile={profile} districts={districts} mode="work" onProfileChange={loadProfile} />
         ) : (
-          <WorkPosts profile={profile} districts={districts} />
+          <ServicePoints profile={profile} districts={districts} />
         )
       ) : activeTab === "business" ? (
         <MyBusiness profile={profile} districts={districts} business={business} isAdmin={isAdmin} onBusinessChange={setBusiness} />
@@ -215,6 +227,8 @@ export default function App() {
         <WorkerHome profile={profile} districts={districts} mode="profile" onProfileChange={loadProfile} />
       ) : activeTab === "me" ? (
         <CustomerDetails profile={profile} onProfileChange={loadProfile} />
+      ) : activeTab === "messages" ? (
+        <MessagesScreen profile={profile} />
       ) : (
         <AdminScreen districts={districts} />
       )}

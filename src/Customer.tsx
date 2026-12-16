@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { openBusiness } from "./App";
 import type { Business, District, Profile } from "./types";
+import { Thread } from "./Messages";
 
 function districtName(districts: District[], id: number | null) {
   return districts.find((d) => d.id === id)?.name ?? "";
@@ -27,9 +28,10 @@ function Photos({ photos }: { photos: string[] | null }) {
   );
 }
 
-export function BusinessDetail({ id, onBack, districts }: { id: string; onBack: () => void; districts: District[] }) {
+export function BusinessDetail({ id, onBack, districts, profile }: { id: string; onBack: () => void; districts: District[]; profile: Profile }) {
   const [state, setState] = useState<"loading" | "missing" | "closed" | "pending" | "rejected" | "open">("loading");
   const [b, setB] = useState<Business | null>(null);
+  const [msgOpen, setMsgOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -105,7 +107,17 @@ export function BusinessDetail({ id, onBack, districts }: { id: string; onBack: 
               This is the platform&apos;s own catering team. We use our own workers and take the order directly.
             </p>
           )}
-          <CallButton phone={b.phone} />
+          <div className="row" style={{ marginTop: 10 }}>
+            <CallButton phone={b.phone} />
+            {!b.is_platform && (
+              <button className="ghost" style={{ marginTop: 10 }} onClick={() => setMsgOpen(!msgOpen)}>
+                {msgOpen ? "Close message" : "Message"}
+              </button>
+            )}
+          </div>
+          {msgOpen && !b.is_platform && (
+            <Thread profile={profile} other={b.owner_id} otherName={b.name} onClose={() => setMsgOpen(false)} />
+          )}
         </div>
       )}
     </div>

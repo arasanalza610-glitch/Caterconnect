@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type Role = "customer" | "owner" | "worker";
+export type Role = "customer" | "owner" | "worker" | "incharge";
 
 export type Profile = {
   id: string;
@@ -93,6 +93,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   customer: "Customer",
   owner: "Contractor",
   worker: "Worker",
+  incharge: "Incharge",
 };
 
 export function istToday() {
@@ -271,3 +272,32 @@ export async function fetchWorkerStars(ids: string[]): Promise<Record<string, nu
   });
   return map;
 }
+
+export type InchargeCard = {
+  id: string;
+  full_name: string | null;
+  area: string | null;
+  district_id: number | null;
+  phone: string | null;
+  stars: number;
+};
+
+export type Promotion = {
+  id: string;
+  worker_id: string;
+  requested_by: string;
+  note: string | null;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  worker_name?: string;
+  by_name?: string;
+};
+
+export type ChatMessage = {
+  id: string;
+  from_id: string;
+  to_id: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+};
