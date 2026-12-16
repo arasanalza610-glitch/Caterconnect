@@ -30,6 +30,7 @@ function GroupThread({
   memberIds,
   nameOf,
   onBack,
+  onDeleted,
 }: {
   group: Group;
   me: string;
@@ -37,6 +38,7 @@ function GroupThread({
   memberIds: string[];
   nameOf: (id: string) => string;
   onBack: () => void;
+  onDeleted?: () => void;
 }) {
   const [rows, setRows] = useState<GroupMsg[]>([]);
   const [text, setText] = useState("");
@@ -45,9 +47,27 @@ function GroupThread({
   const [info, setInfo] = useState(false);
   const [recording, setRecording] = useState(false);
   const [secs, setSecs] = useState(0);
+  const [askDelete, setAskDelete] = useState(false);
+  // The phone's own microphone can refuse the page. When it does, the same button
+  // opens the phone's audio picker instead, which always records.
+  const [micBlocked, setMicBlocked] = useState(false);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const tickRef = useRef<number | null>(null);
+  const voicePickRef = useRef<HTMLInputElement | null>(null);
+
+  // He is shown once at the top, so his own id is not repeated in the member tags.
+  const others = Array.from(new Set(memberIds)).filter((id) => id !== me);
+
+  const removeGroup = async () => {
+    setBusy(true);
+    setErr("");
+    const { error } = await supabase.from("groups").delete().eq("id", group.id);
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setAskDelete(false);
+    onDeleted?.();
+  };
 
   const load = async () => {
     const { data, error } = await supabase
@@ -87,20 +107,7 @@ function GroupThread({
         setRecording(false);
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
         if (blob.size < 800) return;
-        setBusy(true);
-        const path = me + "/voice-" + Date.now() + ".webm";
-        const up = await supabase.storage.from("site").upload(path, blob, { contentType: blob.type });
-        if (up.error) {
-          setBusy(false);
-          return setErr(up.error.message);
-        }
-        const { data: pub } = supabase.storage.from("site").getPublicUrl(path);
-        const { error } = await supabase
-          .from("group_messages")
-          .insert({ group_id: group.id, sender_id: me, audio_url: pub.publicUrl, kind: "voice" });
-        setBusy(false);
-        if (error) return setErr(error.message);
-        void load();
+        await sendVoice(blob, "webm");
       };
       rec.start();
       recRef.current = rec;
@@ -108,8 +115,29 @@ function GroupThread({
       setRecording(true);
       tickRef.current = window.setInterval(() => setSecs((n) => n + 1), 1000);
     } catch {
-      setErr("Microphone is not available here.");
+      // No mic for this page. Switch the button to the phone's own audio picker and
+      // say so plainly, instead of failing every time it is tapped.
+      setMicBlocked(true);
+      voicePickRef.current?.click();
     }
+  };
+
+  const sendVoice = async (blob: Blob, ext: string) => {
+    setBusy(true);
+    setErr("");
+    const path = me + "/voice-" + Date.now() + "." + ext;
+    const up = await supabase.storage.from("site").upload(path, blob, { contentType: blob.type || "audio/webm" });
+    if (up.error) {
+      setBusy(false);
+      return setErr(up.error.message);
+    }
+    const { data: pub } = supabase.storage.from("site").getPublicUrl(path);
+    const { error } = await supabase
+      .from("group_messages")
+      .insert({ group_id: group.id, sender_id: me, audio_url: pub.publicUrl, kind: "voice" });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    void load();
   };
 
   const send = async () => {
@@ -134,7 +162,7 @@ function GroupThread({
           <button className="link" style={{ textAlign: "left", flex: 1 }} onClick={() => setInfo(!info)}>
             <b style={{ fontSize: 17 }}>{group.name}</b>
             <div className="meta">
-              {memberIds.length + 1} members
+              {others.length + 1} members
               {group.event_date ? " · " + prettyDate(group.event_date) : ""}
             </div>
           </button>
@@ -145,13 +173,22 @@ function GroupThread({
             <div className="meta">Members</div>
             <div style={{ marginTop: 4 }}>
               <span className="tag">{myName}</span>
-              {memberIds.map((id) => (
+              {others.map((id) => (
                 <span className="tag" key={id}>{nameOf(id)}</span>
               ))}
-              {memberIds.length === 0 && <span className="sub">No one added yet.</span>}
+              {others.length === 0 && <span className="sub">No one added yet.</span>}
             </div>
             {group.auto_delete && group.event_date && (
               <div className="meta" style={{ marginTop: 8 }}>Deletes itself after the event</div>
+            )}
+            {group.created_by === me && (
+              <button
+                className="ghost small"
+                style={{ color: "#fca5a5", marginTop: 10 }}
+                onClick={() => setAskDelete(true)}
+              >
+                Delete this group
+              </button>
             )}
           </div>
         )}
@@ -189,17 +226,53 @@ function GroupThread({
           <button
             className={recording ? "small" : "ghost small"}
             disabled={busy}
-            onClick={() => (recording ? recRef.current?.stop() : void startRecording())}
+            onClick={() =>
+              recording
+                ? recRef.current?.stop()
+                : micBlocked
+                ? voicePickRef.current?.click()
+                : void startRecording()
+            }
             aria-label={recording ? "Stop recording" : "Record a voice message"}
             style={{ flex: "0 0 auto" }}
           >
             {recording ? "⏹ " + mmss(secs) : "🎤"}
           </button>
+          <input
+            ref={voicePickRef}
+            type="file"
+            accept="audio/*"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.currentTarget.value = "";
+              if (!f) return;
+              const ext = (f.name.split(".").pop() || "m4a").toLowerCase();
+              void sendVoice(f, ext);
+            }}
+          />
           <button disabled={busy || !text.trim()} onClick={() => void send()} aria-label="Send">
             Send
           </button>
         </div>
       </div>
+
+      {askDelete && (
+        <div className="sheet" onClick={() => setAskDelete(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginTop: 0 }}>Delete this group?</h2>
+            <p className="sub">
+              The group and every message in it go away for everyone in it. This cannot be undone.
+            </p>
+            <div className="row">
+              <button className="ghost" onClick={() => setAskDelete(false)}>Keep it</button>
+              <button disabled={busy} onClick={() => void removeGroup()}>
+                {busy ? "Deleting…" : "Delete group"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -410,6 +483,11 @@ export function GroupsScreen({
         memberIds={members[openGroup.id] ?? []}
         nameOf={nameOf}
         onBack={() => setOpenGroup(null)}
+        onDeleted={() => {
+          setOpenGroup(null);
+          setNote("Group deleted.");
+          void load();
+        }}
       />
     );
   }
