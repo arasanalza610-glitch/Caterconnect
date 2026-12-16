@@ -47,12 +47,17 @@ export function Thread({
   const [askPost, setAskPost] = useState(false);
   const [myPosts, setMyPosts] = useState<{ id: string; event: string | null }[]>([]);
   const [postsLoaded, setPostsLoaded] = useState(false);
+  // The three-dot menu on one of my own messages: change the words, or take it away.
+  const [msgMenu, setMsgMenu] = useState<ChatMessage | null>(null);
+  const [msgEdit, setMsgEdit] = useState<ChatMessage | null>(null);
+  const [editText, setEditText] = useState("");
+  const [msgDelete, setMsgDelete] = useState<ChatMessage | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const load = async () => {
     const { data, error } = await supabase
       .from("messages")
-      .select("id,from_id,to_id,from_role,body,kind,created_at,read_at")
+      .select("id,from_id,to_id,from_role,body,kind,created_at,edited_at,read_at")
       .or(`and(from_id.eq.${profile.id},to_id.eq.${other}),and(from_id.eq.${other},to_id.eq.${profile.id})`)
       .order("created_at");
     if (error) return setErr(error.message);
@@ -180,6 +185,30 @@ export function Thread({
     // box is empty for the next one. Only the back arrow leaves.
   };
 
+  const saveEdit = async () => {
+    if (!msgEdit || !editText.trim()) return;
+    setBusy(true);
+    setErr("");
+    const { data, error } = await supabase.rpc("edit_my_message", { p_id: msgEdit.id, p_body: editText.trim() });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data !== "edited") return setErr("This message cannot be changed.");
+    setMsgEdit(null);
+    setEditText("");
+    await load();
+  };
+
+  const removeMessage = async (m: ChatMessage) => {
+    setBusy(true);
+    setErr("");
+    const { data, error } = await supabase.rpc("delete_my_message", { p_id: m.id });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setMsgDelete(null);
+    if (data !== "deleted") return setErr("This message cannot be removed.");
+    await load();
+  };
+
   return (
     <div className="thread">
       <div className="thread-head">
@@ -198,7 +227,20 @@ export function Thread({
             className={(m.from_id === profile.id && (!m.from_role || m.from_role === profile.role) ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
           >
             {m.kind === "key" ? "🔑 Key given" : m.body}
-            <span className="bubble-time">{timeShort(m.created_at)}</span>
+            <span className="bubble-time">
+              {timeShort(m.created_at)}
+              {m.edited_at ? " · edited" : ""}
+            </span>
+            {m.from_id === profile.id && m.kind !== "key" && (
+              <button
+                className="link tiny"
+                style={{ width: "auto", margin: 0, padding: "0 2px 0 6px", alignSelf: "flex-start" }}
+                aria-label="Message actions"
+                onClick={() => setMsgMenu(m)}
+              >
+                ⋯
+              </button>
+            )}
           </div>
         ))}
         <div ref={endRef} />
@@ -246,6 +288,67 @@ export function Thread({
             No open work, so there is no key to give yet.
           </p>
         )}
+
+      {msgMenu && (
+        <div className="sheet" onClick={() => setMsgMenu(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{msgMenu.body}</h3>
+            <button
+              onClick={() => {
+                setMsgEdit(msgMenu);
+                setEditText(msgMenu.body);
+                setMsgMenu(null);
+              }}
+            >
+              Edit message
+            </button>
+            <button
+              className="ghost"
+              onClick={() => {
+                setMsgDelete(msgMenu);
+                setMsgMenu(null);
+              }}
+            >
+              Delete
+            </button>
+            <button className="ghost" onClick={() => setMsgMenu(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {msgEdit && (
+        <div className="sheet" onClick={() => setMsgEdit(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Edit message</h3>
+            <textarea value={editText} onChange={(e) => setEditText(e.target.value)} />
+            <button disabled={busy || !editText.trim()} onClick={() => void saveEdit()}>
+              Save
+            </button>
+            <button className="ghost" onClick={() => setMsgEdit(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {msgDelete && (
+        <div className="sheet" onClick={() => setMsgDelete(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Delete this message?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              It goes from both sides of this chat. This cannot be undone.
+            </p>
+            <button disabled={busy} onClick={() => void removeMessage(msgDelete)}>
+              Delete
+            </button>
+            <button className="ghost" onClick={() => setMsgDelete(null)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
 
       {askPost && (
         <div className="sheet" onClick={() => setAskPost(false)}>

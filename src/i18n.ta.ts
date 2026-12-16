@@ -147,6 +147,8 @@ export const TA: Record<string, string> = {
   "Choose your language": "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்",
   "edited": "திருத்தப்பட்டது",
   "Key already given for this work.": "இந்த வேலைக்கு key ஏற்கனவே குடுத்தாச்சு.",
+  "It goes from both sides of this chat. This cannot be undone.": "இந்த chat-ல ரெண்டு பக்கத்துலயும் போயிடும். திரும்ப முடியாது.",
+  "The workers in it lose it too. This cannot be undone.": "இதுல இருக்கிற வேலையாட்களுக்கும் போயிடும். திரும்ப முடியாது.",
   "Edit service point": "வேலை இடத்தைத் திருத்து",
   "Delete this service point?": "இந்த வேலை இடத்தை நீக்கணுமா?",
   "Delete this message?": "இந்த செய்தியை நீக்கணுமா?",
