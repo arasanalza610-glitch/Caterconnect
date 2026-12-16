@@ -307,7 +307,7 @@ export default function App() {
           />
         )
       ) : activeTab === "messages" ? (
-        <MessagesScreen profile={profile} />
+        <MessagesScreen profile={profile} isAdmin={isAdmin && !previewing} />
       ) : (
         <AdminScreen districts={districts} />
       )}

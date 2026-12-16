@@ -108,10 +108,16 @@ export function Thread({
 
 type ThreadRow = { other: string; name: string; last: string; at: string; unread: number };
 
-export function MessagesScreen({ profile }: { profile: Profile }) {
+type PersonRow = { id: string; full_name: string | null; role: string };
+
+export function MessagesScreen({ profile, isAdmin }: { profile: Profile; isAdmin?: boolean }) {
   const [rows, setRows] = useState<ThreadRow[]>([]);
   const [open, setOpen] = useState<ThreadRow | null>(null);
   const [loading, setLoading] = useState(true);
+  const [people, setPeople] = useState<PersonRow[]>([]);
+  const [ownerId, setOwnerId] = useState("");
+  const [pick, setPick] = useState("");
+  const [q, setQ] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -134,6 +140,18 @@ export function MessagesScreen({ profile }: { profile: Profile }) {
       if (typeof nm === "string") row.name = nm;
     }
     setRows(Array.from(map.values()));
+
+    // Admin can start a conversation with anyone; everyone can reach the site owner.
+    const { data: all } = await supabase
+      .from("profiles")
+      .select("id,full_name,role,is_admin")
+      .order("full_name")
+      .limit(500);
+    const list2 = (all as (PersonRow & { is_admin: boolean })[]) ?? [];
+    setPeople(list2.filter((p) => p.id !== profile.id));
+    const owner = list2.find((p) => p.is_admin && p.id !== profile.id);
+    if (owner) setOwnerId(owner.id);
+    else if (profile.is_admin) setOwnerId(profile.id);
     setLoading(false);
   };
 
@@ -156,9 +174,60 @@ export function MessagesScreen({ profile }: { profile: Profile }) {
     );
   }
 
+  const needle = q.trim().toLowerCase();
+  const shownPeople = people.filter((p) => !needle || (p.full_name || "").toLowerCase().includes(needle));
+
   return (
     <div>
       <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Messages</h2>
+
+      {isAdmin && (
+        <div className="card">
+          <h2>Message anyone</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>Every contractor, worker, incharge and customer on the site.</p>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a name" aria-label="Search people to message" />
+          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Choose a person">
+            <option value="">Choose a person</option>
+            {shownPeople.map((p) => (
+              <option key={p.id} value={p.id}>
+                {(p.full_name || "No name") + " · " + (p.role === "owner" ? "Contractor" : p.role.charAt(0).toUpperCase() + p.role.slice(1))}
+              </option>
+            ))}
+          </select>
+          <button
+            disabled={!pick}
+            onClick={() => {
+              const person = people.find((p) => p.id === pick);
+              if (!person) return;
+              setOpen({ other: person.id, name: person.full_name || "Person", last: "", at: "", unread: 0 });
+              setPick("");
+            }}
+          >
+            Open conversation
+          </button>
+        </div>
+      )}
+
+      {!isAdmin && ownerId && (
+        <div className="card">
+          <h2>Contact owner</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>Reach the CaterConnect owner directly. They read these themselves.</p>
+          <button
+            onClick={() =>
+              setOpen({
+                other: ownerId,
+                name: "CaterConnect owner",
+                last: "",
+                at: "",
+                unread: 0,
+              })
+            }
+          >
+            Message the owner
+          </button>
+        </div>
+      )}
+
       {loading && <p className="sub">Loading…</p>}
       {!loading && rows.length === 0 && <p className="empty">No messages yet.</p>}
       <div className="list">

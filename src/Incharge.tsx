@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { addDays, initials, isPast, istToday, prettyDate } from "./types";
+import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
 import type { Application, District, Job, Profile, WorkerCard } from "./types";
 import { Thread } from "./Messages";
 import { PREVIEW_SHORT, usePreview } from "./preview";
@@ -10,6 +10,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [pending, setPending] = useState<Record<string, string>>({});
+  const [myStars, setMyStars] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
@@ -40,6 +41,12 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
       map[r.worker_id] = "pending";
     });
     setPending(map);
+    const { data: given } = await supabase.from("worker_stars").select("worker_id").eq("given_by", profile.id);
+    const gmap: Record<string, boolean> = {};
+    ((given as { worker_id: string }[]) ?? []).forEach((r) => {
+      gmap[r.worker_id] = true;
+    });
+    setMyStars(gmap);
     setLoading(false);
   };
 
@@ -47,6 +54,17 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [districtId, profile.id]);
+
+  const giveStar = async (w: WorkerCard) => {
+    setBusy(w.id);
+    setErr("");
+    setNote("");
+    const { error } = await supabase.from("worker_stars").insert({ worker_id: w.id, given_by: profile.id });
+    setBusy("");
+    if (error) return setErr(error.message);
+    setNote("Star given to " + (w.full_name || "this worker") + ".");
+    void load();
+  };
 
   const promote = async (w: WorkerCard) => {
     setBusy(w.id);
@@ -134,6 +152,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
                     .filter(Boolean)
                     .join(" · ")}
                 </div>
+                <div className="stars">{starText(w.stars ?? 0)}</div>
                 {!w.photo_ok && <span className="tag" style={{ color: "#fca5a5" }}>{w.avatar_url ? "Photo not checked" : "No photo yet"}</span>}
               </div>
             </div>
@@ -142,11 +161,20 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
               <button className="ghost" onClick={() => setOpen(open === w.id ? null : w.id)}>
                 {open === w.id ? "Close message" : "Message"}
               </button>
+              {myStars[w.id] ? (
+                <button className="ghost" disabled>Star given</button>
+              ) : (
+                <button className="ghost" disabled={busy === w.id || preview} onClick={() => void giveStar(w)}>
+                  {busy === w.id ? "Saving…" : "Give star"}
+                </button>
+              )}
+            </div>
+            <div className="row" style={{ marginTop: 8 }}>
               {pending[w.id] ? (
                 <button className="ghost" disabled>Promotion with owner</button>
               ) : (
                 <button disabled={busy === w.id || preview} onClick={() => void promote(w)}>
-                  {busy === w.id ? "Sending…" : "Recommend for promotion"}
+                  {busy === w.id ? "Sending…" : "Promote as Incharge"}
                 </button>
               )}
             </div>

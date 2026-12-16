@@ -17,6 +17,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [stars, setStars] = useState<Record<string, number>>({});
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
+  const [myWorkerStars, setMyWorkerStars] = useState<Record<string, boolean>>({});
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [pick, setPick] = useState("");
   const [pickDistrict, setPickDistrict] = useState("");
@@ -91,6 +92,13 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     });
     setMyStars(gmap);
 
+    const { data: wgiven } = await supabase.from("worker_stars").select("worker_id").eq("given_by", me);
+    const wgmap: Record<string, boolean> = {};
+    ((wgiven as { worker_id: string }[]) ?? []).forEach((r) => {
+      wgmap[r.worker_id] = true;
+    });
+    setMyWorkerStars(wgmap);
+
     const { data: promo } = await supabase
       .from("promotions")
       .select("id,worker_id,requested_by,note,status,created_at")
@@ -160,6 +168,18 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     void load();
   };
 
+  const giveWorkerStar = async (w: Person) => {
+    setBusy(w.id);
+    setErr("");
+    setSaved("");
+    const me = (await supabase.auth.getUser()).data.user?.id ?? "";
+    const { error } = await supabase.from("worker_stars").insert({ worker_id: w.id, given_by: me });
+    setBusy("");
+    if (error) return setErr(error.message);
+    setSaved("Star given to " + (w.full_name || "this worker") + ".");
+    void load();
+  };
+
   const makeIncharge = async () => {
     setErr("");
     setSaved("");
@@ -219,6 +239,11 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         hit(p.full_name, p.area, districtName(p.district_id), p.phone, role === "owner" ? bizOf(p.id)?.name : "")
     );
   };
+
+  // The search box looks across every role, not only the open tab.
+  const globalHits = people.filter((p) =>
+    hit(p.full_name, p.area, districtName(p.district_id), p.phone, ROLE_LABEL[p.role])
+  );
 
   const shownPending = pending.filter((b) => hit(b.name, b.area, districtName(b.district_id), owners[b.owner_id], b.phone));
   const shownPromotions = promotions.filter((p) => hit(p.worker_name, p.by_name, p.note));
@@ -330,7 +355,30 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         </div>
       )}
 
-      {roleOf(section) && (
+      {roleOf(section) && needle && (
+        <div className="card">
+          <h2>Search results</h2>
+          <p className="sub" style={{ marginBottom: 6 }}>Everyone on the site, any role and any district. Tap a person to open their profile.</p>
+          {globalHits.length === 0 && <p className="sub" style={{ margin: 0 }}>No match for “{q.trim()}”.</p>}
+          {globalHits.map((p) => (
+            <button key={p.id} className="person-row" onClick={() => setOpen(p)} aria-label={"Open " + (p.full_name || ROLE_LABEL[p.role])}>
+              {p.avatar_url ? (
+                <img className="avatar" src={p.avatar_url} alt="" />
+              ) : (
+                <div className="avatar empty-avatar">{initials(p.full_name)}</div>
+              )}
+              <div className="person-main">
+                <b>{p.full_name || ROLE_LABEL[p.role]}</b>
+                <div className="meta">{[ROLE_LABEL[p.role], p.area, districtName(p.district_id)].filter(Boolean).join(" · ")}</div>
+                {(p.role === "worker" || p.role === "incharge") && <div className="stars">{starText(stars[p.id] ?? 0)}</div>}
+              </div>
+              <span className="chev" aria-hidden="true">›</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {roleOf(section) && !needle && (
         <div className="card">
           {loading && people.length === 0 && <p className="sub">Loading…</p>}
           {!loading && list(roleOf(section) as Person["role"], section).length === 0 &&
@@ -470,6 +518,10 @@ export function AdminScreen({ districts }: { districts: District[] }) {
             </div>
 
             <div className="row-actions" style={{ marginTop: 14, justifyContent: "flex-start" }}>
+              {open.role === "worker" && !myWorkerStars[open.id] && (
+                <button className="small" disabled={busy === open.id} onClick={() => void giveWorkerStar(open)}>Give star</button>
+              )}
+              {open.role === "worker" && myWorkerStars[open.id] && <button className="ghost small" disabled>Star given</button>}
               {open.role === "incharge" && !myStars[open.id] && (
                 <button className="small" disabled={busy === open.id} onClick={() => void giveStar(open)}>Give star</button>
               )}

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
-import { ROLE_LABEL, initials, uploadWorkerPhoto } from "./types";
+import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 import { PREVIEW_SHORT, usePreview } from "./preview";
 
@@ -33,6 +33,21 @@ export function MyProfile({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
+
+  const [stars, setStars] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const table = role === "incharge" ? "incharge_stars" : "worker_stars";
+      const col = role === "incharge" ? "incharge_id" : "worker_id";
+      const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq(col, profile.id);
+      if (alive) setStars(count ?? 0);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [profile.id, role]);
 
   const isCustomer = role === "customer";
   const isContractor = role === "owner";
@@ -103,6 +118,7 @@ export function MyProfile({
             <div className="meta">
               {[area, districts.find((d) => d.id === Number(districtId))?.name].filter(Boolean).join(" · ")}
             </div>
+            {(role === "worker" || role === "incharge") && <div className="stars">{starText(stars)}</div>}
           </div>
         </div>
         {isContractor && business && (
