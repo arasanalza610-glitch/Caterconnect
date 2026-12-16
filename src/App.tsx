@@ -15,6 +15,7 @@ import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
 import { GroupsScreen } from "./Groups";
 import { tabsForRole } from "./preview";
+import type { TabIconName } from "./preview";
 import { NotificationsScreen } from "./Notifications";
 import { PostsScreen } from "./Posts";
 import { BackButton } from "./Back";
@@ -99,8 +100,56 @@ function IconBtn({
   );
 }
 
-// The strip tab that opens messages: an icon instead of a word, so five tabs fit.
-function MessageIcon() {
+// The bottom bar is icons, the way a phone app works, with the name under each one.
+function TabIcon({ name }: { name?: TabIconName }) {
+  if (name === "users")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.2" />
+        <path d="M3.6 19c0-3 2.4-5 5.4-5s5.4 2 5.4 5" />
+        <path d="M15.8 5.4a3 3 0 0 1 0 5.6" />
+        <path d="M17.4 14.4c1.8.7 3 2.4 3 4.6" />
+      </svg>
+    );
+  if (name === "shop")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9.5h16" />
+        <path d="M5.2 9.5V19h13.6V9.5" />
+        <path d="M4 9.5l1.6-4.2h12.8L20 9.5" />
+        <path d="M9.6 19v-4.6h4.8V19" />
+      </svg>
+    );
+  if (name === "bag")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.5" y="7.5" width="17" height="12.2" rx="2.6" />
+        <path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" />
+      </svg>
+    );
+  if (name === "megaphone")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3.6 10.8v2.6l9.2 4.4V6.4z" />
+        <path d="M12.8 9.6h2.8a2.6 2.6 0 1 1 0 5.2h-2.8" />
+        <path d="M6.6 14.2v4.6" />
+      </svg>
+    );
+  if (name === "calendar")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.6" y="5.6" width="16.8" height="14.8" rx="2.6" />
+        <path d="M8 3.6v4" />
+        <path d="M16 3.6v4" />
+        <path d="M3.6 10.6h16.8" />
+      </svg>
+    );
+  if (name === "tool")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M14.6 6.6a3.6 3.6 0 0 0 4.6 4.6L11 19.4a2.7 2.7 0 1 1-3.8-3.8z" />
+      </svg>
+    );
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M4.5 5.5h15v10.5h-8.2L7 19.5v-3.5H4.5z" />
@@ -334,8 +383,8 @@ export default function App() {
 
   // The strip follows the role he is in, the way switching an account changes the
   // whole page. Only he can open the admin pages, so those ride along hidden.
-  const roleTabs = tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean; icon?: "message" }[];
-  const tabs: { id: Tab; label: string; hidden?: boolean; icon?: "message" }[] = isAdmin
+  const roleTabs = tabsForRole(effectiveRole) as { id: Tab; label: string; hidden?: boolean; icon?: TabIconName }[];
+  const tabs: { id: Tab; label: string; hidden?: boolean; icon?: TabIconName }[] = isAdmin
     ? [...roleTabs, ...adminTabs.filter((a) => a.hidden && !roleTabs.some((t) => t.id === a.id))]
     : roleTabs;
 
@@ -476,19 +525,6 @@ export default function App() {
       })()}
       </div>
 
-      <div className="tabs" style={pushed ? { display: "none" } : undefined}>
-        {tabs.filter((t) => !t.hidden).map((t) => (
-          <IconBtn
-            key={t.id}
-            className={(activeTab === t.id ? "on" : "ghost") + (t.icon ? " tabicon" : "")}
-            label={t.label}
-            ariaCurrent={activeTab === t.id ? "page" : undefined}
-            onClick={() => setTab(t.id)}
-          >
-            {t.icon === "message" ? <MessageIcon /> : t.label}
-          </IconBtn>
-        ))}
-      </div>
 
 
       {businessId ? (
@@ -566,6 +602,24 @@ export default function App() {
           {profile.full_name || "You"} · {ROLE_LABEL[profile.role]}
         </span>
       </div>
+
+      {/* The way around the app lives at the bottom of the screen, the way a phone app does. */}
+      <nav className="bottomnav" aria-label="Sections">
+        {stripTabs.map((t) => {
+          const on = stripTabs.some((s) => s.id === activeTab) ? activeTab === t.id : lastStrip.current === t.id;
+          return (
+            <button
+              key={t.id}
+              className={on ? "on" : ""}
+              aria-current={on ? "page" : undefined}
+              onClick={() => setTab(t.id)}
+            >
+              <TabIcon name={t.icon} />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
