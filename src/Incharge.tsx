@@ -196,6 +196,10 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [saved, setSaved] = useState("");
   const [openApps, setOpenApps] = useState<string | null>(null);
   const [threadWith, setThreadWith] = useState<{ id: string; name: string } | null>(null);
+  // The three-dot menu on one of my own points, and the two things it offers.
+  const [menu, setMenu] = useState<Job | null>(null);
+  const [editing, setEditing] = useState<Job | null>(null);
+  const [askDelete, setAskDelete] = useState<Job | null>(null);
 
   const [workDate, setWorkDate] = useState(addDays(istToday(), 1));
   const [people, setPeople] = useState("");
@@ -240,17 +244,18 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.id]);
 
-  const post = async () => {
+  // One form does both: a new point, or the one being edited.
+  const save = async () => {
     setErr("");
     setSaved("");
     if (!workDate) return setErr("Pick the date of the work");
-    if (workDate < istToday()) return setErr("That date has passed. Pick today or a later date.");
+    if (workDate < istToday() && workDate !== editing?.work_date)
+      return setErr("That date has passed. Pick today or a later date.");
     if (!people || Number(people) < 1) return setErr("How many people do you need?");
     if (!work.trim()) return setErr("Say what the work is");
     if (!area.trim()) return setErr("Which area is the work in?");
     setBusy(true);
-    const { error } = await supabase.from("jobs").insert({
-      owner_id: profile.id,
+    const fields = {
       work_date: workDate,
       people_needed: Number(people),
       district_id: districtId ? Number(districtId) : null,
@@ -260,15 +265,48 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       rate_per_person: rate.trim() ? Number(rate) : null,
       total_amount: totalNum,
       contact_phone: phone.trim() || null,
-      status: "open",
-    });
+    };
+    const { error } = editing
+      ? await supabase.from("jobs").update(fields).eq("id", editing.id)
+      : await supabase.from("jobs").insert({ ...fields, owner_id: profile.id, status: "open" });
     setBusy(false);
     if (error) return setErr(error.message);
-    setSaved("Service point created. Workers in your district can see it and apply.");
+    setSaved(editing ? "Saved." : "Service point created. Workers in your district can see it and apply.");
+    setEditing(null);
     setWork("");
     setPeople("");
     setRate("");
     setPayNote("");
+    void load();
+  };
+
+  // The words of the form, filled from the point being edited.
+  const openEdit = (j: Job) => {
+    setMenu(null);
+    setErr("");
+    setSaved("");
+    setEditing(j);
+    setWorkDate(j.work_date);
+    setPeople(String(j.people_needed));
+    setArea(j.area);
+    setDistrictId(j.district_id ? String(j.district_id) : "");
+    setWork(j.work);
+    setPayNote(j.pay_note ?? "");
+    setRate(j.rate_per_person ? String(j.rate_per_person) : "");
+    setPhone(j.contact_phone ?? "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const removeJob = async (j: Job) => {
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    const { data, error } = await supabase.rpc("delete_my_job", { p_job: j.id });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setAskDelete(null);
+    if (data !== "deleted") return setErr("Only the incharge of this point can delete it.");
+    setSaved("Deleted.");
     void load();
   };
 
@@ -347,7 +385,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       {saved && <p className="ok">{saved}</p>}
 
       <div className="card">
-        <h2>New catering event</h2>
+        <h2>{editing ? "Edit service point" : "New catering event"}</h2>
         <></>
         <label>Work date</label>
         <input type="date" value={workDate} min={istToday()} onChange={(e) => setWorkDate(e.target.value)} />
@@ -395,7 +433,24 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
           </div>
         </div>
-        <button disabled={busy || preview} onClick={() => void post()}>{busy ? "Creating…" : "Create service point"}</button>
+        <button disabled={busy || preview} onClick={() => void save()}>
+          {busy ? "Saving…" : editing ? "Save changes" : "Create service point"}
+        </button>
+        {editing && (
+          <button
+            className="ghost"
+            disabled={busy}
+            onClick={() => {
+              setEditing(null);
+              setWork("");
+              setPeople("");
+              setRate("");
+              setPayNote("");
+            }}
+          >
+            Cancel edit
+          </button>
+        )}
         
       </div>
 
@@ -410,7 +465,17 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           const full = f ? f.confirmed >= f.needed : false;
           return (
             <div className="item" key={j.id}>
-              <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1 }}>{prettyDate(j.work_date)}</div>
+                <button
+                  className="link tiny"
+                  style={{ width: "auto", margin: 0 }}
+                  aria-label="More"
+                  onClick={() => setMenu(j)}
+                >
+                  ⋯
+                </button>
+              </div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
               {j.total_amount ? (
@@ -528,6 +593,38 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           );
         })}
       </div>
+
+      {menu && (
+        <div className="sheet" onClick={() => setMenu(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{menu.work}</h3>
+            <button onClick={() => openEdit(menu)}>Edit</button>
+            <button className="ghost" onClick={() => { setAskDelete(menu); setMenu(null); }}>
+              Delete
+            </button>
+            <button className="ghost" onClick={() => setMenu(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {askDelete && (
+        <div className="sheet" onClick={() => setAskDelete(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Delete this service point?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              The workers in it lose it too. This cannot be undone.
+            </p>
+            <button disabled={busy} onClick={() => void removeJob(askDelete)}>
+              Delete
+            </button>
+            <button className="ghost" onClick={() => setAskDelete(null)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
 
       {threadWith && (
         <div className="sheet" onClick={() => setThreadWith(null)}>

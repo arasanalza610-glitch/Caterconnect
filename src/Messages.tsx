@@ -118,14 +118,30 @@ export function Thread({
     setAskKey(false);
     setBusy(true);
     setErr("");
+    // One key per work and per agent. A second tap says so in words instead of
+    // writing the row again: the table has no update path, so a repeated upsert
+    // came back as a raw policy error.
+    const { data: already } = await supabase
+      .from("agent_keys")
+      .select("agent_id")
+      .eq("customer_id", profile.id)
+      .eq("agent_id", other)
+      .eq("post_id", post)
+      .maybeSingle();
+    if (already) {
+      setBusy(false);
+      setKeyGiven(true);
+      return setErr("Key already given for this work.");
+    }
     const { error } = await supabase
       .from("agent_keys")
-      .upsert(
-        { customer_id: profile.id, agent_id: other, post_id: post },
-        { onConflict: "customer_id,agent_id,post_id" },
-      );
+      .insert({ customer_id: profile.id, agent_id: other, post_id: post });
     if (error) {
       setBusy(false);
+      if (error.code === "23505") {
+        setKeyGiven(true);
+        return setErr("Key already given for this work.");
+      }
       return setErr(error.message);
     }
     const { error: msgErr } = await supabase

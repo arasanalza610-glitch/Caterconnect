@@ -329,5 +329,7 @@ export type ChatMessage = {
   // take the customer's post.
   kind: string;
   created_at: string;
+  // Set when the sender changed the words after sending it.
+  edited_at?: string | null;
   read_at: string | null;
 };
