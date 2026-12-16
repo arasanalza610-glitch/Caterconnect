@@ -281,3 +281,7 @@ h2{line-height:1.4}
 
 /* A tap on a top bar icon flashes it blue, like the bottom bar. */
 .tap-flash{background:rgba(59,130,246,.35)!important;border-color:#3b82f6!important;color:#dbeafe!important;transition:background .18s,border-color .18s,color .18s}
+
+/* A button that cannot be tapped must not look tappable: grey and flat, never the
+   blue of an action that works. */
+button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688;border:1px solid #2b3a5c;box-shadow:none;cursor:default}
