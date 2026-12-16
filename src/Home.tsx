@@ -56,9 +56,11 @@ export function HomeScreen({
     const ids = viewDistricts(profile);
     const list = inDistricts((data as Business[]) ?? [], ids, (b) => b.district_id);
     list.sort((a, b) => (a.is_platform === b.is_platform ? 0 : a.is_platform ? -1 : 1));
-    setAgents(list);
+    // His own shop is his own business, not a person to message: it stays out of the
+    // list so nobody opens a chat with himself.
+    setAgents(list.filter((b) => b.owner_id !== profile.id));
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
-    setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
+    setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id).filter((i) => i.id !== profile.id));
     // An incharge and a worker both see the workers of their district right here.
     if (isIncharge || isWorker) {
       const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
