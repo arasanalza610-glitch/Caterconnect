@@ -16,7 +16,7 @@ import { GroupsScreen } from "./Groups";
 import { tabsForRole } from "./preview";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "search" | "incharges" | "groups" | "workers" | "points" | "business" | "profile" | "me" | "admin" | "messages";
+type Tab = "search" | "incharges" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -160,15 +160,20 @@ export default function App() {
   const effectiveRole: ViewRole = profile.role;
   const workerPoints = profile.role === "worker" && !isAdmin;
 
+  // His own account is a contractor's account. The strip is the same as any other
+  // contractor's; everything only he can do is opened from the Admin panel the
+  // crown leads to, so none of those tabs take a slot here.
   const adminTabs: { id: Tab; label: string; hidden?: boolean }[] = [
     { id: "search", label: "Search" },
     { id: "incharges", label: "Incharges" },
-    { id: "workers", label: "Workers" },
-    // Service points and the platform listing are opened from the Admin panel now.
-    { id: "points", label: "Service points", hidden: true },
-    { id: "business", label: "Platform", hidden: true },
-    { id: "admin", label: "Admin" },
+    { id: "groups", label: "Groups" },
+    { id: "business", label: "My business" },
     { id: "messages", label: "Messages" },
+    // Opened from the Admin panel.
+    { id: "workers", label: "Workers", hidden: true },
+    { id: "points", label: "Service points", hidden: true },
+    { id: "platform", label: "Platform listing", hidden: true },
+    { id: "admin", label: "Admin", hidden: true },
     // The profile circle opens this one.
     { id: "me", label: "My details", hidden: true },
   ];
@@ -261,7 +266,9 @@ export default function App() {
           <ServicePoints profile={profile} districts={districts} />
         )
       ) : activeTab === "business" ? (
-        <MyBusiness profile={profile} districts={districts} business={business} isAdmin={isAdmin} onBusinessChange={setBusiness} />
+        <MyBusiness profile={profile} districts={districts} business={business} isAdmin={false} onBusinessChange={setBusiness} />
+      ) : activeTab === "platform" ? (
+        <MyBusiness profile={profile} districts={districts} business={business} isAdmin onBusinessChange={setBusiness} />
       ) : activeTab === "profile" ? (
         <WorkerHome profile={profile} districts={districts} mode="profile" onProfileChange={loadProfile} />
       ) : activeTab === "me" ? (
@@ -278,18 +285,20 @@ export default function App() {
           />
         )
       ) : activeTab === "messages" ? (
-        <MessagesScreen profile={profile} isAdmin={isAdmin} />
+        <MessagesScreen profile={profile} />
       ) : (
         <AdminScreen
+          profile={profile}
           districts={districts}
-          onOpenPlatform={() => setTab("business")}
+          onOpenPlatform={() => setTab("platform")}
           onOpenPoints={() => setTab("points")}
+          onOpenWorkers={() => setTab("workers")}
         />
       )}
 
       <div className="foot">
         <span>
-          {profile.full_name || "You"} · {isAdmin ? "Admin" : ROLE_LABEL[profile.role]}
+          {profile.full_name || "You"} · {ROLE_LABEL[profile.role]}
         </span>
         <button className="link" onClick={() => void supabase.auth.signOut()}>
           Sign out

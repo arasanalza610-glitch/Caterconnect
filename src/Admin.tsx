@@ -30,6 +30,7 @@ function DealThread({ a, b, aName, bName }: { a: string; b: string; aName: strin
     </div>
   );
 }
+import { Thread } from "./Messages";
 import { ROLE_LABEL, initials, starText } from "./types";
 import type { Business, District, InchargeCard, Profile, Promotion } from "./types";
 
@@ -41,13 +42,17 @@ type Person = Pick<Profile, "id" | "full_name" | "phone" | "role" | "area" | "di
 type Section = "contractors" | "incharge" | "workers" | "requests" | "promotions" | "deals";
 
 export function AdminScreen({
+  profile,
   districts,
   onOpenPlatform,
   onOpenPoints,
+  onOpenWorkers,
 }: {
+  profile: Profile;
   districts: District[];
   onOpenPlatform?: () => void;
   onOpenPoints?: () => void;
+  onOpenWorkers?: () => void;
 }) {
   const [pending, setPending] = useState<Business[]>([]);
   const [reviewed, setReviewed] = useState<Business[]>([]);
@@ -63,6 +68,9 @@ export function AdminScreen({
   const [dealOpen, setDealOpen] = useState<{ a: string; b: string; aName: string; bName: string } | null>(null);
   const [pick, setPick] = useState("");
   const [pickDistrict, setPickDistrict] = useState("");
+  const [msgQ, setMsgQ] = useState("");
+  const [msgPick, setMsgPick] = useState("");
+  const [msgOpen, setMsgOpen] = useState<{ id: string; name: string } | null>(null);
   // His sketch puts the four role lists first: Contractors, Customers, Incharge, Workers.
   const [section, setSection] = useState<Section>("contractors");
   const [open, setOpen] = useState<Person | null>(null);
@@ -408,6 +416,17 @@ export function AdminScreen({
         </div>
       )}
 
+      {onOpenWorkers && (
+        <div className="card">
+          <h2 style={{ marginBottom: 2 }}>Workers</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>
+            {workers.length === 0 ? "No worker on the site yet." : workers.length + (workers.length > 1 ? " workers on the site." : " worker on the site.")}
+            {" "}Open the workers screen to reach them all at once or recommend one.
+          </p>
+          <button className="small ghost" onClick={onOpenWorkers}>Open workers</button>
+        </div>
+      )}
+
       {platform && (
         <div className="card">
           <h2 style={{ marginBottom: 2 }}>Platform listing</h2>
@@ -453,6 +472,44 @@ export function AdminScreen({
         <div className="card">
           <button className="link" onClick={() => setDealOpen(null)} style={{ marginBottom: 8 }}>Back to dealings</button>
           <DealThread a={dealOpen.a} b={dealOpen.b} aName={dealOpen.aName} bName={dealOpen.bName} />
+        </div>
+      )}
+
+      {section === "deals" && msgOpen && (
+        <div className="card">
+          <button className="link" onClick={() => setMsgOpen(null)} style={{ marginBottom: 8 }}>Back to messages</button>
+          <Thread profile={profile} other={msgOpen.id} otherName={msgOpen.name} onClose={() => setMsgOpen(null)} />
+        </div>
+      )}
+
+      {section === "deals" && !msgOpen && !dealOpen && (
+        <div className="card">
+          <h2>Message anyone</h2>
+          <p className="sub" style={{ marginBottom: 8 }}>Every contractor, worker, incharge and customer on the site.</p>
+          <input type="search" value={msgQ} onChange={(e) => setMsgQ(e.target.value)} placeholder="Search a name" aria-label="Search people to message" />
+          <select value={msgPick} onChange={(e) => setMsgPick(e.target.value)} aria-label="Choose a person">
+            <option value="">Choose a person</option>
+            {people
+              .filter((p) => p.id !== profile.id)
+              .filter((p) => !msgQ.trim() || (p.full_name || "").toLowerCase().includes(msgQ.trim().toLowerCase()))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {(p.full_name || "No name") + " · " + ROLE_LABEL[p.role]}
+                </option>
+              ))}
+          </select>
+          <button
+            disabled={!msgPick}
+            onClick={() => {
+              const person = people.find((p) => p.id === msgPick);
+              if (!person) return;
+              setMsgOpen({ id: person.id, name: person.full_name || "Person" });
+              setMsgPick("");
+              setMsgQ("");
+            }}
+          >
+            Open conversation
+          </button>
         </div>
       )}
 

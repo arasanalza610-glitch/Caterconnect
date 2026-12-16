@@ -56,10 +56,14 @@ export function GroupsScreen({ profile, role }: { profile: Profile; role: "owner
     }));
     setPeople(rows);
 
-    const { data: gs, error } = await supabase
+    let gq = supabase
       .from("groups")
       .select("id,name,event_date,auto_delete,created_by,created_at")
       .order("created_at", { ascending: false });
+    // The admin account sees every group at the database level. Keep this screen to
+    // the groups this person made, which is what every other account sees.
+    if (profile.is_admin) gq = gq.eq("created_by", profile.id);
+    const { data: gs, error } = await gq;
     if (error) setErr(error.message);
     const glist = (gs as Group[]) ?? [];
     setGroups(glist);
