@@ -114,7 +114,15 @@ export function Thread({
 type ThreadRow = { other: string; name: string; last: string; at: string; unread: number };
 
 
-export function MessagesScreen({ profile }: { profile: Profile }) {
+export function MessagesScreen({
+  profile,
+  openWith,
+  onOpened,
+}: {
+  profile: Profile;
+  openWith?: string | null;
+  onOpened?: () => void;
+}) {
   const [rows, setRows] = useState<ThreadRow[]>([]);
   const [open, setOpen] = useState<ThreadRow | null>(null);
   const [loading, setLoading] = useState(true);
@@ -150,6 +158,22 @@ export function MessagesScreen({ profile }: { profile: Profile }) {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.id]);
+
+  // Coming from a notification: open that conversation straight away.
+  useEffect(() => {
+    if (!openWith) return;
+    let alive = true;
+    (async () => {
+      const { data } = await supabase.rpc("chat_name", { p_id: openWith });
+      if (!alive) return;
+      setOpen({ other: openWith, name: typeof data === "string" ? data : "Conversation", last: "", at: "", unread: 0 });
+      onOpened?.();
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openWith]);
 
   if (open) {
     return (

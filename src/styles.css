@@ -152,3 +152,6 @@ button.iconbtn.bell{color:var(--text)}
 
 /* a chosen role in the picker */
 button.choice.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(37,99,235,.35)}
+
+/* a notification row that opens something */
+.item.note-row{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}

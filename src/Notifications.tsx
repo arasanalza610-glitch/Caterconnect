@@ -6,6 +6,7 @@ import type { Profile } from "./types";
 type Note = {
   id: string;
   kind: string;
+  actor_id: string | null;
   title: string;
   body: string | null;
   created_at: string;
@@ -25,7 +26,15 @@ function when(iso: string) {
 }
 
 // Notifications are their own thing: what happened around this account, newest first.
-export function NotificationsScreen({ profile, onBack }: { profile: Profile; onBack: () => void }) {
+export function NotificationsScreen({
+  profile,
+  onBack,
+  onOpenThread,
+}: {
+  profile: Profile;
+  onBack: () => void;
+  onOpenThread?: (actorId: string) => void;
+}) {
   const [rows, setRows] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -37,7 +46,7 @@ export function NotificationsScreen({ profile, onBack }: { profile: Profile; onB
     (async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id,kind,title,body,created_at,read_at")
+        .select("id,kind,actor_id,title,body,created_at,read_at")
         .eq("user_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -67,16 +76,32 @@ export function NotificationsScreen({ profile, onBack }: { profile: Profile; onB
       {loading && <p className="sub">Loading…</p>}
       {!loading && rows.length === 0 && <p className="empty">Nothing yet. Messages and visits to your listing land here.</p>}
       <div className="list">
-        {rows.map((n) => (
-          <div className={n.read_at ? "item" : "item note-unread"} key={n.id}>
-            <div style={{ minWidth: 0 }}>
-              <b>{n.title}</b>
-              {n.body && <div className="meta">{n.body}</div>}
-              <div className="meta">{when(n.created_at)}</div>
+        {rows.map((n) => {
+          const canOpen = n.kind === "message" && !!n.actor_id && !!onOpenThread;
+          const inner = (
+            <>
+              <div style={{ minWidth: 0, textAlign: "left" }}>
+                <b>{n.title}</b>
+                {n.body && <div className="meta">{n.body}</div>}
+                <div className="meta">{when(n.created_at)}</div>
+              </div>
+              {!n.read_at && <span className="dot" />}
+            </>
+          );
+          return canOpen ? (
+            <button
+              className={n.read_at ? "item note-row" : "item note-row note-unread"}
+              key={n.id}
+              onClick={() => onOpenThread?.(n.actor_id as string)}
+            >
+              {inner}
+            </button>
+          ) : (
+            <div className={n.read_at ? "item" : "item note-unread"} key={n.id}>
+              {inner}
             </div>
-            {!n.read_at && <span className="dot" />}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

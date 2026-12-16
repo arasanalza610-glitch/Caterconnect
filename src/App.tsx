@@ -51,7 +51,9 @@ export default function App() {
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
+  const [searchFrom, setSearchFrom] = useState<Tab>("search");
   const [heldRoles, setHeldRoles] = useState<string[]>([]);
+  const [threadWith, setThreadWith] = useState<string | null>(null);
   // Called here, above every early return, so the hook count never changes.
   const childBack = useBack();
   const businessId = useBusinessParam();
@@ -258,11 +260,17 @@ export default function App() {
   const activeTab: Tab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
   const pushedGroups = isAdmin && activeTab === "groups";
   const pushedNotes = activeTab === "notifications";
-  const pushed = pushedGroups || pushedNotes;
+  const pushedSearch = activeTab === "search" && !businessId;
+  const pushed = pushedGroups || pushedNotes || pushedSearch;
+  // Search, groups and notifications are each their own page: back returns to the
+  // last strip tab, so nothing is ever stranded.
+  const homeTab: Tab = tabs.find((t) => !t.hidden && t.id !== "search")?.id ?? "messages";
   const back = pushedGroups
-    ? { label: "Back", run: () => setTab(groupsFrom) }
+    ? { label: "Back", run: () => setTab(groupsFrom === "groups" ? homeTab : groupsFrom) }
     : pushedNotes
-    ? { label: "Back", run: () => setTab(notesFrom) }
+    ? { label: "Back", run: () => setTab(notesFrom === "notifications" ? homeTab : notesFrom) }
+    : pushedSearch
+    ? { label: "Back", run: () => setTab(searchFrom === "search" ? homeTab : searchFrom) }
     : childBack;
 
   return (
@@ -275,7 +283,14 @@ export default function App() {
         </div>
         <div className="appbar-actions">
           {tabs.some((t) => t.id === "search") && (
-            <button className="iconbtn" aria-label="Search" onClick={() => setTab("search")}>
+            <button
+              className="iconbtn"
+              aria-label="Search"
+              onClick={() => {
+                setSearchFrom(activeTab === "search" ? homeTab : activeTab);
+                setTab("search");
+              }}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.6-3.6" />
@@ -379,7 +394,14 @@ export default function App() {
       ) : activeTab === "incharges" ? (
         <InchargesBrowse profile={profile} districts={districts} />
       ) : activeTab === "notifications" ? (
-        <NotificationsScreen profile={profile} onBack={() => setTab(notesFrom)} />
+        <NotificationsScreen
+          profile={profile}
+          onBack={() => setTab(notesFrom === "notifications" ? homeTab : notesFrom)}
+          onOpenThread={(actor) => {
+            setThreadWith(actor);
+            setTab("messages");
+          }}
+        />
       ) : activeTab === "contractors" ? (
         <ContractorsList profile={profile} districts={districts} />
       ) : activeTab === "workers" ? (
@@ -416,7 +438,7 @@ export default function App() {
           />
         )
       ) : activeTab === "messages" ? (
-        <MessagesScreen profile={profile} />
+        <MessagesScreen profile={profile} openWith={threadWith} onOpened={() => setThreadWith(null)} />
       ) : (
         <AdminScreen
           profile={profile}
