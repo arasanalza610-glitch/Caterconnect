@@ -127,6 +127,7 @@ export const TA: Record<string, string> = {
   "Showing": "காட்டுது",
   "Showing every district.": "எல்லா மாவட்டமும் காட்டுது.",
   "Who are you?": "நீங்க யாரு?",
+  "This person is no longer on heartyhands.": "இந்த ஆள் இப்போ heartyhands-ல இல்ல. வேற யாரையாவது தேர்ந்தெடுங்க.",
   "Who is who": "யார் யார்",
   "The agents who take catering work, and the incharges who run the workers.": "சமையல் வேலையை எடுக்கிற முகவர்கள், வேலையாட்களை நடத்துற பொறுப்பாளர்கள்.",
   "Pick everything you do. You can pick more than one, and switch between them later.": "நீங்க செய்யிற எல்லாத்தையும் தேர்ந்தெடுங்க. ஒண்ணுக்கு மேல தேர்ந்தெடுக்கலாம், அப்புறம் மாத்திக்கலாம்.",

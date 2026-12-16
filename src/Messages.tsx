@@ -61,9 +61,19 @@ export function Thread({
     if (!text.trim()) return;
     setBusy(true);
     setErr("");
+    // The person may have left while this chat was open. Say that in words instead
+    // of showing a database error about a foreign key.
+    const { data: who } = await supabase.from("profiles").select("id").eq("id", other).maybeSingle();
+    if (!who) {
+      setBusy(false);
+      return setErr("This person is no longer on heartyhands.");
+    }
     const { error } = await supabase.from("messages").insert({ from_id: profile.id, to_id: other, body: text.trim() });
     setBusy(false);
-    if (error) return setErr(error.message);
+    if (error) {
+      if (error.code === "23503") return setErr("This person is no longer on heartyhands.");
+      return setErr(error.message);
+    }
     setText("");
     await load();
     // Sent is done with the conversation: go back to the list it came from.
