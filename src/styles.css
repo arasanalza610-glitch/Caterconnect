@@ -186,3 +186,7 @@ button.avatar-btn{position:relative}
 @media (min-width:600px){
   .bottomnav{left:50%;right:auto;transform:translateX(-50%);width:560px;border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}
 }
+/* The profile sits in the bottom corner as the avatar, the way a phone app does. */
+.bottomnav button.navme{flex:0 0 auto;padding:4px 2px;gap:0}
+.bottomnav button.navme .navavatar{width:26px;height:26px;border-radius:999px;background:var(--brand);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;object-fit:cover;border:1px solid transparent}
+.bottomnav button.navme.on .navavatar{border-color:var(--brand);box-shadow:0 0 0 2px rgba(37,99,235,.35)}

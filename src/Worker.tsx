@@ -4,6 +4,7 @@ import { RoleGate } from "./Entry";
 import { SettingsScreen } from "./Settings";
 import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto } from "./types";
+import { DistrictPicker, districtNames, inDistricts, viewDistricts } from "./Districts";
 import type { District, Job, Profile } from "./types";
 
 
@@ -48,7 +49,7 @@ function WorkerProfile({
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.full_name ?? "");
   const [age, setAge] = useState(profile.age ? String(profile.age) : "");
-  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
+  const [districtIds, setDistrictIds] = useState<number[]>(viewDistricts(profile));
   const [area, setArea] = useState(profile.area ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [skills, setSkills] = useState(profile.skills ?? "");
@@ -84,14 +85,14 @@ function WorkerProfile({
     if (!name.trim()) return setErr("Put your name");
     const ageNum = Number(age);
     if (!age || Number.isNaN(ageNum) || ageNum < 14 || ageNum > 85) return setErr("Put your age (14 to 85)");
-    if (!districtId) return setErr("Pick your district");
     if (!area.trim()) return setErr("Type your area");
     if (!avatar) return setErr("Add a photo of yourself. A worker profile is not complete without one.");
     setBusy(true);
     const patch: {
       full_name: string;
       age: number;
-      district_id: number;
+      district_id: number | null;
+      district_ids: number[];
       area: string;
       phone: string | null;
       skills: string | null;
@@ -102,7 +103,8 @@ function WorkerProfile({
     } = {
       full_name: name.trim(),
       age: ageNum,
-      district_id: Number(districtId),
+      district_id: districtIds[0] ?? null,
+      district_ids: districtIds,
       area: area.trim(),
       phone: phone.trim() || null,
       skills: skills.trim() || null,
@@ -128,7 +130,7 @@ function WorkerProfile({
     full_name: name,
     age: age ? Number(age) : null,
     area,
-    district_id: districtId ? Number(districtId) : null,
+    district_id: districtIds[0] ?? null,
     phone,
     avatar_url: avatar,
     photo_ok: photoOk,
@@ -208,13 +210,7 @@ function WorkerProfile({
               <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
             </div>
           </div>
-          <label>District</label>
-          <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-            <option value="">Choose district</option>
-            {districts.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
-          </select>
+          <DistrictPicker districts={districts} value={districtIds} onChange={setDistrictIds} />
           <label>Area or town</label>
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
           <label>What work you do</label>
@@ -257,7 +253,6 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
-  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
 
@@ -265,16 +260,16 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
     setLoading(true);
     setErr("");
     await supabase.rpc("close_past_jobs");
-    let q = supabase
+    const q = supabase
       .from("jobs")
       .select("*")
       .eq("status", "open")
       .gte("work_date", new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }))
       .order("work_date", { ascending: true });
-    if (districtId) q = q.eq("district_id", Number(districtId));
     const { data, error } = await q.limit(100);
     if (error) setErr(error.message);
-    setOpen((data as Job[]) ?? []);
+    // Only the districts this worker picked, the same rule the whole app follows.
+    setOpen(inDistricts((data as Job[]) ?? [], viewDistricts(profile), (j) => j.district_id));
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
     ((f as { job_id: string; confirmed: number; voted: number; needed: number }[]) ?? []).forEach((r) => {
@@ -293,7 +288,7 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.id, districtId]);
+  }, [profile.id]);
 
   const vote = async (job: Job) => {
     setErr("");
@@ -318,13 +313,12 @@ function OpenWork({ profile, districts, onOpenProfile }: { profile: Profile; dis
         <p className="sub" style={{ marginBottom: 8 }}>
           Service points your incharge puts up, by date, with the number of people needed. Tap நான் வரேன் and they get your profile.
         </p>
-        <label>District</label>
-        <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-          <option value="">All districts</option>
-          {districts.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
+        <p className="meta" style={{ marginBottom: 0 }}>
+          {(() => {
+            const ids = viewDistricts(profile);
+            return ids.length === 0 ? "You see work from every district." : "You see work in " + districtNames(districts, ids) + ". Change it in your profile.";
+          })()}
+        </p>
         {err && <p className="err">{err}</p>}
         {saved && <p className="ok">{saved}</p>}
       </div>

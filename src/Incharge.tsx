@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
 import type { Application, District, Job, Profile, WorkerCard } from "./types";
 import { Thread } from "./Messages";
@@ -7,7 +8,6 @@ import { Thread } from "./Messages";
 
 export function InchargeWorkers({ profile, districts }: { profile: Profile; districts: District[] }) {
   const preview = false;
-  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [pending, setPending] = useState<Record<string, string>>({});
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
@@ -24,13 +24,13 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
   const load = async () => {
     setLoading(true);
     setErr("");
-    const { data, error } = await supabase.rpc("worker_list", { p_district: districtId ? Number(districtId) : null });
+    const { data, error } = await supabase.rpc("worker_list", { p_district: null });
     if (error) {
       setErr(error.message);
       setLoading(false);
       return;
     }
-    setRows((data as WorkerCard[]) ?? []);
+    setRows(inDistricts((data as WorkerCard[]) ?? [], viewDistricts(profile), (w) => w.district_id));
     const { data: mine } = await supabase
       .from("promotions")
       .select("id,worker_id,status")
@@ -53,7 +53,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [districtId, profile.id]);
+  }, [profile.id]);
 
   const giveStar = async (w: WorkerCard) => {
     setBusy(w.id);
@@ -104,13 +104,6 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
         <p className="sub" style={{ marginBottom: 8 }}>
           Message any worker, message all of them at once, or recommend a good worker for promotion. The platform owner approves promotions.
         </p>
-        <label>District</label>
-        <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-          <option value="">All districts</option>
-          {districts.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
         {err && <p className="err">{err}</p>}
         {note && <p className="ok">{note}</p>}
         <div className="row">

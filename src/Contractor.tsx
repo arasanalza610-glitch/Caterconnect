@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { SERVICE_TYPES, initials, starText, uploadPhoto } from "./types";
+import { inDistricts, viewDistricts } from "./Districts";
 import type { Business, District, InchargeCard, Profile } from "./types";
 import { Thread } from "./Messages";
 import { openBusiness } from "./App";
 
 
 export function InchargesBrowse({ profile, districts }: { profile: Profile; districts: District[] }) {
-  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [rows, setRows] = useState<InchargeCard[]>([]);
   const [open, setOpen] = useState<InchargeCard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -16,35 +16,28 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
   const load = async () => {
     setLoading(true);
     setErr("");
-    const { data, error } = await supabase.rpc("incharge_list", { p_district: districtId ? Number(districtId) : null });
+    const { data, error } = await supabase.rpc("incharge_list", { p_district: null });
     if (error) {
       setErr(error.message);
       setLoading(false);
       return;
     }
-    setRows((data as InchargeCard[]) ?? []);
+    setRows(inDistricts((data as InchargeCard[]) ?? [], viewDistricts(profile), (i) => i.district_id));
     setLoading(false);
   };
 
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [districtId]);
+  }, [profile.id]);
 
   return (
     <div>
       <div className="card">
         <h2>Incharges in your district</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
-          Every incharge the platform owner has created in the district you pick. They run the workers and the service points.
+          Every incharge the platform owner has created in your districts. They run the workers and the service points.
         </p>
-        <label>District</label>
-        <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-          <option value="">All districts</option>
-          {districts.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
         {err && <p className="err">{err}</p>}
         <button className="ghost" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh list"}</button>
       </div>
@@ -87,27 +80,25 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
 // Every contractor on the platform, approved and open, with their page behind a tap.
 export function ContractorsList({ profile, districts }: { profile: Profile; districts: District[] }) {
   const [rows, setRows] = useState<Business[]>([]);
-  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
   const load = async () => {
     setLoading(true);
     setErr("");
-    let q = supabase
+    const q = supabase
       .from("businesses")
       .select("*")
       .eq("active", true)
       .eq("status", "approved")
       .order("created_at", { ascending: false });
-    if (districtId) q = q.eq("district_id", Number(districtId));
     const { data, error } = await q.limit(100);
     if (error) {
       setErr(error.message);
       setLoading(false);
       return;
     }
-    const list = (data as Business[]) ?? [];
+    const list = inDistricts((data as Business[]) ?? [], viewDistricts(profile), (b) => b.district_id);
     list.sort((a, b) => (a.is_platform === b.is_platform ? 0 : a.is_platform ? -1 : 1));
     setRows(list);
     setLoading(false);
@@ -116,22 +107,15 @@ export function ContractorsList({ profile, districts }: { profile: Profile; dist
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [districtId]);
+  }, [profile.id]);
 
   return (
     <div>
       <div className="card">
         <h2>Agents</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
-          Every catering contractor on CaterConnect who is approved and open for work. Tap one to see their page.
+          Every catering contractor on CaterConnect who is approved and open for work in your districts. Tap one to see their page.
         </p>
-        <label>District</label>
-        <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-          <option value="">All districts</option>
-          {districts.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
         {err && <p className="err">{err}</p>}
         <button className="ghost" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh list"}</button>
       </div>

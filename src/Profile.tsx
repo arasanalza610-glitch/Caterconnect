@@ -5,6 +5,7 @@ import { RoleGate } from "./Entry";
 import { SettingsScreen } from "./Settings";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadWorkerPhoto } from "./types";
+import { DistrictPicker, districtNames, viewDistricts } from "./Districts";
 import type { Business, District, Profile, Role } from "./types";
 
 
@@ -28,7 +29,7 @@ export function MyProfile({
   const [name, setName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [area, setArea] = useState(profile.area ?? "");
-  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
+  const [districtIds, setDistrictIds] = useState<number[]>(viewDistricts(profile));
   const [services, setServices] = useState(profile.skills ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
@@ -94,7 +95,6 @@ export function MyProfile({
     
     if (!name.trim()) return setErr("Put your name");
     if (!isCustomer) {
-      if (!districtId) return setErr("Pick your district");
       if (!area.trim()) return setErr("Type your area");
     }
     if (isContractor && !avatar) return setErr("An agent needs a profile photo. Add one of yourself.");
@@ -104,6 +104,7 @@ export function MyProfile({
       phone: string | null;
       area: string | null;
       district_id: number | null;
+      district_ids: number[];
       skills: string | null;
       avatar_url?: string;
       photo_ok?: boolean;
@@ -111,7 +112,8 @@ export function MyProfile({
       full_name: name.trim(),
       phone: phone.trim() || null,
       area: area.trim() || null,
-      district_id: districtId ? Number(districtId) : null,
+      district_id: districtIds[0] ?? null,
+      district_ids: districtIds,
       skills: isCustomer ? null : services.trim() || null,
     };
     if (avatar) {
@@ -179,13 +181,7 @@ export function MyProfile({
       <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
       {!isCustomer && (
         <>
-          <label>District</label>
-          <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-            <option value="">Choose district</option>
-            {districts.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
-          </select>
+          <DistrictPicker districts={districts} value={districtIds} onChange={setDistrictIds} />
           <label>Area or town</label>
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
           <label>{isContractor ? "What services you take" : "What work you take"}</label>
@@ -226,7 +222,7 @@ export function MyProfile({
             <h2 style={{ margin: 0 }}>{profile.full_name || "Your profile"}</h2>
             <div className="meta">{ROLE_LABEL[role]}</div>
             <div className="meta">
-              {[area, districts.find((d) => d.id === Number(districtId))?.name].filter(Boolean).join(" · ")}
+              {[area, districtNames(districts, districtIds)].filter(Boolean).join(" · ")}
             </div>
             {(role === "worker" || role === "incharge") && <div className="stars">{starText(stars)}</div>}
           </div>

@@ -28,12 +28,14 @@ export function PostsScreen({
   startWriting,
   onStartDone,
   embedded,
+  onlyDistricts,
 }: {
   profile: Profile;
   districts: District[];
   startWriting?: boolean;
   onStartDone?: () => void;
   embedded?: boolean;
+  onlyDistricts?: number[];
 }) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -162,6 +164,11 @@ export function PostsScreen({
     );
   }
 
+  // Only the districts this person picked.
+  const shown = onlyDistricts && onlyDistricts.length > 0
+    ? posts.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
+    : posts;
+
   return (
     <div>
       {!embedded && (
@@ -176,9 +183,9 @@ export function PostsScreen({
 
       {err && <p className="err">{err}</p>}
       {loading && <p className="sub">Loading…</p>}
-      {!loading && posts.length === 0 && <p className="empty">No post is up right now.</p>}
+      {!loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
 
-      {posts.map((p) => (
+      {shown.map((p) => (
         <div className="card" key={p.id}>
           <h2 style={{ marginBottom: 2 }}>{p.event}</h2>
           <div className="meta">

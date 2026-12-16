@@ -4,6 +4,7 @@ import { openBusiness } from "./App";
 import { Thread } from "./Messages";
 import { PostsScreen } from "./Posts";
 import { initials, starText } from "./types";
+import { districtNames, inDistricts, viewDistricts } from "./Districts";
 import type { Business, District, InchargeCard, Profile } from "./types";
 
 type Section = "agents" | "incharges" | "posts";
@@ -21,34 +22,33 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
   const [threadWith, setThreadWith] = useState<InchargeCard | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
-  const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
 
   const load = async () => {
     setLoading(true);
     setErr("");
-    let q = supabase
+    const q = supabase
       .from("businesses")
       .select("*")
       .eq("active", true)
       .eq("status", "approved")
       .order("created_at", { ascending: false });
-    if (districtId) q = q.eq("district_id", Number(districtId));
-    const { data, error } = await q.limit(20);
+    const { data, error } = await q.limit(60);
     if (error) setErr(error.message);
-    const list = (data as Business[]) ?? [];
+    const ids = viewDistricts(profile);
+    const list = inDistricts((data as Business[]) ?? [], ids, (b) => b.district_id);
     list.sort((a, b) => (a.is_platform === b.is_platform ? 0 : a.is_platform ? -1 : 1));
     setAgents(list);
-    const { data: il } = await supabase.rpc("incharge_list", { p_district: districtId ? Number(districtId) : null });
-    setIncharges((il as InchargeCard[]) ?? []);
+    const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
+    setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
     setLoading(false);
   };
 
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [districtId]);
+  }, [profile.id]);
 
   // A worker lives on incharges, so that is what his home opens on.
   const order: Section[] = isWorker ? ["incharges", "agents", "posts"] : ["agents", "incharges", "posts"];
@@ -61,13 +61,12 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
         <p className="sub" style={{ marginBottom: 8 }}>
           The agents who take catering work, and the incharges who run the workers.
         </p>
-        <label>District</label>
-        <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
-          <option value="">All districts</option>
-          {districts.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
+        <p className="meta" style={{ marginBottom: 0 }}>
+          {(() => {
+            const ids = viewDistricts(profile);
+            return ids.length === 0 ? "Showing every district." : "Showing " + districtNames(districts, ids) + ". Change it in your profile.";
+          })()}
+        </p>
         {err && <p className="err">{err}</p>}
         <div style={{ marginTop: 10 }}>
           {order.map((s) => (
@@ -137,7 +136,7 @@ export function HomeScreen({ profile, districts }: { profile: Profile; districts
               Events where a customer needs people. Each post carries the person who wrote it, so you can contact them.
             </p>
           </div>
-          <PostsScreen profile={profile} districts={districts} embedded />
+          <PostsScreen profile={profile} districts={districts} embedded onlyDistricts={viewDistricts(profile)} />
         </>
       )}
 

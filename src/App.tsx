@@ -19,11 +19,12 @@ import type { TabIconName } from "./preview";
 import { NotificationsScreen } from "./Notifications";
 import { PostsScreen } from "./Posts";
 import { HomeScreen } from "./Home";
+import { SettingsScreen } from "./Settings";
 import { BackButton } from "./Back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "home" | "posts" | "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
+type Tab = "home" | "settings" | "posts" | "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -279,7 +280,7 @@ export default function App() {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,district_id,area,skills,experience,is_admin,age,avatar_url,photo_ok,can_give_stars,role_chosen,removed_at")
+      .select("id,full_name,phone,role,district_id,district_ids,area,skills,experience,is_admin,age,avatar_url,photo_ok,can_give_stars,role_chosen,removed_at")
       .eq("id", session.user.id)
       .maybeSingle();
     setProfile((data as Profile) ?? null);
@@ -509,14 +510,17 @@ export default function App() {
             </IconBtn>
           )}
           <IconBtn
-            className="avatar-btn"
-            label="Profile"
+            className="iconbtn"
+            label="Settings"
             onClick={() => {
               setMeFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
-              setTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
+              setTab("settings");
             }}
           >
-            {profile.avatar_url ? <img className="avatar-img" src={profile.avatar_url} alt="" /> : initials(profile.full_name)}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 3.6v2.2M12 18.2v2.2M4.8 12H2.6M21.4 12h-2.2M6.9 6.9L5.3 5.3M18.7 18.7l-1.6-1.6M17.1 6.9l1.6-1.6M5.3 18.7l1.6-1.6" />
+            </svg>
           </IconBtn>
         </div>
       </div>
@@ -546,6 +550,11 @@ export default function App() {
 
       {businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
+      ) : activeTab === "settings" ? (
+        <SettingsScreen
+          profile={profile}
+          onBack={() => setTab(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab)}
+        />
       ) : activeTab === "home" ? (
         <HomeScreen profile={profile} districts={districts} />
       ) : activeTab === "search" ? (
@@ -648,6 +657,21 @@ export default function App() {
             </button>
           );
         })}
+        {/* His own corner: the avatar sits at the right end of the bar, the way a phone app does. */}
+        <IconBtn
+          className={"navme" + (activeTab === "me" || activeTab === "profile" ? " on" : "")}
+          label="Profile"
+          onClick={() => {
+            setMeFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
+            setTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
+          }}
+        >
+          {profile.avatar_url ? (
+            <img className="avatar-img navavatar" src={profile.avatar_url} alt="" />
+          ) : (
+            <span className="navavatar">{initials(profile.full_name)}</span>
+          )}
+        </IconBtn>
       </nav>
     </div>
   );

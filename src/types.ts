@@ -8,6 +8,7 @@ export type Profile = {
   phone: string | null;
   role: Role;
   district_id: number | null;
+  district_ids?: number[] | null;
   area: string | null;
   skills: string | null;
   experience: string | null;
