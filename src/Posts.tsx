@@ -69,7 +69,7 @@ export function PostsScreen({
   const [writing, setWriting] = useState(!!startWriting);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [openWith, setOpenWith] = useState<{ id: string; name: string; postId: string } | null>(null);
+  const [openWith, setOpenWith] = useState<{ id: string; name: string; postId: string; otherRole?: Role } | null>(null);
   const [sent, setSent] = useState(false);
   // The customers who handed this agent their key, and the names of the agents who
   // have already taken a post.
@@ -260,7 +260,7 @@ export function PostsScreen({
         profile={profile}
         other={openWith.id}
         otherName={openWith.name}
-        otherRole="customer"
+        otherRole={openWith.otherRole ?? "customer"}
         postId={openWith.postId}
         onClose={() => setOpenWith(null)}
       />
@@ -428,6 +428,24 @@ export function PostsScreen({
             <p className="ok" style={{ margin: "8px 0 0" }}>
               {`Already claimed by ${lockNames[p.locked_by] || p.locked_by_name || "an agent"}`}
             </p>
+          )}
+          {/* The customer can still reach the agent who took his post: the number and
+              the Call stay with that agent, the talk is open to both. */}
+          {p.locked_by && p.locked_by !== profile.id && p.customer_id === profile.id && (
+            <button
+              className="small"
+              style={{ marginTop: 10 }}
+              onClick={() =>
+                setOpenWith({
+                  id: p.locked_by as string,
+                  name: lockNames[p.locked_by as string] || p.locked_by_name || "Agent",
+                  postId: p.id,
+                  otherRole: "owner",
+                })
+              }
+            >
+              Message the agent
+            </button>
           )}
           {/* The agent role sees the lock on every post he holds a key for, his own post
               included: on one account the same person can be the customer and the agent. */}
