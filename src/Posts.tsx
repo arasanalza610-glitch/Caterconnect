@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { Thread } from "./Messages";
-import { prettyDate, type District, type Profile } from "./types";
+import { initials, prettyDate, ROLE_LABEL, type District, type Profile, type Role } from "./types";
 
 // A customer's post: an event, the people needed, the food and the guest count,
 // with the customer's own profile on it, up for as many days as they choose.
@@ -74,6 +74,9 @@ export function PostsScreen({
   // have already taken a post.
   const [keyed, setKeyed] = useState<string[]>([]);
   const [lockNames, setLockNames] = useState<Record<string, string>>({});
+  // Who wrote each work: name, photo and the role he wrote it in. It comes through
+  // a function because one role cannot read another role's profile row.
+  const [creators, setCreators] = useState<Record<string, { name: string; avatar: string | null; role: string }>>({});
   const [lockBusy, setLockBusy] = useState("");
   // His own post: the three dots open Edit and Delete.
   const [menu, setMenu] = useState<Post | null>(null);
@@ -120,6 +123,14 @@ export function PostsScreen({
     if (error) setErr(error.message);
     const list = (data as unknown as Post[]) ?? [];
     setPosts(list);
+    if (list.length > 0) {
+      const { data: cr } = await supabase.rpc("work_creators", { p_kind: "post", p_ids: list.map((p) => p.id) });
+      const cmap: Record<string, { name: string; avatar: string | null; role: string }> = {};
+      ((cr as { id: string; full_name: string | null; avatar_url: string | null; owner_photo_url: string | null; role: string }[]) ?? []).forEach((r) => {
+        cmap[r.id] = { name: r.full_name || "", avatar: r.avatar_url ?? r.owner_photo_url ?? null, role: r.role };
+      });
+      setCreators(cmap);
+    }
     // The keys this agent holds, and who took the posts that are already gone.
     if (profile.role === "owner") {
       const { data: k } = await supabase.from("agent_keys").select("post_id").eq("agent_id", profile.id);
@@ -375,8 +386,19 @@ export function PostsScreen({
           )}
           {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{`${p.guests} people to cook for`}</div> : null}
           {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{p.note}</p>}
-          <div className="meta" style={{ marginTop: 8 }}>
-            {`Posted by ${p.profiles?.full_name || "a customer"}${p.profiles?.area ? " · " + p.profiles.area : ""} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
+          <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+            {creators[p.id]?.avatar ? (
+              <img className="avatar" style={{ width: 28, height: 28 }} src={creators[p.id].avatar ?? ""} alt="" />
+            ) : (
+              <div className="avatar empty-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>
+                {initials(creators[p.id]?.name || p.profiles?.full_name || "?")}
+              </div>
+            )}
+            <span>{creators[p.id]?.name || p.profiles?.full_name || "a customer"}</span>
+            <span className="tag">{ROLE_LABEL[(creators[p.id]?.role ?? "customer") as Role]}</span>
+          </div>
+          <div className="meta" style={{ marginTop: 4 }}>
+            {`Posted by ${creators[p.id]?.name || p.profiles?.full_name || "a customer"}${p.profiles?.area ? " · " + p.profiles.area : ""} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
           </div>
           {/* The number always shows, on his own post too: an old post that was written
               before the field existed falls back to the number on his profile. */}

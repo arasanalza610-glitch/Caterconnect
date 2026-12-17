@@ -5,7 +5,8 @@ import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
-import type { District, Job, Profile } from "./types";
+import { ROLE_LABEL } from "./types";
+import type { District, Job, Profile, Role } from "./types";
 
 
 export function WorkerHome({
@@ -334,6 +335,9 @@ function OpenWork({
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, string>>({});
+  // Who made each point: name, photo, and the role he made it in. It comes through a
+  // function, because one role cannot read another role's profile row.
+  const [creators, setCreators] = useState<Record<string, { name: string; avatar: string | null; role: string }>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -356,7 +360,16 @@ function OpenWork({
     const { data, error } = await q.limit(100);
     if (error) setErr(error.message);
     // Only the districts this worker picked, the same rule the whole app follows.
-    setOpen(inDistricts((data as Job[]) ?? [], viewDistricts(profile), (j) => j.district_id));
+    const jobs = inDistricts((data as Job[]) ?? [], viewDistricts(profile), (j) => j.district_id);
+    setOpen(jobs);
+    if (jobs.length > 0) {
+      const { data: cr } = await supabase.rpc("work_creators", { p_kind: "job", p_ids: jobs.map((j) => j.id) });
+      const cmap: Record<string, { name: string; avatar: string | null; role: string }> = {};
+      ((cr as { id: string; full_name: string | null; avatar_url: string | null; owner_photo_url: string | null; role: string }[]) ?? []).forEach((r) => {
+        cmap[r.id] = { name: r.full_name || "", avatar: r.avatar_url ?? r.owner_photo_url ?? null, role: r.role };
+      });
+      setCreators(cmap);
+    }
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
     ((f as { job_id: string; confirmed: number; voted: number; needed: number }[]) ?? []).forEach((r) => {
@@ -454,6 +467,18 @@ function OpenWork({
             <div className="item" key={j.id}>
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
+              {/* Who put this point up: his photo, his name and the role he made it in. */}
+              <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+                {creators[j.id]?.avatar ? (
+                  <img className="avatar" style={{ width: 28, height: 28 }} src={creators[j.id].avatar ?? ""} alt="" />
+                ) : (
+                  <div className="avatar empty-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>
+                    {initials(creators[j.id]?.name || "?")}
+                  </div>
+                )}
+                <span>{creators[j.id]?.name || "heartyhands"}</span>
+                <span className="tag">{ROLE_LABEL[(creators[j.id]?.role ?? "incharge") as Role]}</span>
+              </div>
               <div className="meta">{who} · {j.people_needed} people needed</div>
               {j.total_amount ? (
                 <div className="meta" style={{ marginTop: 4 }}>
