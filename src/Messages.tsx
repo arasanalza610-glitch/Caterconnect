@@ -449,13 +449,15 @@ export function MessagesScreen({
       if (!cur) map.set(key, { other, myRole, otherRole, name: "", last: m.body, at: m.created_at, unread });
       else cur.unread += unread;
     }
+    // The list goes up first and the names fill in after, so one slow name lookup
+    // can never leave the whole list blank.
+    setRows(Array.from(map.values()));
+    setLoading(false);
     for (const row of Array.from(map.values())) {
       const { data: nm } = await supabase.rpc("chat_name", { p_id: row.other });
       if (typeof nm === "string") row.name = nm;
     }
     setRows(Array.from(map.values()));
-
-    setLoading(false);
   };
 
   useEffect(() => {
