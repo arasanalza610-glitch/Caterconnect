@@ -240,6 +240,22 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       fmap[r.job_id] = { confirmed: r.confirmed, voted: r.voted, needed: r.needed };
     });
     setFill(fmap);
+    // Whoever said they will come is loaded with the list, so the incharge can
+    // confirm him with one tap instead of opening the group first.
+    const jobsNow = (data as Job[]) ?? [];
+    const voting = jobsNow.filter((j) => (fmap[j.id]?.voted ?? 0) > 0).map((j) => j.id);
+    if (voting.length > 0) {
+      const { data: ap } = await supabase
+        .from("job_applications")
+        .select("id,job_id,worker_id,message,status,created_at,profiles(full_name,area,phone,skills,experience,age)")
+        .in("job_id", voting)
+        .in("status", ["applied", "accepted"]);
+      const byJob: Record<string, Application[]> = {};
+      ((ap as unknown as Application[]) ?? []).forEach((a) => {
+        byJob[a.job_id] = [...(byJob[a.job_id] ?? []), a];
+      });
+      setApps((prev) => ({ ...prev, ...byJob }));
+    }
     const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
     setWorkers((wl as WorkerCard[]) ?? []);
     setLoading(false);
@@ -517,6 +533,26 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                   </span>
                 )}
               </div>
+              {/* One tap to confirm, right on the card: the men who said they will come. */}
+              {openApps !== j.id &&
+                (apps[j.id] ?? []).filter((a) => a.status === "applied").length > 0 && (
+                  <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+                    {(apps[j.id] ?? [])
+                      .filter((a) => a.status === "applied")
+                      .map((a) => (
+                        <div key={a.id} className="row" style={{ marginTop: 6, alignItems: "center" }}>
+                          <span style={{ flex: 1, fontSize: 14 }}>{a.profiles?.full_name || "Worker"}</span>
+                          <button
+                            className="small"
+                            disabled={busy || full || preview}
+                            onClick={() => void addWorker(j, a.worker_id)}
+                          >
+                            Confirm
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
               <div className="row" style={{ marginTop: 8 }}>
                 <button className="ghost" onClick={() => void loadApps(j.id)}>
                   {openApps === j.id ? "Close the group" : "Worker group"}
