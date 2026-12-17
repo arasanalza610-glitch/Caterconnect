@@ -490,12 +490,16 @@ export function MessagesScreen({
     );
   }
 
+  // The list belongs to the role you are in: the threads of the other roles stay out
+  // of it, unread dot and all.
+  const shown = rows.filter((r) => r.myRole === profile.role);
+
   return (
     <div>
       {loading && <></>}
-      {!loading && rows.length === 0 && <p className="empty">No messages yet.</p>}
+      {!loading && shown.length === 0 && <p className="empty">No messages yet.</p>}
       <div className="list">
-        {rows.map((r) => (
+        {shown.map((r) => (
           <button key={`${r.other}|${r.myRole}|${r.otherRole}`} className="item thread-row" onClick={() => setOpen(r)}>
             <div style={{ minWidth: 0 }}>
               <b>{r.name || "Conversation"}</b>
