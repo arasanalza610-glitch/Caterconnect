@@ -404,7 +404,7 @@ export function PostsScreen({
               before the field existed falls back to the number on his profile. */}
           {/* A taken post keeps the number to itself: only the agent who took it has
               the customer's number. */}
-          {!p.locked_by && (
+          {(!p.locked_by || p.locked_by === profile.id) && (
             <div className="meta" style={{ marginTop: 8 }}>
               {`Contact: ${postPhone(p)}`}
             </div>
@@ -425,13 +425,12 @@ export function PostsScreen({
               {lockBusy === p.id ? "Locking…" : "🔒 Lock this post"}
             </button>
           )}
-          {/* A taken post is closed to everyone else: no Call, no number. The agent who
-              took it keeps his way to the customer, without the digits on screen. On his
-              own post there is no Call either: that number is his own. */}
-          {p.customer_id !== profile.id && (!p.locked_by || p.locked_by === profile.id) && (
+          {/* A taken post belongs to the agent who holds its key: he keeps the number and
+              the Call. Everyone else gets neither once it is taken. */}
+          {(!p.locked_by || p.locked_by === profile.id) && (
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
-                {p.locked_by ? "Call" : `Call ${postPhone(p)}`}
+                {`Call ${postPhone(p)}`}
               </a>
               {/* Message is the agent's: it writes to the customer who posted. It goes
                   away once the post is taken, and the customer never has it on his own. */}
