@@ -426,8 +426,9 @@ export function PostsScreen({
             </button>
           )}
           {/* A taken post is closed to everyone else: no Call, no number. The agent who
-              took it keeps his way to the customer, without the digits on screen. */}
-          {(!p.locked_by || p.locked_by === profile.id) && (
+              took it keeps his way to the customer, without the digits on screen. On his
+              own post there is no Call either: that number is his own. */}
+          {p.customer_id !== profile.id && (!p.locked_by || p.locked_by === profile.id) && (
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
                 {p.locked_by ? "Call" : `Call ${postPhone(p)}`}
