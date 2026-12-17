@@ -5,7 +5,7 @@ import { openBusiness } from "./App";
 import { Thread } from "./Messages";
 import { PostsScreen } from "./Posts";
 import { WorkerHome } from "./Worker";
-import { initials, starText } from "./types";
+import { initials, istToday, starText } from "./types";
 import { inDistricts, viewDistricts } from "./Districts";
 import type { Business, District, InchargeCard, Profile, WorkerCard } from "./types";
 
@@ -42,6 +42,8 @@ export function HomeScreen({
   // What other people gave each agent, and the star this customer gave him.
   const [ratings, setRatings] = useState<Record<string, { stars: number; votes: number }>>({});
   const [myStars, setMyStars] = useState<Record<string, number>>({});
+  // Which agents this customer may rate at all: a star is only for work that is over.
+  const [rateable, setRateable] = useState<Record<string, boolean>>({});
   const [ratingBusy, setRatingBusy] = useState("");
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
@@ -81,6 +83,21 @@ export function HomeScreen({
         m[x.agent_id] = x.stars;
       });
       setMyStars(m);
+    }
+    // A star is only for work that is already over: the customer can rate an agent
+    // whose claimed post of his has passed. Nothing else is offered.
+    if (isCustomer) {
+      const { data: cp } = await supabase
+        .from("customer_posts")
+        .select("locked_by")
+        .eq("customer_id", profile.id)
+        .not("locked_by", "is", null)
+        .lt("event_date", istToday());
+      const r: Record<string, boolean> = {};
+      ((cp as { locked_by: string | null }[]) ?? []).forEach((p) => {
+        if (p.locked_by) r[p.locked_by] = true;
+      });
+      setRateable(r);
     }
     const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
     setIncharges(inDistricts((il as InchargeCard[]) ?? [], ids, (i) => i.district_id));
@@ -182,7 +199,7 @@ export function HomeScreen({
                   {/* A person cannot rate his own listing, so the stars are not offered
                       on it at all: the platform refuses that row and the red error made
                       a working screen look broken. */}
-                  {isCustomer && b.owner_id !== profile.id && (
+                  {isCustomer && b.owner_id !== profile.id && (rateable[b.owner_id] || !!myStars[b.owner_id]) && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 4px 8px" }}>
                       <span className="meta">{myStars[b.owner_id] ? "Your rating" : "Rate this agent"}</span>
                       {[1, 2, 3, 4, 5].map((n) => (

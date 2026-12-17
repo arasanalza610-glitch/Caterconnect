@@ -11,6 +11,8 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [pending, setPending] = useState<Record<string, string>>({});
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
+  // Which workers worked a point of mine that is already over: only they can be starred.
+  const [rateable, setRateable] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
@@ -47,6 +49,24 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
       gmap[r.worker_id] = true;
     });
     setMyStars(gmap);
+    const { data: myJobs } = await supabase
+      .from("jobs")
+      .select("id")
+      .or(`owner_id.eq.${profile.id},claimed_by.eq.${profile.id}`)
+      .lt("work_date", istToday());
+    const jids = ((myJobs as { id: string }[]) ?? []).map((j) => j.id);
+    const rmap: Record<string, boolean> = {};
+    if (jids.length > 0) {
+      const { data: ap } = await supabase
+        .from("job_applications")
+        .select("worker_id")
+        .in("job_id", jids)
+        .eq("status", "accepted");
+      ((ap as { worker_id: string }[]) ?? []).forEach((a) => {
+        rmap[a.worker_id] = true;
+      });
+    }
+    setRateable(rmap);
     setLoading(false);
   };
 
@@ -161,11 +181,11 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
                 </button>
                 {myStars[w.id] ? (
                   <button className="ghost" disabled>Star given</button>
-                ) : (
+                ) : rateable[w.id] ? (
                   <button className="ghost" disabled={busy === w.id || preview} onClick={() => void giveStar(w)}>
                     {busy === w.id ? "Saving…" : "Give star"}
                   </button>
-                )}
+                ) : null}
               </div>
             )}
             {w.id !== profile.id && (

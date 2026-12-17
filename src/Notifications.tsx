@@ -32,11 +32,13 @@ export function NotificationsScreen({
   onBack,
   onOpenThread,
   onOpenBusiness,
+  onOpenWork,
 }: {
   profile: Profile;
   onBack: () => void;
   onOpenThread?: (actorId: string) => void;
   onOpenBusiness?: (businessId: string) => void;
+  onOpenWork?: () => void;
 }) {
   const [rows, setRows] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,7 +86,9 @@ export function NotificationsScreen({
           // visit opens that listing.
           const openThread = n.kind === "message" && !!n.actor_id && !!onOpenThread;
           const openListing = !!n.business_id && !!onOpenBusiness;
-          const canOpen = openThread || openListing;
+          // New work opens the work itself, which is where the job can be taken.
+          const openWork = n.kind === "job" && !!onOpenWork;
+          const canOpen = openThread || openListing || openWork;
           const inner = (
             <>
               <div style={{ minWidth: 0, textAlign: "left" }}>
@@ -101,6 +105,7 @@ export function NotificationsScreen({
               key={n.id}
               onClick={() => {
                 if (openThread) onOpenThread?.(n.actor_id as string);
+                else if (openWork) onOpenWork?.();
                 else if (openListing) onOpenBusiness?.(n.business_id as string);
               }}
             >

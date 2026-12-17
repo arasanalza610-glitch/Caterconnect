@@ -675,6 +675,7 @@ export default function App() {
             setTab("messages");
           }}
           onOpenBusiness={(id) => openBusiness(id)}
+          onOpenWork={() => setTab(homeTab)}
         />
       ) : activeTab === "contractors" ? (
         <ContractorsList profile={profile} districts={districts} />
