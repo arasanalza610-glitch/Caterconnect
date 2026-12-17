@@ -24,7 +24,7 @@ button.tiny{padding:2px 6px;font-size:11px;margin:2px 0 0}
 .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .item h3{margin:0 0 2px;font-size:16px}
 .item .meta{color:var(--muted);font-size:12px}
-.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin:6px 6px 0 0}
+.tag{display:inline-block;flex:0 0 auto;white-space:nowrap;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin:6px 6px 0 0}
 .tag.platform{color:#fdba74;border-color:#9a3412;background:#1f1206;margin-bottom:6px}
 /* Five tabs have to share a 390px phone on one row, so the labels are short and the gaps are tight. */
 .tabs{display:flex;gap:5px;margin:12px 0;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
