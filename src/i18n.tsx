@@ -114,6 +114,8 @@ const PATTERNS: Pattern[] = [
   { re: /^(\d+) of (\d+) confirmed$/, ta: (m) => `${m[2]}-ல ${m[1]} பேர் உறுதி` },
   { re: /^(\d+) said they will come$/, ta: (m) => `${m[1]} பேர் வருவதா சொல்லியிருக்காங்க` },
   { re: /^· (\d+) said they will come$/, ta: (m) => `· ${m[1]} பேர் வருவதா சொல்லியிருக்காங்க` },
+  { re: /^New work in your district$/, ta: () => `உங்க பகுதியில புது வேலை` },
+  { re: /^(.+) posted (.+) on (.+)$/, ta: (m) => `${m[1]} ${m[2]}-ஐ ${m[3]}-ல போட்டாங்க` },
   { re: /^₹([\d,]+) per person · Total ₹([\d,]+)$/, ta: (m) => `ஒருத்தருக்கு ₹${m[1]} · மொத்தம் ₹${m[2]}` },
   { re: /^₹([\d,]+) per person$/, ta: (m) => `ஒருத்தருக்கு ₹${m[1]}` },
   {
