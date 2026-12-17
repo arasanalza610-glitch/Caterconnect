@@ -345,12 +345,14 @@ function OpenWork({
     setLoading(true);
     setErr("");
     await supabase.rpc("close_past_jobs");
-    const q = supabase
+    const base = supabase
       .from("jobs")
       .select("*")
       .eq("status", "open")
-      .gte("work_date", new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }))
-      .order("work_date", { ascending: true });
+      .gte("work_date", new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
+    // An incharge's work is what the agents pass down to him. The points he makes
+    // himself are his own list, on Points, not here.
+    const q = (isIncharge ? base.eq("created_by_role", "owner") : base).order("work_date", { ascending: true });
     const { data, error } = await q.limit(100);
     if (error) setErr(error.message);
     // Only the districts this worker picked, the same rule the whole app follows.

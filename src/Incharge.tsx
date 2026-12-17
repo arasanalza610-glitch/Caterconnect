@@ -270,7 +270,14 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     };
     const { error } = editing
       ? await supabase.from("jobs").update(fields).eq("id", editing.id)
-      : await supabase.from("jobs").insert({ ...fields, owner_id: profile.id, status: "open" });
+      : await supabase.from("jobs").insert({
+          ...fields,
+          owner_id: profile.id,
+          status: "open",
+          // Which role made the point: an incharge's work list carries the points
+          // agents make, not the ones he makes himself.
+          created_by_role: profile.role,
+        });
     setBusy(false);
     if (error) return setErr(error.message);
     setSaved(editing ? "Saved." : "Service point created. Workers in your district can see it and apply.");
