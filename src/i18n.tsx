@@ -68,6 +68,17 @@ const PATTERNS: Pattern[] = [
     re: /^Already claimed by (.+)$/,
     ta: (m) => `ஏற்கனவே ${m[1]} எடுத்துட்டாங்க`,
   },
+  // The work card carries a name, a number and a count, so each of those is a pattern.
+  {
+    re: /^Posted by (.+) · up for (\d+) days?$/,
+    ta: (m) => `${m[1]} எழுதியது · ${m[2]} நாள் இருக்கும்`,
+  },
+  { re: /^(\d+) people to cook for$/, ta: (m) => `${m[1]} பேருக்கு சமைக்கணும்` },
+  { re: /^(\d+) people needed$/, ta: (m) => `${m[1]} ஆட்கள் தேவை` },
+  { re: /^(\d+) people$/, ta: (m) => `${m[1]} பேர்` },
+  { re: /^Contact: (.+)$/, ta: (m) => `தொடர்பு: ${m[1]}` },
+  { re: /^Call (.+)$/, ta: (m) => `கூப்பிடு ${m[1]}` },
+  { re: /^Food: (.+)$/, ta: (m) => `சாப்பாடு: ${m[1]}` },
 ];
 
 const ATTRS = ["placeholder", "title", "aria-label", "alt"] as const;

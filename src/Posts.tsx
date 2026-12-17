@@ -25,6 +25,7 @@ type Post = {
   locked_at: string | null;
   expires_at: string;
   customer_name: string | null;
+  locked_by_name: string | null;
 };
 
 // A padlock drawn here, not an emoji: an emoji keeps its own colour, so an open
@@ -401,7 +402,7 @@ export function PostsScreen({
             <span className="tag">{ROLE_LABEL[(creators[p.id]?.role ?? "customer") as Role]}</span>
           </div>
           <div className="meta" style={{ marginTop: 4 }}>
-            {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"}· up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
+            {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
           </div>
           {/* The number always shows, on his own post too: an old post that was written
               before the field existed falls back to the number on his profile. */}
@@ -414,7 +415,7 @@ export function PostsScreen({
           )}
           {p.locked_by && (
             <p className="ok" style={{ margin: "8px 0 0" }}>
-              {`Already claimed by ${lockNames[p.locked_by] || "an agent"}`}
+              {`Already claimed by ${lockNames[p.locked_by] || p.locked_by_name || "an agent"}`}
             </p>
           )}
           {/* The agent role sees the lock on every post he holds a key for, his own post
