@@ -507,6 +507,7 @@ export const TA: Record<string, string> = {
   "· up for": "· இருக்கும்",
   "Work you have taken": "நீங்க எடுத்த வேலை",
   "Post again": "மறுபடியும் போடு",
+  "You're coming · waiting for the incharge to confirm": "நீங்க வரீங்க · இன்சார்ஜ் உறுதி செய்ய காத்திருக்கு",
   "Message the agent": "முகவருக்கு செய்தி",
   "Confirm": "உறுதி செய்",
   "· current": "· தற்போதைய",
