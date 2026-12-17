@@ -322,6 +322,7 @@ export function HomeScreen({
               profile={profile}
               other={threadWith.id}
               otherName={threadWith.full_name || "Incharge"}
+              otherRole="incharge"
               onClose={() => setThreadWith(null)}
             />
           </div>

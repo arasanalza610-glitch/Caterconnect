@@ -73,7 +73,7 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
               )}
             </div>
             {open?.id === i.id && (
-              <Thread profile={profile} other={i.id} otherName={i.full_name || "Incharge"} onClose={() => setOpen(null)} />
+              <Thread profile={profile} other={i.id} otherName={i.full_name || "Incharge"} otherRole="incharge" onClose={() => setOpen(null)} />
             )}
           </div>
         ))}

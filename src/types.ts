@@ -328,6 +328,9 @@ export type ChatMessage = {
   // A plain message, or the key a customer hands to an agent so that agent can
   // take the customer's post.
   kind: string;
+  // The role on the other side of this thread. A conversation belongs to a pair
+  // of roles, so the same two people can hold more than one thread.
+  to_role?: string | null;
   created_at: string;
   // Set when the sender changed the words after sending it.
   edited_at?: string | null;

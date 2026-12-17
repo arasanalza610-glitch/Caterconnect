@@ -208,7 +208,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
             )}
           </div>
           {msgOpen && !b.is_platform && (
-            <Thread profile={profile} other={b.owner_id} otherName={b.name} onClose={() => setMsgOpen(false)} />
+            <Thread profile={profile} other={b.owner_id} otherName={b.name} otherRole="owner" onClose={() => setMsgOpen(false)} />
           )}
         </div>
       )}

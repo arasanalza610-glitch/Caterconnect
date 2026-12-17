@@ -91,7 +91,9 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
     const targets = rows.filter((w) => w.id !== profile.id);
     let sent = 0;
     for (const w of targets) {
-      const { error } = await supabase.from("messages").insert({ from_id: profile.id, to_id: w.id, from_role: profile.role, body: bulkText.trim() });
+      const { error } = await supabase
+        .from("messages")
+        .insert({ from_id: profile.id, to_id: w.id, from_role: "incharge", to_role: "worker", body: bulkText.trim() });
       if (!error) sent += 1;
     }
     setBulkBusy(false);
@@ -174,7 +176,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
               </div>
             )}
             {open === w.id && (
-              <Thread profile={profile} other={w.id} otherName={w.full_name || "Worker"} onClose={() => setOpen(null)} />
+              <Thread profile={profile} other={w.id} otherName={w.full_name || "Worker"} otherRole="worker" onClose={() => setOpen(null)} />
             )}
           </div>
         ))}
@@ -633,6 +635,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
               profile={profile}
               other={threadWith.id}
               otherName={threadWith.name}
+              otherRole="worker"
               onClose={() => setThreadWith(null)}
             />
           </div>

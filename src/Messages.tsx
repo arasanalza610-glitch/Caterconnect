@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
-import type { ChatMessage, Profile } from "./types";
+import { ROLE_LABEL } from "./types";
+import type { ChatMessage, Profile, Role } from "./types";
 
 
 function timeShort(iso: string) {
@@ -18,6 +19,8 @@ export function Thread({
   profile,
   other,
   otherName,
+  otherRole,
+  myRole,
   onClose,
   postId,
   readOnly,
@@ -25,19 +28,24 @@ export function Thread({
   profile: Profile;
   other: string;
   otherName: string;
+  // A conversation belongs to a pair of roles: the role you speak as here, and the
+  // role you are speaking to. The same two people can hold several threads.
+  otherRole: Role;
+  myRole?: Role;
   onClose?: () => void;
   // The post this chat is about. A key is given for one post, so the key button
   // only exists on a chat opened from a post.
   postId?: string;
   readOnly?: boolean;
 }) {
+  // The role this thread is read and written in: the one it was opened from, which
+  // is the role you are in unless the Messages tab opened it for another role.
+  const role: Role = myRole ?? profile.role;
   const preview = false;
   const [rows, setRows] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  // The key a customer hands over so an agent can take his post.
-  const [otherRoles, setOtherRoles] = useState<string[]>([]);
   const [askKey, setAskKey] = useState(false);
   const [keyGiven, setKeyGiven] = useState(false);
   // Which of the customer's posts this key is for. Opened from a post it is known;
@@ -57,8 +65,11 @@ export function Thread({
   const load = async () => {
     const { data, error } = await supabase
       .from("messages")
-      .select("id,from_id,to_id,from_role,body,kind,created_at,edited_at,read_at")
-      .or(`and(from_id.eq.${profile.id},to_id.eq.${other}),and(from_id.eq.${other},to_id.eq.${profile.id})`)
+      .select("id,from_id,to_id,from_role,to_role,body,kind,created_at,edited_at,read_at")
+      .or(
+        `and(from_id.eq.${profile.id},to_id.eq.${other},from_role.eq.${role},to_role.eq.${otherRole}),` +
+          `and(from_id.eq.${other},to_id.eq.${profile.id},from_role.eq.${otherRole},to_role.eq.${role})`
+      )
       .order("created_at");
     if (error) return setErr(error.message);
     setRows((data as ChatMessage[]) ?? []);
@@ -73,17 +84,9 @@ export function Thread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [other, profile.id, post]);
 
-  // Who is on the other side, and whether this customer already handed him the key.
+  // Whether this customer already handed this agent the key for this work.
   useEffect(() => {
     let alive = true;
-    // A customer cannot read an agent's profile row, and an agent cannot read a
-    // customer's, so the role comes through a function that answers just this.
-    // The key is offered to someone who can take a post, so the question is which
-    // roles he holds, not which one he happens to be in right now: an agent sitting
-    // in his customer role is still an agent.
-    void supabase.rpc("person_roles", { p: other }).then(({ data }) => {
-      if (alive) setOtherRoles(((data as string[] | null) ?? []) as string[]);
-    });
     void supabase
       .from("agent_keys")
       .select("agent_id")
@@ -101,7 +104,7 @@ export function Thread({
 
   // The customer's own posts, so a key given from the message list can name one.
   useEffect(() => {
-    if (profile.role !== "customer" || postId) return;
+    if (role !== "customer" || postId) return;
     let alive = true;
     void supabase
       .from("customer_posts")
@@ -117,7 +120,7 @@ export function Thread({
     return () => {
       alive = false;
     };
-  }, [profile.id, profile.role, postId]);
+  }, [profile.id, role, postId]);
 
   const giveKey = async () => {
     setAskKey(false);
@@ -151,7 +154,7 @@ export function Thread({
     }
     const { error: msgErr } = await supabase
       .from("messages")
-      .insert({ from_id: profile.id, to_id: other, from_role: profile.role, body: "Key given", kind: "key" });
+      .insert({ from_id: profile.id, to_id: other, from_role: role, to_role: otherRole, body: "Key given", kind: "key" });
     setBusy(false);
     if (msgErr) return setErr(msgErr.message);
     setKeyGiven(true);
@@ -173,7 +176,9 @@ export function Thread({
       setBusy(false);
       return setErr("This person is no longer on heartyhands.");
     }
-    const { error } = await supabase.from("messages").insert({ from_id: profile.id, to_id: other, from_role: profile.role, body: text.trim() });
+    const { error } = await supabase
+      .from("messages")
+      .insert({ from_id: profile.id, to_id: other, from_role: role, to_role: otherRole, body: text.trim() });
     setBusy(false);
     if (error) {
       if (error.code === "23503") return setErr("This person is no longer on heartyhands.");
@@ -224,7 +229,7 @@ export function Thread({
         {rows.map((m) => (
           <div
             key={m.id}
-            className={(m.from_id === profile.id && (!m.from_role || m.from_role === profile.role) ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
+            className={(m.from_id === profile.id ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
           >
             {m.kind === "key" ? "🔑 Key given" : m.body}
             <span className="bubble-time">
@@ -248,7 +253,7 @@ export function Thread({
       {err && <p className="err">{err}</p>}
       {readOnly && <></>}
       {!readOnly && <div className="thread-send">
-        {profile.role === "customer" && otherRoles.includes("owner") && (!!post || myPosts.length > 0) && (
+        {role === "customer" && otherRole === "owner" && (!!post || myPosts.length > 0) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
@@ -279,8 +284,8 @@ export function Thread({
         </button>
       </div>}
 
-      {profile.role === "customer" &&
-        otherRoles.includes("owner") &&
+      {role === "customer" &&
+        otherRole === "owner" &&
         !post &&
         postsLoaded &&
         myPosts.length === 0 && (
@@ -395,7 +400,17 @@ export function Thread({
   );
 }
 
-type ThreadRow = { other: string; name: string; last: string; at: string; unread: number };
+// One row per role pair: the same person can hold a customer thread and an incharge
+// thread with you, and they are not the same conversation.
+type ThreadRow = {
+  other: string;
+  myRole: Role;
+  otherRole: Role;
+  name: string;
+  last: string;
+  at: string;
+  unread: number;
+};
 
 
 export function MessagesScreen({
@@ -416,17 +431,22 @@ export function MessagesScreen({
     // Only this person's own conversations, whatever the account's permissions are.
     const { data } = await supabase
       .from("messages")
-      .select("id,from_id,to_id,body,created_at,read_at")
+      .select("id,from_id,to_id,from_role,to_role,body,created_at,read_at")
       .or(`from_id.eq.${profile.id},to_id.eq.${profile.id}`)
       .order("created_at", { ascending: false })
       .limit(300);
     const list = (data as ChatMessage[]) ?? [];
     const map = new Map<string, ThreadRow>();
     for (const m of list) {
-      const other = m.from_id === profile.id ? m.to_id : m.from_id;
-      const cur = map.get(other);
+      const mine = m.from_id === profile.id;
+      const other = mine ? m.to_id : m.from_id;
+      // The role on each side of this message decides which thread it belongs to.
+      const myRole = ((mine ? m.from_role : m.to_role) ?? profile.role) as Role;
+      const otherRole = ((mine ? m.to_role : m.from_role) ?? "customer") as Role;
+      const key = `${other}|${myRole}|${otherRole}`;
+      const cur = map.get(key);
       const unread = m.to_id === profile.id && !m.read_at ? 1 : 0;
-      if (!cur) map.set(other, { other, name: "", last: m.body, at: m.created_at, unread });
+      if (!cur) map.set(key, { other, myRole, otherRole, name: "", last: m.body, at: m.created_at, unread });
       else cur.unread += unread;
     }
     for (const row of Array.from(map.values())) {
@@ -443,21 +463,16 @@ export function MessagesScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.id]);
 
-  // Coming from a notification: open that conversation straight away.
+  // Coming from a notification: open the newest conversation with that person,
+  // whichever pair of roles it belongs to.
   useEffect(() => {
-    if (!openWith) return;
-    let alive = true;
-    (async () => {
-      const { data } = await supabase.rpc("chat_name", { p_id: openWith });
-      if (!alive) return;
-      setOpen({ other: openWith, name: typeof data === "string" ? data : "Conversation", last: "", at: "", unread: 0 });
-      onOpened?.();
-    })();
-    return () => {
-      alive = false;
-    };
+    if (!openWith || rows.length === 0) return;
+    const row = rows.find((r) => r.other === openWith);
+    if (!row) return;
+    setOpen(row);
+    onOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openWith]);
+  }, [openWith, rows.length]);
 
   if (open) {
     return (
@@ -465,6 +480,8 @@ export function MessagesScreen({
         profile={profile}
         other={open.other}
         otherName={open.name || "Conversation"}
+        otherRole={open.otherRole}
+        myRole={open.myRole}
         onClose={() => {
           setOpen(null);
           void load();
@@ -479,9 +496,10 @@ export function MessagesScreen({
       {!loading && rows.length === 0 && <p className="empty">No messages yet.</p>}
       <div className="list">
         {rows.map((r) => (
-          <button key={r.other} className="item thread-row" onClick={() => setOpen(r)}>
+          <button key={`${r.other}|${r.myRole}|${r.otherRole}`} className="item thread-row" onClick={() => setOpen(r)}>
             <div style={{ minWidth: 0 }}>
               <b>{r.name || "Conversation"}</b>
+              <div className="meta">{`${ROLE_LABEL[r.myRole]} → ${ROLE_LABEL[r.otherRole]}`}</div>
               <div className="meta">{r.last.slice(0, 80)}</div>
             </div>
             {r.unread > 0 && <span className="dot" />}

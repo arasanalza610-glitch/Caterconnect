@@ -237,6 +237,7 @@ export function PostsScreen({
         profile={profile}
         other={openWith.id}
         otherName={openWith.name}
+        otherRole="customer"
         postId={openWith.postId}
         onClose={() => setOpenWith(null)}
       />
