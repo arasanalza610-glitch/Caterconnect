@@ -115,6 +115,11 @@ const PATTERNS: Pattern[] = [
   { re: /^(\d+) said they will come$/, ta: (m) => `${m[1]} பேர் வருவதா சொல்லியிருக்காங்க` },
   { re: /^₹([\d,]+) per person · Total ₹([\d,]+)$/, ta: (m) => `ஒருத்தருக்கு ₹${m[1]} · மொத்தம் ₹${m[2]}` },
   { re: /^₹([\d,]+) per person$/, ta: (m) => `ஒருத்தருக்கு ₹${m[1]}` },
+  {
+    re: /^Your pay ₹([\d,]+) · (\d+) people for this event$/,
+    ta: (m) => `உங்களுக்கு ₹${m[1]} · இந்த வேலைக்கு ${m[2]} பேர்`,
+  },
+  { re: /^(\d+) yrs$/, ta: (m) => `${m[1]} வயது` },
 ];
 
 const ATTRS = ["placeholder", "title", "aria-label", "alt"] as const;
