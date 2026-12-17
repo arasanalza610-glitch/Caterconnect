@@ -221,7 +221,7 @@ export const TA: Record<string, string> = {
   "I'll come": "நான் வரேன்",
   "I'm not coming": "நான் வரல",
   "I'll come · waiting for the incharge to message and confirm": "நான் வரேன் · பொறுப்பாளர் message பண்ணி உறுதி பண்ணுவாங்க",
-  "Noted. The incharge will message you to confirm, and then add you to the event group.": "நான் வரேன் noted. பொறுப்பாளர் message பண்ணி உறுதி பண்ணி, அப்புறம் event group-ல சேர்ப்பாங்க.",
+  "Noted. The incharge will message you to confirm, and then add you to the event group.": "சரி, குறிச்சிட்டேன். பொறுப்பாளர் கூப்பிட்டு உறுதி பண்ணிட்டு, அப்புறம் நிகழ்வு குழுவுல சேர்ப்பாங்க.",
   "Noted. You can say I will come again any time.": "நான் வரல noted. எப்போ வேணும்னாலும் திரும்ப 'நான் வரேன்' சொல்லலாம்.",
   "How many people to cook for": "எத்தனை பேருக்கு சமைக்கணும்",
   "Fills itself": "தானா வரும்",
