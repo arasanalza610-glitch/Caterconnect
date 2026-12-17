@@ -152,18 +152,22 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
               </div>
             </div>
             {w.skills && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{w.skills}</p>}
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="ghost" onClick={() => setOpen(open === w.id ? null : w.id)}>
-                {open === w.id ? "Close message" : "Message"}
-              </button>
-              {myStars[w.id] ? (
-                <button className="ghost" disabled>Star given</button>
-              ) : (
-                <button className="ghost" disabled={busy === w.id || preview} onClick={() => void giveStar(w)}>
-                  {busy === w.id ? "Saving…" : "Give star"}
+            {/* Your own card carries no Message and no star: you cannot message or
+                star yourself. */}
+            {w.id !== profile.id && (
+              <div className="row" style={{ marginTop: 8 }}>
+                <button className="ghost" onClick={() => setOpen(open === w.id ? null : w.id)}>
+                  {open === w.id ? "Close message" : "Message"}
                 </button>
-              )}
-            </div>
+                {myStars[w.id] ? (
+                  <button className="ghost" disabled>Star given</button>
+                ) : (
+                  <button className="ghost" disabled={busy === w.id || preview} onClick={() => void giveStar(w)}>
+                    {busy === w.id ? "Saving…" : "Give star"}
+                  </button>
+                )}
+              </div>
+            )}
             {w.id !== profile.id && (
               <div className="row" style={{ marginTop: 8 }}>
                 {pending[w.id] ? (
