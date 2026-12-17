@@ -27,6 +27,31 @@ type Entry = { ta: string; label?: boolean };
 const DICT: Record<string, Entry> = {};
 for (const [en, ta] of Object.entries(TA)) DICT[en] = { ta, label: LABELS[en] === true };
 
+const TA_WEEKDAY: Record<string, string> = {
+  Sunday: "ஞாயிறு",
+  Monday: "திங்கள்",
+  Tuesday: "செவ்வாய்",
+  Wednesday: "புதன்",
+  Thursday: "வியாழன்",
+  Friday: "வெள்ளி",
+  Saturday: "சனி",
+};
+
+const TA_MONTH: Record<string, string> = {
+  Jan: "ஜன",
+  Feb: "பிப்",
+  Mar: "மார்",
+  Apr: "ஏப்",
+  May: "மே",
+  Jun: "ஜூன்",
+  Jul: "ஜூலை",
+  Aug: "ஆக",
+  Sep: "செப்",
+  Oct: "அக்",
+  Nov: "நவ",
+  Dec: "டிச",
+};
+
 const PATTERNS: Pattern[] = [
   // Numbers inside a sentence need a pattern; the rest of the wording is fixed.
   {
@@ -79,6 +104,17 @@ const PATTERNS: Pattern[] = [
   { re: /^Contact: (.+)$/, ta: (m) => `தொடர்பு: ${m[1]}` },
   { re: /^Call (.+)$/, ta: (m) => `கூப்பிடு ${m[1]}` },
   { re: /^Food: (.+)$/, ta: (m) => `சாப்பாடு: ${m[1]}` },
+  // A date and a count read as one string, so each needs its own pattern.
+  {
+    re: /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), (\d+) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})( · (today|tomorrow))?$/,
+    ta: (m) =>
+      `${TA_WEEKDAY[m[1]]}, ${m[2]} ${TA_MONTH[m[3]]} ${m[4]}` +
+      (m[5] ? (m[6] === "today" ? " · இன்னைக்கு" : " · நாளைக்கு") : ""),
+  },
+  { re: /^(\d+) of (\d+) confirmed$/, ta: (m) => `${m[2]}-ல ${m[1]} பேர் உறுதி` },
+  { re: /^(\d+) said they will come$/, ta: (m) => `${m[1]} பேர் வருவதா சொல்லியிருக்காங்க` },
+  { re: /^₹([\d,]+) per person · Total ₹([\d,]+)$/, ta: (m) => `ஒருத்தருக்கு ₹${m[1]} · மொத்தம் ₹${m[2]}` },
+  { re: /^₹([\d,]+) per person$/, ta: (m) => `ஒருத்தருக்கு ₹${m[1]}` },
 ];
 
 const ATTRS = ["placeholder", "title", "aria-label", "alt"] as const;

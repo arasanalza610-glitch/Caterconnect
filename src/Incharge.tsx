@@ -122,7 +122,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
             />
             {bulkNote && <p className="ok">{bulkNote}</p>}
             <button disabled={bulkBusy || preview} onClick={() => void messageAll()}>
-              {bulkBusy ? "Sending…" : "Send to all " + rows.length + " workers"}
+              {bulkBusy ? "Sending…" : "Send to all " + rows.filter((w) => w.id !== profile.id).length + " workers"}
             </button>
             
           </div>
