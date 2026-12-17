@@ -485,9 +485,9 @@ function OpenWork({
                 <span className="tag">{ROLE_LABEL[(creators[j.id]?.role ?? "incharge") as Role]}</span>
               </div>
               <div className="meta">{who} · {j.people_needed} people needed</div>
-              {j.total_amount ? (
-                <div className="meta" style={{ marginTop: 4 }}>
-                  {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`}
+              {j.rate_per_person ? (
+                <div className="meta" style={{ marginTop: 4, fontWeight: 600 }}>
+                  {`Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}
                 </div>
               ) : null}
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
