@@ -413,15 +413,19 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             <label>Rate per person</label>
             <input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="400" inputMode="numeric" />
           </div>
-          <div>
-            <label>Total amount</label>
-            <input
-              value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
-              readOnly
-              placeholder="Fills itself"
-              style={{ opacity: 0.9 }}
-            />
-          </div>
+          {/* An incharge sets the rate; the total is worked out and saved behind the
+              scenes. An agent still sees the total as he types. */}
+          {profile.role !== "incharge" && (
+            <div>
+              <label>Total amount</label>
+              <input
+                value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
+                readOnly
+                placeholder="Fills itself"
+                style={{ opacity: 0.9 }}
+              />
+            </div>
+          )}
         </div>
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
