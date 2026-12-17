@@ -24,7 +24,7 @@ type Post = {
   locked_by: string | null;
   locked_at: string | null;
   expires_at: string;
-  profiles: { full_name: string | null; area: string | null; phone: string | null } | null;
+  customer_name: string | null;
 };
 
 // A padlock drawn here, not an emoji: an emoji keeps its own colour, so an open
@@ -46,7 +46,7 @@ function LockIcon({ shut }: { shut: boolean }) {
 
 // The number the agents ring: the one written on the post, or the one on the
 // customer's profile for a post written before the field existed.
-const postPhone = (p: Post) => (p.contact_phone && p.contact_phone.trim()) || (p.profiles?.phone ?? "") || "-";
+const postPhone = (p: Post) => (p.contact_phone && p.contact_phone.trim()) || "-";
 
 export function PostsScreen({
   profile,
@@ -113,7 +113,10 @@ export function PostsScreen({
       return;
     }
     setLoading(true);
-    const base = supabase.from("customer_posts").select("*, profiles(full_name, area, phone)");
+    // The view hands out the contact number only to the agent who holds the post's
+    // key. Everyone else gets the row with the number blank, so it never leaves the
+    // database in a payload they can read.
+    const base = supabase.from("customer_posts_visible").select("*");
     const { data, error } = await (mine
       ? base.eq("customer_id", profile.id)
       : base.gt("expires_at", new Date().toISOString()).eq("status", "open")
@@ -391,14 +394,14 @@ export function PostsScreen({
               <img className="avatar" style={{ width: 28, height: 28 }} src={creators[p.id].avatar ?? ""} alt="" />
             ) : (
               <div className="avatar empty-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>
-                {initials(creators[p.id]?.name || p.profiles?.full_name || "?")}
+                {initials(creators[p.id]?.name || p.customer_name || "?")}
               </div>
             )}
-            <span>{creators[p.id]?.name || p.profiles?.full_name || "a customer"}</span>
+            <span>{creators[p.id]?.name || p.customer_name || "a customer"}</span>
             <span className="tag">{ROLE_LABEL[(creators[p.id]?.role ?? "customer") as Role]}</span>
           </div>
           <div className="meta" style={{ marginTop: 4 }}>
-            {`Posted by ${creators[p.id]?.name || p.profiles?.full_name || "a customer"}${p.profiles?.area ? " · " + p.profiles.area : ""} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
+            {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"}· up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
           </div>
           {/* The number always shows, on his own post too: an old post that was written
               before the field existed falls back to the number on his profile. */}
@@ -438,7 +441,7 @@ export function PostsScreen({
                 <button
                   className="small"
                   style={{ flex: 1 }}
-                  onClick={() => setOpenWith({ id: p.customer_id, name: p.profiles?.full_name || "Customer", postId: p.id })}
+                  onClick={() => setOpenWith({ id: p.customer_id, name: p.customer_name || "Customer", postId: p.id })}
                 >
                   Message
                 </button>
