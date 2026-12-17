@@ -327,6 +327,9 @@ export function PostsScreen({
   const shown = onlyDistricts && onlyDistricts.length > 0
     ? posts.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
     : posts;
+  // An agent's own taken work, together in one place: what he has to deliver, when,
+  // and the number he took it for.
+  const taken = profile.role === "owner" ? shown.filter((p) => p.locked_by === profile.id) : [];
 
   return (
     <div>
@@ -371,6 +374,20 @@ export function PostsScreen({
       {sent && !canRead && <p className="ok">Post sent to the agents.</p>}
       {canRead && loading && <></>}
       {canRead && !loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
+
+      {canRead && taken.length > 0 && (
+        <div className="card">
+          <h2>Work you have taken</h2>
+          {taken.map((p) => (
+            <div key={p.id} style={{ marginTop: 8 }}>
+              <b>{p.event}</b>
+              <div className="meta">
+                {[p.event_date ? prettyDate(p.event_date) : "", p.area, `Call ${postPhone(p)}`].filter(Boolean).join(" · ")}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {canRead && shown.map((p) => (
         <div className="card" key={p.id}>
