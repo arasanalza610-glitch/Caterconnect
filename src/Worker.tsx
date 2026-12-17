@@ -404,6 +404,11 @@ function OpenWork({
     if (error) return setErr(error.message);
     if (data === "full") return setErr("Catering full. This event has enough people now.");
     if (data === "closed") return setErr("This event is closed.");
+    // Never say it is noted unless the server really took it: reload and show the truth.
+    if (data !== "ok") {
+      void load();
+      return setErr(data === "already" ? "You have already said you will come for this one." : "Could not save this. Please try again.");
+    }
     setMyApps((p) => ({ ...p, [job.id]: "applied" }));
     setSaved("Noted. The incharge will message you to confirm, and then add you to the event group.");
     void load();
@@ -511,10 +516,10 @@ function OpenWork({
               ) : mine === "accepted" ? (
                 <p className="ok" style={{ margin: "8px 0 0" }}>You are in the group for this event.</p>
               ) : mine && canVote ? (
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button className="small" disabled={busy || preview} onClick={() => void vote(j)}>
-                    I&apos;ll come ✓
-                  </button>
+                <div style={{ marginTop: 10 }}>
+                  <p className="ok" style={{ margin: "0 0 8px" }}>
+                    You&apos;re coming · waiting for the incharge to confirm
+                  </p>
                   <button className="ghost small" disabled={busy || preview} onClick={() => void unvote(j)}>
                     I&apos;m not coming
                   </button>
