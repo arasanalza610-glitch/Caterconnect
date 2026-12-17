@@ -169,6 +169,14 @@ export function PostsScreen({
     setWriting(true);
   };
 
+  // A catering customer books the same kind of function again. This puts the old
+  // post back in the form as a new one: the date is the only thing left to pick.
+  const again = (post: Post) => {
+    openEdit(post);
+    setEditing("");
+    setEventDate("");
+  };
+
   const remove = async (post: Post) => {
     setAskDelete(null);
     setMenu(null);
@@ -327,6 +335,9 @@ export function PostsScreen({
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>{menu.event}</h3>
             <button onClick={() => openEdit(menu)}>Edit</button>
+            <button className="ghost" onClick={() => again(menu)}>
+              Post again
+            </button>
             <button className="ghost" onClick={() => setAskDelete(menu)}>
               Delete
             </button>
