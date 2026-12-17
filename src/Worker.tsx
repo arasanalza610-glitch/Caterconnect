@@ -493,8 +493,8 @@ function OpenWork({
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
               {f && (
                 <div className="meta" style={{ marginTop: 4 }}>
-                  {f.confirmed} of {f.needed} confirmed
-                  {f.voted > f.confirmed ? " · " + f.voted + " said they will come" : ""}
+                  {`${f.confirmed} of ${f.needed} confirmed`}
+                  {f.voted > f.confirmed ? ` · ${f.voted} said they will come` : ""}
                 </div>
               )}
               {full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
