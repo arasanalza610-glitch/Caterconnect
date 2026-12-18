@@ -163,6 +163,9 @@ const textRecs = new WeakMap<Text, Rec>();
 const attrRecs = new WeakMap<Element, Map<string, Rec>>();
 
 function translateText(node: Text, lang: Lang) {
+  // The observer hands text nodes straight here, so the data-no-i18n mark is
+  // read from the ancestors here too, not only in translateTree.
+  if (node.parentElement && node.parentElement.closest("[data-no-i18n]")) return;
   const cur = node.nodeValue ?? "";
   const rec = textRecs.get(node);
   const src = rec && cur === rec.out ? rec.src : cur;
