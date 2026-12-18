@@ -63,21 +63,20 @@ export function firePop() {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-// The phone's own back walks the app's own screens. One history entry is always
-// held, so a back press arrives here instead of leaving the app: with somewhere to
-// go it goes there, at a root tab it holds him in the app once and lets the next
-// press close the app, which is the normal Android behaviour.
+// The phone's own back walks the app's own screens. One guard entry is always held,
+// so a back press arrives here instead of leaving the app: with internal history it
+// goes there and re-arms, at a root tab the first press only eats the guard and the
+// next one closes the app, which is what Android does everywhere else.
 export function HardwareBack({ run }: { run: (() => void) | null }) {
   const held = useRef(run);
   held.current = run;
-  const trapped = useRef(false);
-  const lastRootPop = useRef(0);
+  const guarded = useRef(false);
+  const mayExit = useRef(false);
 
   useEffect(() => {
-    const arm = () => {
-      if (trapped.current) return;
+    const guard = () => {
       window.history.pushState({ ccBack: 1 }, "");
-      trapped.current = true;
+      guarded.current = true;
     };
     const onPop = () => {
       // A popstate the app fired itself (the business page keeps its id in the
@@ -86,26 +85,32 @@ export function HardwareBack({ run }: { run: (() => void) | null }) {
         syntheticPops -= 1;
         return;
       }
-      trapped.current = false;
+      guarded.current = false;
       const fn = held.current;
       if (fn) {
         fn();
-        arm();
+        mayExit.current = false;
+        guard();
         return;
       }
-      // At a root tab: the first press keeps him in, the second one closes.
-      const now = Date.now();
-      if (now - lastRootPop.current < 2000) {
-        lastRootPop.current = 0;
+      // At a root tab. The guard is eaten once so he is not thrown out mid-use;
+      // the next press, with no guard left, closes the app.
+      if (mayExit.current) {
+        mayExit.current = false;
         return;
       }
-      lastRootPop.current = now;
-      arm();
+      mayExit.current = true;
+      guard();
     };
-    arm();
+    guard();
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+
+  // Going deeper into the app always starts the count again.
+  useEffect(() => {
+    if (run) mayExit.current = false;
+  }, [run]);
 
   return null;
 }

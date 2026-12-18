@@ -25,7 +25,7 @@ function keyBytes(base64: string) {
 export async function registerWorker() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
   try {
-    return await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+    return await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
   } catch {
     return null;
   }

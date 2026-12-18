@@ -25,6 +25,14 @@ function isIos() {
 
 // Settings is a short list of rows. Each row says what it is and nothing more;
 // the explaining lives on the screen the row opens.
+// Which build this phone is actually running: the loaded bundle carries its own
+// content hash in its name, so this is the honest answer to "am I on the new one?".
+function buildStamp() {
+  const el = document.querySelector('script[type="module"][src*="assets/"]') as HTMLScriptElement | null;
+  const m = el?.src.match(/index-([A-Za-z0-9_-]+)\.js/);
+  return m ? "Build " + m[1] : "";
+}
+
 export function SettingsScreen({
   profile,
   onBack,
@@ -184,6 +192,10 @@ export function SettingsScreen({
           <span className="chev">›</span>
         </button>
       )}
+
+      <p className="sub" data-no-i18n style={{ margin: "14px 2px 0", fontSize: 11, opacity: 0.45 }}>
+        {buildStamp()}
+      </p>
 
       <button
         className="setrow danger"

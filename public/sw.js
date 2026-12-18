@@ -1,14 +1,82 @@
-// heartyhands service worker: receives pushes and opens the site when one is tapped.
-self.addEventListener("install", () => {
-  self.skipWaiting();
+// heartyhands service worker.
+// One job: make sure a fix that is deployed actually reaches the phone, and keep
+// the app able to open when the phone is offline. The shell is network-first, so a
+// new build is picked up on the next load; hashed assets are cache-first, which is
+// safe because their name changes with their content.
+const VERSION = "v2";
+const CACHE = "heartyhands-" + VERSION;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const cache = await caches.open(CACHE);
+        await cache.add(new Request("./", { cache: "reload" }));
+      } catch {
+        // offline install: the first online load fills the cache
+      }
+      await self.skipWaiting();
+    })()
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n)));
+      await self.clients.claim();
+      const all = await self.clients.matchAll({ type: "window" });
+      all.forEach((c) => c.postMessage({ type: "sw-ready", version: VERSION }));
+    })()
+  );
 });
 
-// Kept so the browser treats the site as an installable app.
-self.addEventListener("fetch", () => {});
+self.addEventListener("message", (event) => {
+  if (event.data === "skip-waiting") void self.skipWaiting();
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // The page itself: always try the network first, so a new build is not hidden
+  // behind a cached copy. Only fall back to the cached shell when offline.
+  if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetch(req);
+          const cache = await caches.open(CACHE);
+          cache.put("./", fresh.clone()).catch(() => {});
+          return fresh;
+        } catch {
+          const cache = await caches.open(CACHE);
+          const hit = (await cache.match("./")) || (await cache.match(req));
+          if (hit) return hit;
+          return new Response("", { status: 503, statusText: "offline" });
+        }
+      })()
+    );
+    return;
+  }
+
+  // Files whose name carries their content hash never change under that name.
+  if (url.pathname.includes("/assets/")) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE);
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        const fresh = await fetch(req);
+        cache.put(req, fresh.clone()).catch(() => {});
+        return fresh;
+      })()
+    );
+  }
+});
 
 self.addEventListener("push", (event) => {
   let data = {};
