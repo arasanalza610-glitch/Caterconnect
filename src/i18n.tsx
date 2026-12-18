@@ -172,6 +172,7 @@ function translateText(node: Text, lang: Lang) {
 }
 
 function translateAttrs(el: Element, lang: Lang) {
+  if (el.closest("[data-no-i18n]")) return;
   let map = attrRecs.get(el);
   if (!map) {
     map = new Map();
@@ -189,14 +190,18 @@ function translateAttrs(el: Element, lang: Lang) {
 }
 
 function translateTree(root: Node, lang: Lang) {
+  // A subtree marked data-no-i18n stays exactly as it was written, including the
+  // nodes React adds into it later: the mark is read from the nearest ancestor.
   if (root.nodeType === Node.TEXT_NODE) {
+    const p = (root as Text).parentElement;
+    if (p && p.closest("[data-no-i18n]")) return;
     translateText(root as Text, lang);
     return;
   }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   const el = root as Element;
   if (SKIP_TAGS.has(el.tagName.toUpperCase())) return;
-  if (el.hasAttribute("data-no-i18n")) return;
+  if (el.closest("[data-no-i18n]")) return;
   translateAttrs(el, lang);
   const kids = el.childNodes;
   for (let i = 0; i < kids.length; i++) translateTree(kids[i], lang);
