@@ -29,12 +29,14 @@ export function SettingsScreen({
   profile,
   onBack,
   onLogout,
+  onSwitchRole,
 }: {
   profile: Profile;
   onBack: () => void;
   // Leaving a role is not leaving the account: this hands the person back to the
   // role list, still signed in.
   onLogout?: () => void;
+  onSwitchRole?: () => void;
 }) {
   const [ownerId, setOwnerId] = useState("");
   const [open, setOpen] = useState(false);
@@ -176,7 +178,19 @@ export function SettingsScreen({
 
       {note && <p className="sub" style={{ margin: "10px 2px 0" }}>{note}</p>}
 
-      <button className="setrow danger" type="button" style={{ marginTop: 18 }} onClick={() => (onLogout ? onLogout() : void supabase.auth.signOut())}>
+      {onSwitchRole && (
+        <button className="setrow" type="button" style={{ marginTop: 18 }} onClick={onSwitchRole}>
+          <span>Switch role</span>
+          <span className="chev">›</span>
+        </button>
+      )}
+
+      <button
+        className="setrow danger"
+        type="button"
+        style={{ marginTop: onSwitchRole ? 8 : 18 }}
+        onClick={() => (onLogout ? onLogout() : void supabase.auth.signOut())}
+      >
         Log out
       </button>
 

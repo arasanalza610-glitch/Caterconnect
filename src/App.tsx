@@ -394,7 +394,17 @@ export default function App() {
         onSignOut={() => {
           localStorage.removeItem("hh_role_exit");
           setRoleExit(false);
-          void supabase.auth.signOut();
+          void (async () => {
+            try {
+              await supabase.auth.signOut();
+            } catch {
+              // fall through to the wipe below
+            }
+            for (const k of Object.keys(localStorage)) {
+              if (k.includes("-auth-token") || k.startsWith("sb-")) localStorage.removeItem(k);
+            }
+            window.location.replace(window.location.pathname);
+          })();
         }}
       />
     );
@@ -637,9 +647,27 @@ export default function App() {
         <SettingsScreen
           profile={profile}
           onBack={() => setTab(settingsFrom)}
-          onLogout={() => {
+          onSwitchRole={() => {
             localStorage.setItem("hh_role_exit", "1");
             setRoleExit(true);
+          }}
+          onLogout={() => {
+            // Log out means the account, not just the role: the session is ended
+            // and the device forgets it, then the page is reloaded so nothing of
+            // the old session is left in memory.
+            localStorage.removeItem("hh_role_exit");
+            setRoleExit(false);
+            void (async () => {
+              try {
+                await supabase.auth.signOut();
+              } catch {
+                // a failed network call must not leave the account on this phone
+              }
+              for (const k of Object.keys(localStorage)) {
+                if (k.includes("-auth-token") || k.startsWith("sb-")) localStorage.removeItem(k);
+              }
+              window.location.replace(window.location.pathname);
+            })();
           }}
         />
       ) : activeTab === "home" ? (
