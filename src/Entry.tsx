@@ -186,12 +186,10 @@ export function LanguageGate({ profile, onDone }: { profile: Profile; onDone: ()
     await onDone();
   };
   return (
-    // The chooser is English too: it is the screen where the language is picked,
-    // so it cannot already be in one of them.
-    <div className="app" data-no-i18n>
+    <div className="app">
       <h1>Choose your language</h1>
-      <div className="setlist">
-        {(["ta", "en"] as Lang[]).map((l) => (
+      <div className="setlist" data-no-i18n>
+        {(["ta", "en", "mix"] as Lang[]).map((l) => (
           <button
             key={l}
             type="button"

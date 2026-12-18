@@ -122,7 +122,7 @@ export function SettingsScreen({
   if (langOpen) {
     return (
       <div className="setlist" data-no-i18n>
-        {(["ta", "en"] as Lang[]).map((l) => (
+        {(["ta", "en", "mix"] as Lang[]).map((l) => (
           <button
             key={l}
             type="button"
