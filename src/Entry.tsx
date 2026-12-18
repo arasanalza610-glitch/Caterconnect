@@ -40,7 +40,9 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="app">
+    // The way in is English on purpose: the language is picked after the account
+    // is made, so these two screens must not be translated.
+    <div className="app" data-no-i18n>
       <h1>heartyhands</h1>
       <></>
       <form className="card" onSubmit={submit}>
