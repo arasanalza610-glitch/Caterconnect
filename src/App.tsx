@@ -21,7 +21,7 @@ import { PostsScreen } from "./Posts";
 import { HomeScreen } from "./Home";
 import { SettingsScreen } from "./Settings";
 import { RoleHome } from "./RoleHome";
-import { BackButton } from "./Back";
+import { BackButton, TapBackArea } from "./Back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
@@ -526,6 +526,7 @@ export default function App() {
 
   return (
     <div className="app">
+      {back && <TapBackArea run={back.run} />}
       <div className="topbar">
       <div className="appbar">
         <div className="brand-wrap">

@@ -249,6 +249,8 @@ export const TA: Record<string, string> = {
   "Turn alerts on": "அறிவிப்பை ஆன் செய்",
   "Turn alerts off": "அறிவிப்பை ஆஃப் செய்",
   "Install app": "செயலியை நிறுவு",
+  "Switch role": "பாத்திரம் மாற்று",
+  "No service point is up right now.": "இப்போ எந்த வேலை இடமும் இல்ல.",
   "Install heartyhands": "heartyhands-ஐ நிறுவு",
   "How to install": "எப்படி நிறுவுவது",
   "Put heartyhands on your home screen so it opens like an app.": "heartyhands-ஐ ஹோம் திரையில் வைங்க, அப்போ அது செயலி மாதிரி திறக்கும்.",
