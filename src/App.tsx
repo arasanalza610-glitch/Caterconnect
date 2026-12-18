@@ -22,6 +22,7 @@ import { HomeScreen } from "./Home";
 import { SettingsScreen } from "./Settings";
 import { RoleHome } from "./RoleHome";
 import { BackButton, TapBackArea } from "./Back";
+import { HardwareBack, firePop } from "./back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
@@ -42,7 +43,7 @@ export function openBusiness(id: string) {
   const url = new URL(window.location.href);
   url.searchParams.set("b", id);
   window.history.pushState({}, "", url.toString());
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  firePop();
 }
 
 // A top-bar icon says nothing on its own, so a long press shows its name for a moment.
@@ -223,7 +224,7 @@ export default function App() {
     const url = new URL(window.location.href);
     url.searchParams.delete("b");
     window.history.pushState({}, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    firePop();
   };
 
   // An icon always goes where it points, however deep the screen is: any page
@@ -527,6 +528,7 @@ export default function App() {
   return (
     <div className="app">
       {back && <TapBackArea run={back.run} />}
+      <HardwareBack run={back ? back.run : null} />
       <div className="topbar">
       <div className="appbar">
         <div className="brand-wrap">

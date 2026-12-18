@@ -52,3 +52,60 @@ export function useBackHandler(label: string, run: (() => void) | null | undefin
     };
   }, [active, label, title]);
 }
+
+// The phone's own back button and the browser's back both arrive as popstate.
+// A programmatic popstate (the business page keeps its id in the URL) is marked
+// so it is not mistaken for the person pressing back.
+let syntheticPops = 0;
+
+export function firePop() {
+  syntheticPops += 1;
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+// The phone's own back walks the app's own screens. One history entry is always
+// held, so a back press arrives here instead of leaving the app: with somewhere to
+// go it goes there, at a root tab it holds him in the app once and lets the next
+// press close the app, which is the normal Android behaviour.
+export function HardwareBack({ run }: { run: (() => void) | null }) {
+  const held = useRef(run);
+  held.current = run;
+  const trapped = useRef(false);
+  const lastRootPop = useRef(0);
+
+  useEffect(() => {
+    const arm = () => {
+      if (trapped.current) return;
+      window.history.pushState({ ccBack: 1 }, "");
+      trapped.current = true;
+    };
+    const onPop = () => {
+      // A popstate the app fired itself (the business page keeps its id in the
+      // URL) is not the person pressing back.
+      if (syntheticPops > 0) {
+        syntheticPops -= 1;
+        return;
+      }
+      trapped.current = false;
+      const fn = held.current;
+      if (fn) {
+        fn();
+        arm();
+        return;
+      }
+      // At a root tab: the first press keeps him in, the second one closes.
+      const now = Date.now();
+      if (now - lastRootPop.current < 2000) {
+        lastRootPop.current = 0;
+        return;
+      }
+      lastRootPop.current = now;
+      arm();
+    };
+    arm();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  return null;
+}
