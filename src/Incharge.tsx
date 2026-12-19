@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
-import type { Application, District, Job, Profile, WorkerCard } from "./types";
+import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
 import { Thread } from "./Messages";
 
 
@@ -221,6 +221,10 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
   const [openApps, setOpenApps] = useState<string | null>(null);
+  // Handing a point to one named incharge instead of leaving it open to all.
+  const [assignFor, setAssignFor] = useState<Job | null>(null);
+  const [incharges, setIncharges] = useState<InchargeCard[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   const [threadWith, setThreadWith] = useState<{ id: string; name: string } | null>(null);
   // The three-dot menu on one of my own points, and the two things it offers.
   const [menu, setMenu] = useState<Job | null>(null);
@@ -278,6 +282,14 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       });
       setApps((prev) => ({ ...prev, ...byJob }));
     }
+    const { data: il } = await supabase.rpc("incharge_list", { p_district: null });
+    const ilist = (il as InchargeCard[]) ?? [];
+    setIncharges(ilist);
+    const nm: Record<string, string> = {};
+    ilist.forEach((r) => {
+      nm[r.id] = r.full_name || "Incharge";
+    });
+    setNames(nm);
     const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
     setWorkers((wl as WorkerCard[]) ?? []);
     setLoading(false);
@@ -372,6 +384,26 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setBusy(false);
     if (error) return setErr(error.message);
     setSaved("Closed. It is off the workers' list, and you still have the record.");
+    void load();
+  };
+
+  // The agent picks the incharge: from then on the point is that incharge's work.
+  const giveTo = async (job: Job, inch: InchargeCard) => {
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    const { data, error } = await supabase.rpc("assign_job_to_incharge", {
+      p_job: job.id,
+      p_incharge: inch.id,
+    });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "denied") return setErr("Only the one who put this work up can give it.");
+    if (data === "taken") return setErr("Someone already holds this work.");
+    if (data === "closed") return setErr("This work is closed.");
+    if (data === "not_incharge") return setErr("That person is not an incharge.");
+    setAssignFor(null);
+    setSaved("Given to " + (inch.full_name || "the incharge") + ". He sees it as his work now.");
     void load();
   };
 
@@ -557,6 +589,11 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                   </span>
                 )}
               </div>
+              {j.claimed_by && (
+                <p className="meta" style={{ margin: "6px 0 0" }}>
+                  {(j.assigned_by ? "Given to " : "Taken by ") + (names[j.claimed_by] || "an incharge")}
+                </p>
+              )}
               {/* One tap to confirm, right on the card: the men who said they will come. */}
               {openApps !== j.id &&
                 (apps[j.id] ?? []).filter((a) => a.status === "applied").length > 0 && (
@@ -578,6 +615,11 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                   </div>
                 )}
               <div className="row" style={{ marginTop: 8 }}>
+                {j.owner_id === profile.id && !j.claimed_by && !closed && (
+                  <button className="ghost" disabled={busy || preview} onClick={() => setAssignFor(j)}>
+                    Give to an incharge
+                  </button>
+                )}
                 <button className="ghost" onClick={() => void loadApps(j.id)}>
                   {openApps === j.id ? "Close the group" : "Worker group"}
                 </button>
@@ -670,6 +712,31 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           );
         })}
       </div>
+
+      {assignFor && (
+        <div className="sheet" onClick={() => setAssignFor(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Give this work to an incharge</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              He sees it as his own work, and nobody else can take it.
+            </p>
+            {incharges
+              .filter((i) => !assignFor.district_id || i.district_id === assignFor.district_id)
+              .map((i) => (
+                <button key={i.id} disabled={busy} onClick={() => void giveTo(assignFor, i)}>
+                  {(i.full_name || "Incharge") +
+                    (i.area ? " · " + i.area : "") +
+                    (i.stars > 0 ? " ★" + i.stars : "")}
+                </button>
+              ))}
+            {incharges.filter((i) => !assignFor.district_id || i.district_id === assignFor.district_id)
+              .length === 0 && <p className="sub">No incharge in this district yet.</p>}
+            <button className="ghost" onClick={() => setAssignFor(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
 
       {menu && (
         <div className="sheet" onClick={() => setMenu(null)}>

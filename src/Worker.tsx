@@ -500,7 +500,9 @@ function OpenWork({
               {full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
               {isIncharge && !isPast(j.work_date) && (
                 j.claimed_by === profile.id ? (
-                  <p className="ok" style={{ margin: "8px 0 0" }}>Yours · taken on this account</p>
+                  <p className="ok" style={{ margin: "8px 0 0" }}>
+                    {j.assigned_by ? "Given to you by the agent · yours to run" : "Yours · taken on this account"}
+                  </p>
                 ) : j.claimed_by ? (
                   <p className="meta" style={{ margin: "8px 0 0" }}>Taken by another incharge</p>
                 ) : j.owner_id === profile.id ? (
