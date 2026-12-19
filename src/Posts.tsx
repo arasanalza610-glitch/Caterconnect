@@ -499,23 +499,18 @@ export function PostsScreen({
           )}
           {/* The agent role sees the lock on every post he holds a key for, his own post
               included: on one account the same person can be the customer and the agent. */}
-          {/* A customer's post is taken with the key he hands over: the agent sees the
-              key on the card, and tapping it locks the post, which is what hides the
-              number and the messages. "I'll come" is for the work an owner posts. */}
-          {profile.role === "owner" && (
+          {/* The key itself is handed over in the chat, next to the message box, by the
+              customer. The card carries the lock that follows it: once the agent holds
+              the key he can shut the post, and shutting it hides the number and the
+              messages. "I'll come" belongs to the work an owner posts for workers. */}
+          {!p.locked_by && profile.role === "owner" && keyed.includes(p.id) && (
             <button
               className="small"
               style={{ marginTop: 10 }}
-              disabled={lockBusy === p.id || !!p.locked_by || !keyed.includes(p.id)}
+              disabled={lockBusy === p.id}
               onClick={() => void lockPost(p.id)}
             >
-              {lockBusy === p.id
-                ? "Locking…"
-                : p.locked_by === profile.id
-                ? "🔑 You hold the key"
-                : keyed.includes(p.id)
-                ? "🔑 Lock this post"
-                : "🔑 No key yet"}
+              {lockBusy === p.id ? "Locking…" : "🔒 Lock this post"}
             </button>
           )}
           {/* A taken post belongs to the agent who holds its key: he keeps the number and
