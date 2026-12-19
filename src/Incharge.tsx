@@ -276,8 +276,9 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         .select("id,job_id,worker_id,message,status,created_at,profiles(full_name,area,phone,skills,experience,age)")
         .in("job_id", voting)
         .in("status", ["applied", "accepted"]);
+      const filled = await withProfiles((ap as unknown as Application[]) ?? []);
       const byJob: Record<string, Application[]> = {};
-      ((ap as unknown as Application[]) ?? []).forEach((a) => {
+      filled.forEach((a) => {
         byJob[a.job_id] = [...(byJob[a.job_id] ?? []), a];
       });
       setApps((prev) => ({ ...prev, ...byJob }));
@@ -387,6 +388,32 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     void load();
   };
 
+  // The applicant's card: name, age, area, skills and number. Read through the
+  // narrow view that only returns people who applied to a point this person holds,
+  // so the incharge sees a real name instead of "Worker".
+  const withProfiles = async (rows: Application[]) => {
+    const missing = rows.filter((a) => !a.profiles).map((a) => a.worker_id);
+    if (missing.length === 0) return rows;
+    const { data: cards } = await supabase
+      .from("applicant_cards")
+      .select("id,full_name,area,phone,skills,experience,age")
+      .in("id", missing);
+    const map: Record<string, Application["profiles"]> = {};
+    ((cards as
+      | { id: string; full_name: string | null; area: string | null; phone: string | null; skills: string | null; experience: string | null; age: number | null }[]
+      | null) ?? []).forEach((c) => {
+      map[c.id] = {
+        full_name: c.full_name,
+        area: c.area,
+        phone: c.phone,
+        skills: c.skills,
+        experience: c.experience,
+        age: c.age,
+      };
+    });
+    return rows.map((a) => (a.profiles ? a : { ...a, profiles: map[a.worker_id] ?? null }));
+  };
+
   // The agent picks the incharge: from then on the point is that incharge's work.
   const giveTo = async (job: Job, inch: InchargeCard) => {
     setBusy(true);
@@ -459,7 +486,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       .eq("job_id", jobId)
       .order("created_at");
     if (error) return setErr(error.message);
-    setApps((p) => ({ ...p, [jobId]: (data as unknown as Application[]) ?? [] }));
+    const filled = await withProfiles((data as unknown as Application[]) ?? []);
+    setApps((p) => ({ ...p, [jobId]: filled }));
   };
 
   return (
