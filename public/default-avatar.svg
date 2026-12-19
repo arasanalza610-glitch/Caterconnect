@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Default profile photo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e2a3f"/>
+      <stop offset="1" stop-color="#141c2b"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9d3e2"/>
+      <stop offset="1" stop-color="#9fb0c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" fill="url(#bg)"/>
+  <circle cx="60" cy="46" r="22" fill="url(#skin)"/>
+  <path d="M18 120c0-23 19-38 42-38s42 15 42 38z" fill="url(#skin)"/>
+</svg>

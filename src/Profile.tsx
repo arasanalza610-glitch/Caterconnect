@@ -222,11 +222,16 @@ export function MyProfile({
       {!isCustomer && <label>Your photo</label>}
       {!isCustomer && (
         <div className="thumbs">
-          {avatar && (
-            <div className="thumb">
-              <img src={avatar} alt="" />
+          <div className="thumb">
+            <img src={avatar || "./default-avatar.svg"} alt="" />
+            {avatar && (
               <button type="button" className="link tiny" onClick={() => void adjust(avatar, "main")}>Adjust</button>
-            </div>
+            )}
+          </div>
+          {!avatar && (
+            <p className="sub" style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.35 }}>
+              Add a clear photo of your own face. Not a random picture.
+            </p>
           )}
         </div>
       )}
