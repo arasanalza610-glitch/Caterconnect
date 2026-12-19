@@ -66,9 +66,10 @@ export function Thread({
     const { data, error } = await supabase
       .from("messages")
       .select("id,from_id,to_id,from_role,to_role,body,kind,created_at,edited_at,read_at")
+      // One conversation per person: both directions, whatever role each was in.
       .or(
-        `and(from_id.eq.${profile.id},to_id.eq.${other},from_role.eq.${role},to_role.eq.${otherRole}),` +
-          `and(from_id.eq.${other},to_id.eq.${profile.id},from_role.eq.${otherRole},to_role.eq.${role})`
+        `and(from_id.eq.${profile.id},to_id.eq.${other}),` +
+          `and(from_id.eq.${other},to_id.eq.${profile.id})`
       )
       .order("created_at");
     if (error) return setErr(error.message);
@@ -442,10 +443,10 @@ export function MessagesScreen({
     for (const m of list) {
       const mine = m.from_id === profile.id;
       const other = mine ? m.to_id : m.from_id;
-      // The role on each side of this message decides which thread it belongs to.
+      // One conversation per person: the roles it was written in do not split it.
       const myRole = ((mine ? m.from_role : m.to_role) ?? profile.role) as Role;
       const otherRole = ((mine ? m.to_role : m.from_role) ?? "customer") as Role;
-      const key = `${other}|${myRole}|${otherRole}`;
+      const key = other;
       const cur = map.get(key);
       const unread = m.to_id === profile.id && !m.read_at ? 1 : 0;
       if (!cur) map.set(key, { other, myRole, otherRole, name: "", last: m.body, at: m.created_at, unread });
@@ -456,6 +457,10 @@ export function MessagesScreen({
     setRows(Array.from(map.values()));
     setLoading(false);
     for (const row of Array.from(map.values())) {
+      if (row.other === profile.id) {
+        row.name = "You";
+        continue;
+      }
       const { data: nm } = await supabase.rpc("chat_name", { p_id: row.other });
       if (typeof nm === "string") row.name = nm;
     }
@@ -494,9 +499,8 @@ export function MessagesScreen({
     );
   }
 
-  // The list belongs to the role you are in: the threads of the other roles stay out
-  // of it, unread dot and all.
-  const shown = rows.filter((r) => r.myRole === profile.role);
+  // One row per person, whatever role each message was written in.
+  const shown = rows;
 
   return (
     <div>
@@ -507,8 +511,7 @@ export function MessagesScreen({
           <button key={`${r.other}|${r.myRole}|${r.otherRole}`} className="item thread-row" onClick={() => setOpen(r)}>
             <div style={{ minWidth: 0 }}>
               <b>{r.name || "Conversation"}</b>
-              <div className="meta">{`${ROLE_LABEL[r.myRole]} → ${ROLE_LABEL[r.otherRole]}`}</div>
-              <div className="meta">{r.last.slice(0, 80)}</div>
+              <div className="meta">{`${ROLE_LABEL[r.otherRole]} · ${r.last.slice(0, 60)}`}</div>
             </div>
             {r.unread > 0 && <span className="dot" />}
           </button>
