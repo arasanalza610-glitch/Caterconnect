@@ -253,7 +253,9 @@ export function Thread({
       {err && <p className="err">{err}</p>}
       {readOnly && <></>}
       {!readOnly && <div className="thread-send">
-        {role === "customer" && otherRole === "owner" && (!!post || myPosts.length > 0) && (
+        {/* The key comes after the talk: it shows in the box only once the agent
+            has actually written to the customer. */}
+        {role === "customer" && otherRole === "owner" && rows.length > 0 && (!!post || myPosts.length > 0) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
