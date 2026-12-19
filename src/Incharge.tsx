@@ -250,7 +250,9 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     const { data } = await supabase
       .from("jobs")
       .select("*")
-      .eq("owner_id", profile.id)
+      // His own points, and the points he took from an agent: both need his
+      // one-tap confirm on the card.
+      .or(`owner_id.eq.${profile.id},claimed_by.eq.${profile.id}`)
       .order("work_date", { ascending: false })
       .limit(100);
     setMine((data as Job[]) ?? []);
@@ -520,14 +522,16 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             <div className="item" key={j.id}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                 <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1 }}>{prettyDate(j.work_date)}</div>
-                <button
-                  className="link tiny"
-                  style={{ width: "auto", margin: 0 }}
-                  aria-label="More"
-                  onClick={() => setMenu(j)}
-                >
-                  ⋯
-                </button>
+                {j.owner_id === profile.id && (
+                  <button
+                    className="link tiny"
+                    style={{ width: "auto", margin: 0 }}
+                    aria-label="More"
+                    onClick={() => setMenu(j)}
+                  >
+                    ⋯
+                  </button>
+                )}
               </div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
