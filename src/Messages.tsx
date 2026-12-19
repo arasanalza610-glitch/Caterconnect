@@ -51,6 +51,7 @@ export function Thread({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [askKey, setAskKey] = useState(false);
+  const [askClear, setAskClear] = useState(false);
   const [keyGiven, setKeyGiven] = useState(false);
   // Which of the customer's posts this key is for. Opened from a post it is known;
   // opened from the message list the customer picks the post first, because a key
@@ -69,7 +70,7 @@ export function Thread({
   const load = async () => {
     const { data, error } = await supabase
       .from("messages")
-      .select("id,from_id,to_id,from_role,to_role,body,kind,created_at,edited_at,read_at")
+      .select("id,from_id,to_id,from_role,to_role,body,kind,created_at,edited_at,read_at,deleted_for_all,hidden_for")
       // Only this pair of roles talks in this thread.
       .or(
         `and(from_id.eq.${profile.id},to_id.eq.${other},from_role.eq.${role},to_role.eq.${otherRole}),` +
@@ -77,8 +78,12 @@ export function Thread({
       )
       .order("created_at");
     if (error) return setErr(error.message);
-    setRows((data as ChatMessage[]) ?? []);
-    const unread = ((data as ChatMessage[]) ?? []).filter((m) => m.to_id === profile.id && !m.read_at);
+    // A message cleared on my side is gone from my chat, not from his.
+    const visible = ((data as ChatMessage[]) ?? []).filter(
+      (m) => !(m.hidden_for ?? []).includes(profile.id)
+    );
+    setRows(visible);
+    const unread = visible.filter((m) => m.to_id === profile.id && !m.read_at);
     for (const m of unread) {
       await supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id);
     }
@@ -208,14 +213,31 @@ export function Thread({
     await load();
   };
 
-  const removeMessage = async (m: ChatMessage) => {
+  // Delete for everyone leaves a line where the words were; delete for me takes
+  // the whole bubble out of my side only.
+  const removeMessage = async (m: ChatMessage, forEveryone: boolean) => {
     setBusy(true);
     setErr("");
-    const { data, error } = await supabase.rpc("delete_my_message", { p_id: m.id });
+    const { data, error } = await supabase.rpc(forEveryone ? "delete_for_everyone" : "delete_for_me", {
+      p_id: m.id,
+    });
     setBusy(false);
     if (error) return setErr(error.message);
     setMsgDelete(null);
-    if (data !== "deleted") return setErr("This message cannot be removed.");
+    if (data !== "ok") return setErr("This message cannot be removed.");
+    await load();
+  };
+
+  const clearChat = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc("clear_chat", {
+      p_other: other,
+      p_my_role: role,
+      p_other_role: otherRole,
+    });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    setAskClear(false);
     await load();
   };
 
@@ -223,11 +245,18 @@ export function Thread({
     <div className="thread">
       <div className="thread-head">
         <b>{otherName}</b>
-        {onClose && (
-          <button className="link tiny" onClick={onClose}>
-            Close
-          </button>
-        )}
+        <div style={{ display: "flex", gap: 10 }}>
+          {rows.length > 0 && (
+            <button className="link tiny" onClick={() => setAskClear(true)}>
+              Clear chat
+            </button>
+          )}
+          {onClose && (
+            <button className="link tiny" onClick={onClose}>
+              Close
+            </button>
+          )}
+        </div>
       </div>
       <div className="thread-body">
         {rows.length === 0 && <></>}
@@ -236,7 +265,11 @@ export function Thread({
             key={m.id}
             className={(m.from_id === profile.id ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
           >
-            {m.kind === "key" ? "🔑 Key given" : m.body}
+            {m.deleted_for_all
+              ? "This message was deleted"
+              : m.kind === "key"
+              ? "🔑 Key given"
+              : m.body}
             <span className="bubble-time">
               {timeShort(m.created_at)}
               {m.edited_at ? " · edited" : ""}
@@ -305,26 +338,56 @@ export function Thread({
         <div className="sheet" onClick={() => setMsgMenu(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>{msgMenu.body}</h3>
-            <button
-              onClick={() => {
-                setMsgEdit(msgMenu);
-                setEditText(msgMenu.body);
-                setMsgMenu(null);
-              }}
-            >
-              Edit message
-            </button>
+            {msgMenu.from_id === profile.id && !msgMenu.deleted_for_all && (
+              <button
+                onClick={() => {
+                  setMsgEdit(msgMenu);
+                  setEditText(msgMenu.body);
+                  setMsgMenu(null);
+                }}
+              >
+                Edit
+              </button>
+            )}
+            {msgMenu.from_id === profile.id && !msgMenu.deleted_for_all && (
+              <button
+                className="ghost"
+                onClick={() => {
+                  setMsgDelete(msgMenu);
+                  setMsgMenu(null);
+                }}
+              >
+                Delete for everyone
+              </button>
+            )}
             <button
               className="ghost"
               onClick={() => {
-                setMsgDelete(msgMenu);
+                void removeMessage(msgMenu, false);
                 setMsgMenu(null);
               }}
             >
-              Delete
+              Delete for me
             </button>
             <button className="ghost" onClick={() => setMsgMenu(null)}>
               Not now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {askClear && (
+        <div className="sheet" onClick={() => setAskClear(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Clear this chat?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              The messages leave your side. The other person keeps his.
+            </p>
+            <button disabled={busy} onClick={() => void clearChat()}>
+              Clear chat
+            </button>
+            <button className="ghost" onClick={() => setAskClear(false)}>
+              Keep it
             </button>
           </div>
         </div>
@@ -348,11 +411,11 @@ export function Thread({
       {msgDelete && (
         <div className="sheet" onClick={() => setMsgDelete(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Delete this message?</h3>
+            <h3 style={{ marginTop: 0 }}>Delete for everyone?</h3>
             <p className="sub" style={{ marginTop: 4 }}>
               It goes from both sides of this chat. This cannot be undone.
             </p>
-            <button disabled={busy} onClick={() => void removeMessage(msgDelete)}>
+            <button disabled={busy} onClick={() => void removeMessage(msgDelete, true)}>
               Delete
             </button>
             <button className="ghost" onClick={() => setMsgDelete(null)}>

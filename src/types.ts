@@ -321,6 +321,9 @@ export type Promotion = {
 
 export type ChatMessage = {
   id: string;
+  // Taken out for everyone, and the accounts that cleared it on their own side.
+  deleted_for_all?: boolean;
+  hidden_for?: string[];
   from_id: string;
   to_id: string;
   // The role the sender was in when he sent it. A message he sent from another
