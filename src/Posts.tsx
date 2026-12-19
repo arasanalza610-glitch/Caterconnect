@@ -438,18 +438,8 @@ export function PostsScreen({
             <div className="meta" style={{ marginTop: 6 }}>{`Food: ${p.food_details}`}</div>
           )}
           {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{`${p.guests} people to cook for`}</div> : null}
-          {/* What the work pays. It is the first thing an agent looks for, so it sits
-              with the rest of the facts, not behind the number. */}
-          {(p.rate_per_person || p.total_amount) && (
-            <div className="meta" style={{ marginTop: 6, color: "var(--brand)", fontWeight: 700 }}>
-              {[
-                p.rate_per_person ? `₹${p.rate_per_person} per person` : "",
-                p.total_amount ? `Total ₹${p.total_amount}` : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </div>
-          )}
+          {/* No money on a customer's post: the amount belongs to the work an owner
+              posts for workers, on the job card. */}
           {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{`Note: ${p.note}`}</p>}
           <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             {creators[p.id]?.avatar ? (
