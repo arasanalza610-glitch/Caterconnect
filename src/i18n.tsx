@@ -104,6 +104,7 @@ const PATTERNS: Pattern[] = [
   { re: /^Contact: (.+)$/, ta: (m) => `தொடர்பு: ${m[1]}` },
   { re: /^Call (.+)$/, ta: (m) => `கூப்பிடு ${m[1]}` },
   { re: /^Food: (.+)$/, ta: (m) => `சாப்பாடு: ${m[1]}` },
+  { re: /^Note: (.+)$/, ta: (m) => `குறிப்பு: ${m[1]}` },
   // A date and a count read as one string, so each needs its own pattern.
   {
     re: /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), (\d+) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})( · (today|tomorrow))?$/,

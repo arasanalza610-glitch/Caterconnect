@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { Thread } from "./Messages";
-import { initials, prettyDate, ROLE_LABEL, type District, type Profile, type Role } from "./types";
+import { initials, istToday, prettyDate, ROLE_LABEL, type District, type Profile, type Role } from "./types";
 
 // A customer's post: an event, the people needed, the food and the guest count,
 // with the customer's own profile on it, up for as many days as they choose.
@@ -17,6 +17,9 @@ type Post = {
   people_needed: number | null;
   food_details: string | null;
   guests: number | null;
+  // What the work pays, as the customer wrote it.
+  rate_per_person: number | null;
+  total_amount: number | null;
   days_up: number;
   note: string | null;
   contact_phone: string | null;
@@ -120,7 +123,11 @@ export function PostsScreen({
     const base = supabase.from("customer_posts_visible").select("*");
     const { data, error } = await (mine
       ? base.eq("customer_id", profile.id)
-      : base.gt("expires_at", new Date().toISOString()).eq("status", "open")
+      : base
+          .gt("expires_at", new Date().toISOString())
+          .eq("status", "open")
+          // Work whose day is over is done, whatever its expiry says.
+          .gte("event_date", istToday())
     )
       .order("created_at", { ascending: false })
       .limit(100);
@@ -329,7 +336,11 @@ export function PostsScreen({
     : posts;
   // An agent's own taken work, together in one place: what he has to deliver, when,
   // and the number he took it for.
-  const taken = profile.role === "owner" ? shown.filter((p) => p.locked_by === profile.id) : [];
+  const today = istToday();
+  const taken =
+    profile.role === "owner"
+      ? shown.filter((p) => p.locked_by === profile.id && (!p.event_date || p.event_date >= today))
+      : [];
 
   return (
     <div>
@@ -382,7 +393,14 @@ export function PostsScreen({
             <div key={p.id} style={{ marginTop: 8 }}>
               <b>{p.event}</b>
               <div className="meta">
-                {[p.event_date ? prettyDate(p.event_date) : "", p.area, `Call ${postPhone(p)}`].filter(Boolean).join(" · ")}
+                {[
+                  p.event_date ? prettyDate(p.event_date) : "",
+                  p.area,
+                  // On his own post the number is his own: there is nobody to call.
+                  p.customer_id === profile.id ? "" : `Call ${postPhone(p)}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </div>
             </div>
           ))}
@@ -417,7 +435,19 @@ export function PostsScreen({
             <div className="meta" style={{ marginTop: 6 }}>{`Food: ${p.food_details}`}</div>
           )}
           {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{`${p.guests} people to cook for`}</div> : null}
-          {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{p.note}</p>}
+          {/* What the work pays. It is the first thing an agent looks for, so it sits
+              with the rest of the facts, not behind the number. */}
+          {(p.rate_per_person || p.total_amount) && (
+            <div className="meta" style={{ marginTop: 6, color: "var(--brand)", fontWeight: 700 }}>
+              {[
+                p.rate_per_person ? `₹${p.rate_per_person} per person` : "",
+                p.total_amount ? `Total ₹${p.total_amount}` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </div>
+          )}
+          {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{`Note: ${p.note}`}</p>}
           <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             {creators[p.id]?.avatar ? (
               <img className="avatar" style={{ width: 28, height: 28 }} src={creators[p.id].avatar ?? ""} alt="" />
