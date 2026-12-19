@@ -66,10 +66,10 @@ export function Thread({
     const { data, error } = await supabase
       .from("messages")
       .select("id,from_id,to_id,from_role,to_role,body,kind,created_at,edited_at,read_at")
-      // One conversation per person: both directions, whatever role each was in.
+      // Only this pair of roles talks in this thread.
       .or(
-        `and(from_id.eq.${profile.id},to_id.eq.${other}),` +
-          `and(from_id.eq.${other},to_id.eq.${profile.id})`
+        `and(from_id.eq.${profile.id},to_id.eq.${other},from_role.eq.${role},to_role.eq.${otherRole}),` +
+          `and(from_id.eq.${other},to_id.eq.${profile.id},from_role.eq.${otherRole},to_role.eq.${role})`
       )
       .order("created_at");
     if (error) return setErr(error.message);
@@ -443,10 +443,11 @@ export function MessagesScreen({
     for (const m of list) {
       const mine = m.from_id === profile.id;
       const other = mine ? m.to_id : m.from_id;
-      // One conversation per person: the roles it was written in do not split it.
+      // A thread belongs to a pair of roles: the role you speak as, and the role
+      // you speak to. The same account in two roles keeps two separate chats.
       const myRole = ((mine ? m.from_role : m.to_role) ?? profile.role) as Role;
       const otherRole = ((mine ? m.to_role : m.from_role) ?? "customer") as Role;
-      const key = other;
+      const key = `${other}|${myRole}|${otherRole}`;
       const cur = map.get(key);
       const unread = m.to_id === profile.id && !m.read_at ? 1 : 0;
       if (!cur) map.set(key, { other, myRole, otherRole, name: "", last: m.body, at: m.created_at, unread });
