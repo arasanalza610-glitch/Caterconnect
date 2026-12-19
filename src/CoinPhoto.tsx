@@ -26,7 +26,7 @@ export function CoinPhoto({
     >
       <div className="coininner">
         <div className="coinface">
-          {front ? <img src={front} alt="" /> : <div className="coinempty" />}
+          {front ? <img src={front} alt="" /> : <img src="./default-avatar.svg" alt="" />}
         </div>
         <div className="coinface coinback">
           {back ? <img src={back} alt="" /> : null}

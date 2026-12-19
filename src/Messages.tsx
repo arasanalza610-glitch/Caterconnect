@@ -477,6 +477,7 @@ type ThreadRow = {
   myRole: Role;
   otherRole: Role;
   name: string;
+  photo: string | null;
   last: string;
   at: string;
   unread: number;
@@ -517,7 +518,7 @@ export function MessagesScreen({
       const key = `${other}|${myRole}|${otherRole}`;
       const cur = map.get(key);
       const unread = m.to_id === profile.id && !m.read_at ? 1 : 0;
-      if (!cur) map.set(key, { other, myRole, otherRole, name: "", last: m.body, at: m.created_at, unread });
+      if (!cur) map.set(key, { other, myRole, otherRole, name: "", photo: null, last: m.body, at: m.created_at, unread });
       else cur.unread += unread;
     }
     // The list goes up first and the names fill in after, so one slow name lookup
@@ -531,6 +532,8 @@ export function MessagesScreen({
       }
       const { data: nm } = await supabase.rpc("chat_name", { p_id: row.other });
       if (typeof nm === "string") row.name = nm;
+      const { data: ph } = await supabase.rpc("chat_photo", { p_id: row.other });
+      if (typeof ph === "string") row.photo = ph;
     }
     setRows(Array.from(map.values()));
   };
@@ -578,9 +581,17 @@ export function MessagesScreen({
       <div className="list">
         {shown.map((r) => (
           <button key={`${r.other}|${r.myRole}|${r.otherRole}`} className="item thread-row" onClick={() => setOpen(r)}>
-            <div style={{ minWidth: 0 }}>
-              <b>{r.name || "Conversation"}</b>
-              <div className="meta">{`${ROLE_LABEL[r.otherRole]} · ${r.last.slice(0, 60)}`}</div>
+            <div className="wrow" style={{ minWidth: 0 }}>
+              <img
+                className="avatar"
+                style={{ width: 40, height: 40 }}
+                src={r.photo || "./default-avatar.svg"}
+                alt=""
+              />
+              <div style={{ minWidth: 0 }}>
+                <b>{r.name || "Conversation"}</b>
+                <div className="meta">{`${ROLE_LABEL[r.otherRole]} · ${r.last.slice(0, 60)}`}</div>
+              </div>
             </div>
             {r.unread > 0 && <span className="dot" />}
           </button>

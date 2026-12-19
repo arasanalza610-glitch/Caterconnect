@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import { ROLE_LABEL, initials } from "./types";
+import { ROLE_LABEL } from "./types";
 import type { Business, District, Profile, Role } from "./types";
 import { AuthScreen, ContractorApply, LanguageGate, PendingHold, RemovedScreen, RoleGate } from "./Entry";
 import { BusinessDetail, SearchScreen } from "./Customer";
@@ -789,7 +789,7 @@ export default function App() {
           {profile.avatar_url ? (
             <img className="avatar-img navavatar" src={profile.avatar_url} alt="" />
           ) : (
-            <span className="navavatar">{initials(profile.full_name)}</span>
+            <img className="avatar-img navavatar" src="./default-avatar.svg" alt="" />
           )}
         </IconBtn>
       </nav>
