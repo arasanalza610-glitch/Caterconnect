@@ -410,7 +410,15 @@ export function PostsScreen({
         </div>
       )}
 
-      {canRead && shown.map((p) => (
+      {canRead && shown.map((p) => {
+        // The agent role is the one that works a post, so on the same account the
+        // man can be the customer who posted and the agent who works it. His own
+        // post keeps its Contact and Message for the agent view, and once a post is
+        // taken only the agent holding its key keeps them.
+        const asAgent = profile.role === "owner";
+        const holds = p.locked_by === profile.id;
+        const seeContact = (!p.locked_by || holds) && (p.customer_id !== profile.id || asAgent);
+        return (
         <div className="card" key={p.id}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
             <h2 style={{ marginBottom: 2, flex: 1 }}>
@@ -459,7 +467,7 @@ export function PostsScreen({
               before the field existed falls back to the number on his profile. */}
           {/* A taken post keeps the number to itself: only the agent who took it has
               the customer's number. */}
-          {p.customer_id !== profile.id && (!p.locked_by || p.locked_by === profile.id) && (
+          {seeContact && (
             <div className="meta" style={{ marginTop: 8 }}>
               {`Contact: ${postPhone(p)}`}
             </div>
@@ -505,14 +513,14 @@ export function PostsScreen({
           )}
           {/* A taken post belongs to the agent who holds its key: he keeps the number and
               the Call. Everyone else gets neither once it is taken. */}
-          {p.customer_id !== profile.id && (!p.locked_by || p.locked_by === profile.id) && (
+          {seeContact && (
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
                 {`Call ${postPhone(p)}`}
               </a>
               {/* Message is the agent's: it writes to the customer who posted. It goes
                   away once the post is taken, and the customer never has it on his own. */}
-              {!p.locked_by && profile.role !== "customer" && (
+              {p.customer_id !== profile.id && profile.role !== "customer" && (
                 <button
                   className="small"
                   style={{ flex: 1 }}
@@ -524,7 +532,8 @@ export function PostsScreen({
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
