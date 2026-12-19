@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
+import { useBackHandler } from "./back";
 import { ROLE_LABEL } from "./types";
 import type { ChatMessage, Profile, Role } from "./types";
 
@@ -42,6 +43,9 @@ export function Thread({
   // is the role you are in unless the Messages tab opened it for another role.
   const role: Role = myRole ?? profile.role;
   const preview = false;
+  // A chat is its own page: the arrow, the phone's back and a tap on the empty
+  // space all close it and land back on the list.
+  useBackHandler("Back", onClose ?? null);
   const [rows, setRows] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
