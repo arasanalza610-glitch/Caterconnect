@@ -499,8 +499,9 @@ export function MessagesScreen({
     );
   }
 
-  // One row per person, whatever role each message was written in.
-  const shown = rows;
+  // One row per person, and only the conversations of the role you are in: the
+  // other roles on the same account keep their own world.
+  const shown = rows.filter((r) => r.myRole === profile.role);
 
   return (
     <div>
