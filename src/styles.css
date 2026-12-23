@@ -57,7 +57,7 @@ button.tiny{padding:2px 6px;font-size:11px;margin:2px 0 0}
 .wrow{display:flex;gap:12px;align-items:center}
 .avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid var(--line);flex:0 0 auto}
 .avatar.big{width:72px;height:72px}
-.empty-avatar{display:flex;align-items:center;justify-content:center;background:#0f1728 url(/default-avatar.svg) center/cover no-repeat;color:transparent;font-weight:700;font-size:18px}
+.empty-avatar{display:flex;align-items:center;justify-content:center;background:#0f1728 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%231e2a3f'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23c9d3e2'/%3E%3Cpath d='M18 120c0-23 19-38 42-38s42 15 42 38z' fill='%23c9d3e2'/%3E%3C/svg%3E") center/cover no-repeat;color:transparent;font-weight:700;font-size:18px}
 .stars{color:#fbbf24;font-size:12px;margin-top:2px}
 .big-stars{font-size:14px;margin-top:4px}
 .call{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;padding:12px 14px;border-radius:11px;background:#0f1728;border:1px solid var(--line);color:var(--brand);font-weight:600;font-size:15px;text-decoration:none}
@@ -288,3 +288,5 @@ h2{line-height:1.4}
 /* A button that cannot be tapped must not look tappable: grey and flat, never the
    blue of an action that works. */
 button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688;border:1px solid #2b3a5c;box-shadow:none;cursor:default}
+.note-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.role-chip{flex:0 0 auto;font-size:11px;line-height:1;padding:4px 7px;border-radius:999px;background:rgba(37,99,235,.16);color:#93b4ff;border:1px solid rgba(37,99,235,.35);font-weight:600;letter-spacing:.2px}

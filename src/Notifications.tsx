@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
-import type { Profile } from "./types";
+import { ROLE_LABEL, type Profile } from "./types";
 
 type Note = {
   id: string;
   kind: string;
   actor_id: string | null;
+  // Which role the notification came from, so one common list still says whose it is.
+  role: string | null;
   business_id: string | null;
   title: string;
   body: string | null;
@@ -51,7 +53,7 @@ export function NotificationsScreen({
     (async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id,kind,actor_id,business_id,title,body,created_at,read_at")
+        .select("id,kind,actor_id,role,business_id,title,body,created_at,read_at")
         .eq("user_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -92,7 +94,10 @@ export function NotificationsScreen({
           const inner = (
             <>
               <div style={{ minWidth: 0, textAlign: "left" }}>
-                <b>{n.title}</b>
+                <div className="note-head">
+                  <b>{n.title}</b>
+                  {n.role && <span className="role-chip">{ROLE_LABEL[n.role as keyof typeof ROLE_LABEL] ?? n.role}</span>}
+                </div>
                 {n.body && <div className="meta">{n.body}</div>}
                 <div className="meta">{when(n.created_at)}</div>
               </div>
