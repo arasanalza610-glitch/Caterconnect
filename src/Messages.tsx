@@ -71,6 +71,7 @@ export function Thread({
   // opened from the message list the customer picks the post first, because a key
   // belongs to one post.
   const [headPhoto, setHeadPhoto] = useState<string | null>(null);
+  const bubblePress = useRef<number | null>(null);
   const [headName, setHeadName] = useState(otherName);
   // Whether the person on the other side takes contracts: only then is there a key
   // to give, whatever role the chat was opened in.
@@ -292,6 +293,24 @@ export function Thread({
           <div
             key={m.id}
             className={(m.from_id === profile.id ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
+            onPointerDown={() => {
+              if (m.kind === "key") return;
+              if (bubblePress.current !== null) window.clearTimeout(bubblePress.current);
+              bubblePress.current = window.setTimeout(() => setMsgMenu(m), 500);
+            }}
+            onPointerUp={() => {
+              if (bubblePress.current !== null) window.clearTimeout(bubblePress.current);
+              bubblePress.current = null;
+            }}
+            onPointerLeave={() => {
+              if (bubblePress.current !== null) window.clearTimeout(bubblePress.current);
+              bubblePress.current = null;
+            }}
+            onContextMenu={(e) => {
+              if (m.kind === "key") return;
+              e.preventDefault();
+              setMsgMenu(m);
+            }}
           >
             {m.deleted_for_all
               ? "This message was deleted"
@@ -302,16 +321,7 @@ export function Thread({
               {timeShort(m.created_at)}
               {m.edited_at ? " · edited" : ""}
             </span>
-            {m.from_id === profile.id && m.kind !== "key" && (
-              <button
-                className="link tiny"
-                style={{ width: "auto", margin: 0, padding: "0 2px 0 6px", alignSelf: "flex-start" }}
-                aria-label="Message actions"
-                onClick={() => setMsgMenu(m)}
-              >
-                ⋯
-              </button>
-            )}
+
           </div>
         ))}
         <div ref={endRef} />
@@ -742,14 +752,6 @@ export function MessagesScreen({
                 {r.unread}
               </span>
             )}
-            <button
-              className="link tiny"
-              aria-label="More"
-              style={{ width: "auto", margin: 0, padding: "0 4px", flexShrink: 0 }}
-              onClick={() => setMenuRow(r)}
-            >
-              ⋮
-            </button>
           </div>
         ))}
       </div>
