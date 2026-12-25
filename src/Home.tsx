@@ -40,9 +40,8 @@ export function HomeScreen({
   // posts, a job on the work list.
   const sectionFor = (f?: { kind: "post" | "job" } | null): Section =>
     f?.kind === "job" ? "work" : isAgent || isIncharge ? "posts" : "work";
-  const [section, setSection] = useState<Section>(() =>
-    focus ? sectionFor(focus) : isAgent || isIncharge ? "posts" : "work"
-  );
+  // Home always opens on the work list; the customers' posts sit under it.
+  const [section, setSection] = useState<Section>("work");
   useEffect(() => {
     if (focus) setSection(sectionFor(focus));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,16 +226,6 @@ export function HomeScreen({
             </div>
           )}
         </>
-      )}
-
-      {section === "posts" && (
-        <PostsScreen
-          profile={profile}
-          districts={districts}
-          embedded
-          onlyDistricts={viewDistricts(profile)}
-          focusPost={focus?.kind === "post" ? focus.id : null}
-        />
       )}
 
       {section === "work" &&
