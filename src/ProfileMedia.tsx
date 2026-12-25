@@ -66,6 +66,33 @@ export function ProfileMedia({ profile, isAgent }: { profile: Profile; isAgent: 
     setErr("");
   };
 
+  // Browsers cannot show every phone photo format (a Samsung or iPhone HEIC comes
+  // out as a broken image). Every picture is turned into a JPEG before it is stored,
+  // so what is saved is always something a browser can draw.
+  const toJpeg = async (file: File): Promise<File> => {
+    let bmp: ImageBitmap | null = null;
+    try {
+      bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    } catch {
+      bmp = null;
+    }
+    if (!bmp) throw new Error("This photo format cannot be shown in the app. Take it with the camera, or pick a JPG.");
+    const max = 1600;
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale));
+    const h = Math.max(1, Math.round(bmp.height * scale));
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext("2d");
+    if (!ctx) throw new Error("Could not read that photo.");
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((res) => cv.toBlob(res, "image/jpeg", 0.85));
+    if (!blob) throw new Error("Could not read that photo.");
+    return new File([blob], "photo.jpg", { type: "image/jpeg" });
+  };
+
   const upload = async (file: File, kind: "post" | "video", tag: string) => {
     const ext = (file.name.split(".").pop() || (kind === "video" ? "mp4" : "jpg")).toLowerCase();
     const path = `profile/${profile.id}/${kind}-${tag}-${Date.now()}.${ext}`;
@@ -89,9 +116,22 @@ export function ProfileMedia({ profile, isAgent }: { profile: Profile; isAgent: 
       });
       if (!ok) return setErr("The video must be three minutes or shorter.");
     }
-    setMainFile(file);
-    setMainUrl(URL.createObjectURL(file));
+    if (making === "video") {
+      setMainFile(file);
+      setMainUrl(URL.createObjectURL(file));
+      setErr("");
+      return;
+    }
     setErr("");
+    try {
+      const jpeg = await toJpeg(file);
+      setMainFile(jpeg);
+      setMainUrl(URL.createObjectURL(jpeg));
+    } catch (e) {
+      setMainFile(null);
+      setMainUrl("");
+      setErr(e instanceof Error ? e.message : "Could not read that photo.");
+    }
   };
 
   const save = async () => {
@@ -160,8 +200,19 @@ export function ProfileMedia({ profile, isAgent }: { profile: Profile; isAgent: 
                 {m.kind === "video" ? (
                   <video src={m.media_url} muted playsInline preload="metadata" />
                 ) : (
-                  <img src={m.media_url} alt="" />
+                  <img
+                    src={m.media_url}
+                    alt=""
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                      const t = e.currentTarget.nextElementSibling;
+                      if (t instanceof HTMLElement) t.style.display = "block";
+                    }}
+                  />
                 )}
+                <span className="mediafail" style={{ display: "none", fontSize: 11, color: "var(--muted)", padding: 4 }}>
+                  Photo
+                </span>
               </button>
             ))}
         </div>
@@ -329,10 +380,14 @@ export function ProfileMedia({ profile, isAgent }: { profile: Profile; isAgent: 
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) {
-            setShirtFile(f);
-            setShirtUrl(URL.createObjectURL(f));
-          }
+          if (!f) return;
+          void toJpeg(f)
+            .then((jpeg) => {
+              setShirtFile(jpeg);
+              setShirtUrl(URL.createObjectURL(jpeg));
+              setErr("");
+            })
+            .catch((er) => setErr(er instanceof Error ? er.message : "Could not read that photo."));
         }}
       />
     </div>

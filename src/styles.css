@@ -300,3 +300,4 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 .mediacell{position:relative;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;aspect-ratio:1/1}
 .mediacell img,.mediacell video{width:100%;height:100%;object-fit:cover;display:block}
 .mediafull{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#000}
+.mediafail{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
