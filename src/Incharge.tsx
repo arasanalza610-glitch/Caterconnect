@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
+import { clearForm, draftKey, getForm, setForm } from "./drafts";
 import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
@@ -302,6 +303,37 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
 
+  // The half-written point stays on the phone: he goes back to Home to check
+  // something, comes back, and what he typed is still there.
+  const draft = draftKey(["point", profile.role, profile.id]);
+  const hydrated = useRef(false);
+  useEffect(() => {
+    const saved = getForm<{
+      work: string;
+      phone: string;
+      people: string;
+      rate: string;
+      area: string;
+      districtId: string;
+      workDate: string;
+      eventAddress: string;
+    }>(draft);
+    if (saved.work) setWork(saved.work);
+    if (saved.phone) setPhone(saved.phone);
+    if (saved.people) setPeople(saved.people);
+    if (saved.rate) setRate(saved.rate);
+    if (saved.area) setArea(saved.area);
+    if (saved.districtId) setDistrictId(saved.districtId);
+    if (saved.workDate) setWorkDate(saved.workDate);
+    if (saved.eventAddress) setEventAddress(saved.eventAddress);
+    hydrated.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
+  useEffect(() => {
+    if (!hydrated.current) return;
+    setForm(draft, { work, phone, people, rate, area, districtId, workDate, eventAddress });
+  }, [draft, work, phone, people, rate, area, districtId, workDate, eventAddress]);
+
   // The total is never typed: it follows the head count and the rate.
   const peopleNum = Number(people);
   const rateNum = Number(rate);
@@ -439,6 +471,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setPeople("");
     setRate("");
     setPayNote("");
+    // The point is made, so there is nothing left to keep as a draft.
+    if (!editing) clearForm(draft);
     void load();
   };
 

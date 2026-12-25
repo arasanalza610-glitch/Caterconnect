@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
 import { ROLE_LABEL, prettyDate } from "./types";
+import { clearText as clearDraft, draftKey, getText as getDraft, setText as saveDraft } from "./drafts";
 import type { ChatMessage, Profile, Role } from "./types";
 
 
@@ -181,6 +182,19 @@ export function Thread({
     };
   }, [profile.id, role, postId]);
 
+  // The half-written message stays on the phone, one draft per role and per chat: he
+  // leaves to check something and comes back to the same words.
+  const msgDraft = draftKey(["msg", role, profile.id, other]);
+  const draftReady = useRef(false);
+  useEffect(() => {
+    setText(getDraft(msgDraft));
+    draftReady.current = true;
+  }, [msgDraft]);
+  useEffect(() => {
+    if (!draftReady.current) return;
+    saveDraft(msgDraft, text);
+  }, [msgDraft, text]);
+
   // A key is only for work that is still free, or already this agent's: a post another
   // agent has locked is not his to take.
   const giveable = myPosts.filter((mp) => !mp.locked_by || mp.locked_by === other);
@@ -252,6 +266,8 @@ export function Thread({
       if (error.code === "23503") return setErr("This person is no longer on heartyhands.");
       return setErr(error.message);
     }
+    // The words are sent, so the draft goes with them.
+    clearDraft(msgDraft);
     setText("");
     await load();
     // Sending keeps you in the conversation: the message lands in the thread and the
