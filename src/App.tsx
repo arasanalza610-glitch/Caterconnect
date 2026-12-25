@@ -850,7 +850,12 @@ export default function App() {
             onOpenProfile={() => setTab("profile")}
           />
         ) : (
-          <ServicePoints profile={profile} districts={districts} />
+          <ServicePoints
+            profile={profile}
+            districts={districts}
+            startWriting={createIntent === "post"}
+            onStartDone={() => setCreateIntent(null)}
+          />
         )
       ) : activeTab === "business" ? (
         <MyBusiness profile={profile} districts={districts} business={business} isAdmin={false} onBusinessChange={setBusiness} />

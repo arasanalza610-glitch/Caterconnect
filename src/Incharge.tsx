@@ -265,7 +265,17 @@ export function InchargeWorkers({
   );
 }
 
-export function ServicePoints({ profile, districts }: { profile: Profile; districts: District[] }) {
+export function ServicePoints({
+  profile,
+  districts,
+  startWriting,
+  onStartDone,
+}: {
+  profile: Profile;
+  districts: District[];
+  startWriting?: boolean;
+  onStartDone?: () => void;
+}) {
   const preview = false;
   const [mine, setMine] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
@@ -284,6 +294,15 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [keys, setKeys] = useState<Record<string, { incharge_id: string; accepted_at: string | null }>>({});
   // Every card in the list is small until it is tapped.
   const [openCard, setOpenCard] = useState<string | null>(null);
+  // The form is not the page: the plus in the top bar opens it, and My posts is a list.
+  const [writing, setWriting] = useState(!!startWriting);
+  useEffect(() => {
+    if (startWriting) {
+      setWriting(true);
+      onStartDone?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startWriting]);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   // The three-dot menu on one of my own points, and the two things it offers.
@@ -508,6 +527,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setBusy(false);
     if (error) return setErr(error.message);
     setSaved(editing ? "Saved." : "Post created. Workers in your district can see it and apply.");
+    setWriting(false);
     setEditing(null);
     setWork("");
     setPeople("");
@@ -653,6 +673,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       {err && <p className="err">{err}</p>}
       {saved && <p className="ok">{saved}</p>}
 
+      {(writing || editing) && (
       <div className="card">
         <h2>{editing ? "Edit post" : "New post"}</h2>
         <></>
@@ -734,8 +755,11 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             Cancel edit
           </button>
         )}
-        
+        <button className="ghost" onClick={() => { setWriting(false); setEditing(null); }}>
+          Close
+        </button>
       </div>
+      )}
 
       <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>My posts</h2>
       {loading && <></>}
