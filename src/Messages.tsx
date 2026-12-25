@@ -94,6 +94,8 @@ export function Thread({
     }[]
   >([]);
   const [postsLoaded, setPostsLoaded] = useState(false);
+  // The posts this agent already holds a key for: the picker never offers them twice.
+  const [keyedPosts, setKeyedPosts] = useState<string[]>([]);
   // The three-dot menu on one of my own messages: change the words, or take it away.
   const [msgMenu, setMsgMenu] = useState<ChatMessage | null>(null);
   const [msgEdit, setMsgEdit] = useState<ChatMessage | null>(null);
@@ -178,8 +180,15 @@ export function Thread({
       .select("id,event,post_no,event_date,locked_by,status,expires_at")
       .eq("customer_id", profile.id)
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (!alive) return;
+        const { data: held } = await supabase
+          .from("agent_keys")
+          .select("post_id")
+          .eq("customer_id", profile.id)
+          .eq("agent_id", other);
+        if (!alive) return;
+        setKeyedPosts(((held as { post_id: string | null }[]) ?? []).map((r) => r.post_id).filter((x): x is string => !!x));
         setMyPosts(
           (data as {
             id: string;
@@ -217,6 +226,7 @@ export function Thread({
   // closed, not past its date and not expired. An old post never shows in this list.
   const giveable = myPosts.filter(
     (mp) =>
+      !keyedPosts.includes(mp.id) &&
       (!mp.locked_by || mp.locked_by === other) &&
       (mp.status ?? "open") === "open" &&
       (!mp.event_date || mp.event_date >= istToday()) &&
