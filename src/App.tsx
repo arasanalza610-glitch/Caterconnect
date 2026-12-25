@@ -9,7 +9,8 @@ import { BusinessDetail, SearchScreen } from "./Customer";
 import { SearchAll } from "./Search";
 import { MyProfile } from "./Profile";
 import { ContractorsList, InchargesBrowse, MyBusiness } from "./Contractor";
-import { InchargeWorkers, ServicePoints } from "./Incharge";
+import { ServicePoints } from "./Incharge";
+import { Team } from "./Team";
 import { WorkerHome } from "./Worker";
 import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
@@ -208,7 +209,6 @@ export default function App() {
   // A long press on the role in the top bar switches the role, without leaving the page.
   const [roleSheet, setRoleSheet] = useState(false);
   const [roleList, setRoleList] = useState<string[]>([]);
-  const rolePress = useRef<{ timer: number | null; held: boolean }>({ timer: null, held: false });
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
@@ -577,25 +577,13 @@ export default function App() {
         <div
           className="appbar-role"
           aria-label="Role"
-          onPointerDown={() => {
-            rolePress.current.held = false;
-            rolePress.current.timer = window.setTimeout(() => {
-              rolePress.current.held = true;
-              void (async () => {
+          onClick={() => {
+            void (async () => {
                 const { data } = await supabase.from("profile_roles").select("role").eq("user_id", profile.id);
                 const held = ((data as { role: string }[]) ?? []).map((r) => r.role);
                 setRoleList(held.length > 0 ? held : [profile.role]);
-                setRoleSheet(true);
-              })();
-            }, 450);
-          }}
-          onPointerUp={() => {
-            if (rolePress.current.timer) window.clearTimeout(rolePress.current.timer);
-            rolePress.current.timer = null;
-          }}
-          onPointerLeave={() => {
-            if (rolePress.current.timer) window.clearTimeout(rolePress.current.timer);
-            rolePress.current.timer = null;
+              setRoleSheet(true);
+            })();
           }}
           onContextMenu={(e) => e.preventDefault()}
         >
@@ -826,7 +814,7 @@ export default function App() {
       ) : activeTab === "contractors" ? (
         <ContractorsList profile={profile} districts={districts} />
       ) : activeTab === "workers" ? (
-        <InchargeWorkers
+        <Team
           profile={profile}
           districts={districts}
           onMessage={(id, name) => {

@@ -149,49 +149,10 @@ export function HomeScreen({
   // and a worker works the points an incharge puts up. An incharge also reads the
   // customers' posts, to see the work that is coming: he reads them without the
   // customer's number and without a Message, which stay with the agent who takes them.
-  const order: Section[] = isIncharge
-    ? ["work", "posts", "incharges", "agents"]
-    : isWorker
-    ? ["work", "incharges", "agents"]
-    : isAgent
-    ? // An agent gets the same two doors as an incharge: the customers' posts he
-      // takes work from, and the work itself. His agents and incharges follow.
-      ["posts", "work", "agents", "incharges"]
-    : // A customer deals with the agents. The incharges are the workers' business, so
-      // that chip is not on his page at all.
-      ["work", "agents"];
-  const chipLabel: Record<Section, string> = {
-    work: "Work",
-    agents: "Agents",
-    incharges: "Incharges",
-    workers: "Workers",
-    posts: "Customer posts",
-  };
 
   return (
     <div>
-      {/* A worker's home has its own two doors (Work and Agent) inside the work list,
-          so the list of people does not sit above them. */}
-      {!isWorker && (
-      <div className="card">
-        <h2>{chipLabel[section]}</h2>
-        <></>
-        {err && <p className="err">{err}</p>}
-        <div style={{ marginTop: 10 }}>
-          {order.map((s) => (
-            <button
-              key={s}
-              className={"chip" + (section === s ? " on" : "")}
-              style={{ width: "auto" }}
-              onClick={() => setSection(s)}
-            >
-              {chipLabel[s]}
-            </button>
-          ))}
-        </div>
-      </div>
-      )}
-
+      {err && <p className="err">{err}</p>}
       {section !== "posts" && loading && <></>}
 
       {section === "agents" && (

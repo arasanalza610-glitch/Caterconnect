@@ -351,7 +351,7 @@ function OpenWork({
   // work the agents handed down, which he can look at but not take from here.
   const isWorkerRole = profile.role === "worker";
   const isAgentRole = profile.role === "owner";
-  const [door, setDoor] = useState<"work" | "agent">("work");
+  const [door] = useState<"work" | "agent">("work");
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, string>>({});
@@ -577,9 +577,8 @@ function OpenWork({
 
   // A worker's home is the work itself: what is coming up, and who runs it. Nothing
   // here creates a service point; only an incharge does that.
-  const shown = isWorkerRole
-    ? open.filter((j) => (door === "agent" ? j.created_by_role === "owner" : j.created_by_role !== "owner"))
-    : open;
+  // No doors and no chips: every point open to him sits in one list.
+  const shown = open;
 
   return (
     <div>
@@ -587,29 +586,6 @@ function OpenWork({
         <div className="card">
           {err && <p className="err">{err}</p>}
           {saved && <p className="ok">{saved}</p>}
-        </div>
-      )}
-
-      {isWorkerRole && (
-        <div className="card">
-          <h2>{door === "agent" ? "Agent work" : "Work"}</h2>
-          <></>
-          <div style={{ marginTop: 10 }}>
-            <button
-              className={"chip" + (door === "work" ? " on" : "")}
-              style={{ width: "auto" }}
-              onClick={() => setDoor("work")}
-            >
-              Work
-            </button>
-            <button
-              className={"chip" + (door === "agent" ? " on" : "")}
-              style={{ width: "auto" }}
-              onClick={() => setDoor("agent")}
-            >
-              Agent
-            </button>
-          </div>
         </div>
       )}
 

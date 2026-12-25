@@ -15,7 +15,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       // The incharges list lives on Home now, so it keeps no slot in the strip.
       { id: "incharges", label: "Incharges", hidden: true },
       { id: "groups", label: "Groups", hidden: true },
-      { id: "business", label: "Business", icon: "bag" },
+      { id: "workers", label: "Team", icon: "users" },
       // An agent posts the work he passes down to incharges, so he keeps a Points tab
       // of his own, the same one an incharge has.
       { id: "points", label: "My posts", icon: "calendar" },
@@ -29,7 +29,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
       { id: "incharges", label: "Incharges", hidden: true },
-      { id: "workers", label: "Workers", icon: "tool" },
+      { id: "workers", label: "Team", icon: "users" },
       { id: "groups", label: "Groups", hidden: true },
       { id: "points", label: "My posts", icon: "calendar" },
       { id: "messages", label: "Messages", icon: "chat" },
@@ -44,7 +44,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "points", label: "Work", icon: "bag" },
       // A worker can look at the other workers in his district, the same list the
       // incharge sees.
-      { id: "workers", label: "Workers", icon: "tool" },
+      { id: "workers", label: "Team", icon: "users" },
       { id: "profile", label: "My profile", hidden: true },
       { id: "messages", label: "Messages", icon: "chat" },
       { id: "notifications", label: "Notifications", hidden: true },
