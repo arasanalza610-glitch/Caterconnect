@@ -236,6 +236,9 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [area, setArea] = useState(profile.area ?? "");
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [work, setWork] = useState("");
+  // Where the event happens: the people doing the work have to find the door.
+  const [eventAddress, setEventAddress] = useState("");
+  const [addresses, setAddresses] = useState<Record<string, string>>({});
   const [payNote, setPayNote] = useState("");
   const [rate, setRate] = useState("");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -260,6 +263,20 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       .order("work_date", { ascending: false })
       .limit(100);
     setMine((data as Job[]) ?? []);
+    // The event address of each point, for the points this person runs.
+    const ids = ((data as Job[]) ?? []).map((j) => j.id);
+    if (ids.length > 0) {
+      const { data: ad } = await supabase
+        .from("job_address")
+        .select("job_id,address_text,address_door,address_landmark")
+        .in("job_id", ids);
+      const amap: Record<string, string> = {};
+      ((ad as { job_id: string; address_text: string | null; address_door: string | null; address_landmark: string | null }[]) ?? []).forEach((r) => {
+        const line = [r.address_door, r.address_text, r.address_landmark].filter(Boolean).join(", ");
+        if (line) amap[r.job_id] = line;
+      });
+      setAddresses(amap);
+    }
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
     ((f as { job_id: string; confirmed: number; voted: number; needed: number }[]) ?? []).forEach((r) => {
@@ -323,16 +340,29 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       total_amount: totalNum,
       contact_phone: phone.trim() || null,
     };
-    const { error } = editing
-      ? await supabase.from("jobs").update(fields).eq("id", editing.id)
-      : await supabase.from("jobs").insert({
-          ...fields,
-          owner_id: profile.id,
-          status: "open",
-          // Which role made the point: an incharge's work list carries the points
-          // agents make, not the ones he makes himself.
-          created_by_role: profile.role,
-        });
+    let jobId = editing?.id ?? "";
+    const { data: made, error } = editing
+      ? await supabase.from("jobs").update(fields).eq("id", editing.id).select("id").single()
+      : await supabase
+          .from("jobs")
+          .insert({
+            ...fields,
+            owner_id: profile.id,
+            status: "open",
+            // Which role made the point: an incharge's work list carries the points
+            // agents make, not the ones he makes himself.
+            created_by_role: profile.role,
+          })
+          .select("id")
+          .single();
+    if (!error && made) jobId = (made as { id: string }).id;
+    // The address rides with the work, so the people on it can find the place.
+    if (!error && jobId) {
+      const line = eventAddress.trim();
+      await supabase
+        .from("job_address")
+        .upsert({ job_id: jobId, address_text: line || null, updated_at: new Date().toISOString() }, { onConflict: "job_id" });
+    }
     setBusy(false);
     if (error) return setErr(error.message);
     setSaved(editing ? "Saved." : "Service point created. Workers in your district can see it and apply.");
@@ -353,6 +383,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setWorkDate(j.work_date);
     setPeople(String(j.people_needed));
     setArea(j.area);
+    setEventAddress(addresses[j.id] ?? "");
     setDistrictId(j.district_id ? String(j.district_id) : "");
     setWork(j.work);
     setPayNote(j.pay_note ?? "");
@@ -510,6 +541,12 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Anna Nagar" />
           </div>
         </div>
+        <label>Event address</label>
+        <textarea
+          value={eventAddress}
+          onChange={(e) => setEventAddress(e.target.value)}
+          placeholder="Door number, street, landmark - where the work happens"
+        />
         <div className="row">
           <div>
             <label>Rate per person</label>
@@ -595,6 +632,12 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
               </div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
+              {addresses[j.id] && (
+                <div className="meta" style={{ marginTop: 2 }}>
+                  <span style={{ color: "var(--text)" }}>Event address: </span>
+                  {addresses[j.id]}
+                </div>
+              )}
               {j.total_amount ? (
                 <div className="meta" style={{ marginTop: 4 }}>
                   {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`}

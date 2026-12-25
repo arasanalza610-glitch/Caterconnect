@@ -345,6 +345,8 @@ function OpenWork({
   // Who made each point: name, photo, and the role he made it in. It comes through a
   // function, because one role cannot read another role's profile row.
   const [creators, setCreators] = useState<Record<string, { name: string; avatar: string | null; role: string }>>({});
+  // The event address, for the works this worker has been added to.
+  const [addresses, setAddresses] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -376,6 +378,18 @@ function OpenWork({
         cmap[r.id] = { name: r.full_name || "", avatar: r.avatar_url ?? r.owner_photo_url ?? null, role: r.role };
       });
       setCreators(cmap);
+    }
+    if (jobs.length > 0) {
+      const { data: ad } = await supabase
+        .from("job_address")
+        .select("job_id,address_text,address_door,address_landmark")
+        .in("job_id", jobs.map((j) => j.id));
+      const amap: Record<string, string> = {};
+      ((ad as { job_id: string; address_text: string | null; address_door: string | null; address_landmark: string | null }[]) ?? []).forEach((r) => {
+        const line = [r.address_door, r.address_text, r.address_landmark].filter(Boolean).join(", ");
+        if (line) amap[r.job_id] = line;
+      });
+      setAddresses(amap);
     }
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
@@ -492,6 +506,12 @@ function OpenWork({
                 <span className="tag">{ROLE_LABEL[(creators[j.id]?.role ?? "incharge") as Role]}</span>
               </div>
               <div className="meta">{who} · {j.people_needed} people needed</div>
+              {addresses[j.id] && (
+                <div className="meta" style={{ marginTop: 2 }}>
+                  <span style={{ color: "var(--text)" }}>Event address: </span>
+                  {addresses[j.id]}
+                </div>
+              )}
               {j.rate_per_person ? (
                 <div className="meta" style={{ marginTop: 4, fontWeight: 600 }}>
                   {`Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}

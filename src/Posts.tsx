@@ -354,10 +354,10 @@ export function PostsScreen({
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area or town" />
 
           <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
-            <label>Where the work is</label>
+            <label>Event address</label>
             {!spot && !pending && (
               <p className="sub" style={{ margin: "0 0 8px" }}>
-                Put the phone's own place on this work, so the caterer finds the door.
+                Where the catering happens. Put the phone's own place on it, so the caterer finds the door.
               </p>
             )}
 
@@ -573,9 +573,8 @@ export function PostsScreen({
           </div>
           {p.address_text && (
             <div className="meta" style={{ marginTop: 2 }}>
-              {[p.address_door, p.address_text, p.address_landmark]
-                .filter(Boolean)
-                .join(", ")}
+              <span style={{ color: "var(--text)" }}>Event address: </span>
+              {[p.address_door, p.address_text, p.address_landmark].filter(Boolean).join(", ")}
             </div>
           )}
           {p.event_date && (

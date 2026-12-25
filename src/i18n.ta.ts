@@ -3,6 +3,10 @@
 // English.
 
 export const TA: Record<string, string> = {
+  "Event address": "நிகழ்ச்சி முகவரி",
+  "Door number, street, landmark - where the work happens": "வீட்டு எண், தெரு, அடையாளம் - வேலை எங்க நடக்குது",
+  "Event address: ": "நிகழ்ச்சி முகவரி: ",
+  "Where the catering happens. Put the phone's own place on it, so the caterer finds the door.": "சமையல் எங்க நடக்குதோ அந்த இடம். போனோட இடத்தை போட்டுக்கோங்க, சமையல்காரர் வாசலை கண்டுபிடிக்க.",
   "Where the work is": "வேலை எங்கே",
   "Put the phone's own place on this work, so the caterer finds the door.": "இந்த வேலைக்கு போனோட இடத்தை போட்டுக்கோங்க, சமையல்காரர் வாசலை கண்டுபிடிக்க.",
   "Use my current location": "என் இடத்தை பயன்படுத்து",
