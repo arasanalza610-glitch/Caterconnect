@@ -573,7 +573,7 @@ export function PostsScreen({
           </div>
           {p.address_text && (
             <div className="meta" style={{ marginTop: 2 }}>
-              {[p.address_door, p.address_text, p.address_landmark ? "near " + p.address_landmark : ""]
+              {[p.address_door, p.address_text, p.address_landmark]
                 .filter(Boolean)
                 .join(", ")}
             </div>
