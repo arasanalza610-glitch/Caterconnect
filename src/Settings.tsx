@@ -92,10 +92,27 @@ export function SettingsScreen({
       setNote(res.message);
       return;
     }
+    const already = typeof Notification !== "undefined" && Notification.permission === "granted";
     const res = await enablePush(profile);
     setBusy(false);
     if (res.ok) setNotify(true);
-    setNote(res.message);
+    // The browser asks only once. Say so, otherwise a switch that turns on with no
+    // question looks broken.
+    setNote(res.ok && already ? "Alerts are already allowed for this phone, so the phone did not ask again. Alerts are on." : res.message);
+  };
+
+  // A test the person can run themselves: it asks the server to push to the devices
+  // saved for this account and says how many devices it went to.
+  const testAlert = async () => {
+    setNote("");
+    setBusy(true);
+    const { data, error } = await supabase.rpc("push_test");
+    setBusy(false);
+    if (error) return setNote("The test alert could not be sent: " + error.message);
+    const n = typeof data === "number" ? data : 0;
+    if (n === 0) return setNote("No device is saved for this account, so nothing could be sent. Switch notifications off and on again.");
+    if (n < 0) return setNote("The server has no push key, so the test could not be sent.");
+    setNote(`Sent to ${n} device${n === 1 ? "" : "s"}. If nothing shows on the phone, the browser has blocked alerts for this site.`);
   };
 
   const install = async () => {
@@ -159,7 +176,12 @@ export function SettingsScreen({
         )}
 
         <div className="setrow">
-          <span>Notifications</span>
+          <span>
+            Notifications
+            <span className="meta" style={{ display: "block", fontSize: 11 }}>
+              {notify ? "On for this phone" : "Off"}
+            </span>
+          </span>
           <button
             type="button"
             className={notify ? "switch on" : "switch"}
@@ -172,6 +194,12 @@ export function SettingsScreen({
             <span />
           </button>
         </div>
+        {notify && (
+          <button className="setrow" type="button" disabled={busy} onClick={() => void testAlert()}>
+            <span>Send a test alert</span>
+            <span className="chev">›</span>
+          </button>
+        )}
 
         <button className="setrow" type="button" onClick={() => setLangOpen(true)}>
           <span>Language</span>
