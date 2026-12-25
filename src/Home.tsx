@@ -39,9 +39,9 @@ export function HomeScreen({
   // A notification lands on the page that holds its card: a post on the customers'
   // posts, a job on the work list.
   const sectionFor = (f?: { kind: "post" | "job" } | null): Section =>
-    f?.kind === "job" ? "work" : isAgent ? "work" : isIncharge ? "posts" : "work";
+    f?.kind === "job" ? "work" : isAgent || isIncharge ? "posts" : "work";
   const [section, setSection] = useState<Section>(() =>
-    focus ? sectionFor(focus) : isIncharge ? "posts" : "work"
+    focus ? sectionFor(focus) : isAgent || isIncharge ? "posts" : "work"
   );
   useEffect(() => {
     if (focus) setSection(sectionFor(focus));
@@ -154,7 +154,9 @@ export function HomeScreen({
     : isWorker
     ? ["work", "incharges", "agents"]
     : isAgent
-    ? ["work", "agents", "incharges"]
+    ? // An agent gets the same two doors as an incharge: the customers' posts he
+      // takes work from, and the work itself. His agents and incharges follow.
+      ["posts", "work", "agents", "incharges"]
     : // A customer deals with the agents. The incharges are the workers' business, so
       // that chip is not on his page at all.
       ["work", "agents"];
@@ -273,16 +275,15 @@ export function HomeScreen({
       )}
 
       {section === "work" &&
-        (isAgent || isCustomer ? (
-          // An agent's work is what the customers put up; a customer's work is putting
-          // up what he needs. The points an incharge posts are for workers, so they are
-          // not on either page.
+        (isCustomer ? (
+          // A customer's work is putting up what he needs. The posts themselves are on
+          // the Customer posts chip for the agent and the incharge, so Work here is the
+          // work going on: the points and the events.
           <PostsScreen
             profile={profile}
             districts={districts}
             embedded
-            // A customer's Work is the posts he put up himself; an agent's Work is every
-            // post the customers put up. The form a customer fills lives on Points.
+            // A customer's Work is the posts he put up himself.
             onlyDistricts={viewDistricts(profile)}
             focusPost={focus?.kind === "post" ? focus.id : null}
           />
