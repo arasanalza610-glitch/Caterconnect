@@ -434,7 +434,7 @@ export function PostsScreen({
               <LockIcon shut={!!p.locked_by} />{" "}
               {p.event}
             </h2>
-            {p.customer_id === profile.id && (
+            {p.customer_id === profile.id && profile.role === "customer" && (
               <button className="link tiny" style={{ width: "auto", margin: 0 }} onClick={() => setMenu(p)}>
                 ⋯
               </button>
