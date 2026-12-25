@@ -393,13 +393,12 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       return setErr("That date has passed. Pick today or a later date.");
     if (!people || Number(people) < 1) return setErr("How many people do you need?");
     if (!work.trim()) return setErr("Say what the work is");
-    if (!area.trim()) return setErr("Which area is the work in?");
     setBusy(true);
     const fields = {
       work_date: workDate,
       people_needed: Number(people),
       district_id: districtId ? Number(districtId) : null,
-      area: area.trim(),
+      area: area.trim() || null,
       work: work.trim(),
       pay_note: payNote.trim() || null,
       rate_per_person: rate.trim() ? Number(rate) : null,
@@ -604,10 +603,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           <div>
             <label>Head count, workers needed</label>
             <input value={people} onChange={(e) => setPeople(e.target.value)} placeholder="4" inputMode="numeric" />
-          </div>
-          <div>
-            <label>Area</label>
-            <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Anna Nagar" />
           </div>
         </div>
         <label>Event address</label>

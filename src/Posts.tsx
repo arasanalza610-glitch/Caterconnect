@@ -4,7 +4,7 @@ import { Thread } from "./Messages";
 import { initials, istToday, prettyDate, ROLE_LABEL, type District, type Profile, type Role } from "./types";
 
 // A customer's post: an event, the people needed, the food and the guest count,
-// with the customer's own profile on it, up for as many days as they choose.
+// with the customer's own profile on it, up until the event day.
 // A customer never sets or sees a rate or a total: only an agent or an incharge
 // prices the work.
 type Post = {
@@ -107,7 +107,6 @@ export function PostsScreen({
   const [guests, setGuests] = useState("");
   const [note, setNote] = useState("");
   const [phone, setPhone] = useState(profile.phone ?? "");
-  const [days, setDays] = useState("");
 
   // Where the catering happens, typed by hand. The phone's own place lives on the
   // profile, not on a post.
@@ -186,7 +185,6 @@ export function PostsScreen({
     setGuests(post.guests ? String(post.guests) : "");
     setNote(post.note ?? "");
     setPhone(post.contact_phone ?? profile.phone ?? "");
-    setDays(String(post.days_up));
     setManual(post.address_text ?? "");
     setMenu(null);
     setWriting(true);
@@ -225,26 +223,22 @@ export function PostsScreen({
     void load();
   }, []);
 
-  const daysNum = Number(days);
   const phoneOk = phone.replace(/\D/g, "").length >= 10;
-  const ready =
-    event.trim() &&
-    eventDate !== "" &&
-    districtId &&
-    area.trim() &&
-    phoneOk &&
-    days !== "" &&
-    daysNum >= 1 &&
-    daysNum <= 30;
+  const ready = Boolean(event.trim() && eventDate !== "" && districtId && phoneOk);
 
   const publish = async () => {
     setErr("");
     if (!ready) {
       if (!phoneOk) return setErr("Give a contact number the agents can call.");
-      return setErr("Fill the event, district and area, and set how many days it stays up.");
+      return setErr("Fill the event, the date and the district.");
     }
     setBusy(true);
-    const expires = new Date(Date.now() + daysNum * 24 * 60 * 60 * 1000).toISOString();
+    // A post lives by itself until the event day and is gone after it: nobody
+    // picks a number of days.
+    const today = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) + "T00:00:00+05:30");
+    const last = new Date(eventDate + "T23:59:59+05:30");
+    const daysNum = Math.max(1, Math.min(365, Math.ceil((last.getTime() - today.getTime()) / 86400000)));
+    const expires = last.toISOString();
     const row = {
       event: event.trim(),
       event_date: eventDate,
@@ -272,7 +266,6 @@ export function PostsScreen({
     setFood("");
     setGuests("");
     setNote("");
-    setDays("");
     setPhone(profile.phone ?? "");
     setManual("");
     setSent(true);
@@ -309,9 +302,6 @@ export function PostsScreen({
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
-          <label>Area</label>
-          <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area or town" />
-
           <label>Event address</label>
           <textarea
             value={manual}
@@ -342,12 +332,9 @@ export function PostsScreen({
           />
           <label>Your line to them</label>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="If you do this service, contact me" />
-          <label>Stay up for (days)</label>
-          <input value={days} onChange={(e) => setDays(e.target.value)} placeholder="7" inputMode="numeric" />
-          <></>
           {err && <p className="err">{err}</p>}
           <button disabled={busy || !ready} onClick={() => void publish()}>
-            {busy ? "Saving…" : editing ? (ready ? "Save changes" : "Set the days to publish") : ready ? "Publish post" : "Set the days to publish"}
+            {busy ? "Saving…" : editing ? "Save changes" : "Publish post"}
           </button>
           <button className="ghost" onClick={() => setWriting(false)}>Cancel</button>
         </div>
@@ -489,7 +476,7 @@ export function PostsScreen({
             <span className="tag">{ROLE_LABEL[(creators[p.id]?.role ?? "customer") as Role]}</span>
           </div>
           <div className="meta" style={{ marginTop: 4 }}>
-            {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"} · up for ${p.days_up} day${p.days_up > 1 ? "s" : ""}`}
+            {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"}`}
           </div>
           {/* The number always shows, on his own post too: an old post that was written
               before the field existed falls back to the number on his profile. */}
