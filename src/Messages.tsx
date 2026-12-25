@@ -43,6 +43,16 @@ export function Thread({
   // is the role you are in unless the Messages tab opened it for another role.
   const role: Role = myRole ?? profile.role;
   const preview = false;
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const { data } = await supabase.rpc("chat_photo", { p_id: other });
+      if (live && typeof data === "string") setHeadPhoto(data);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [other]);
   // A chat is its own page: the arrow, the phone's back and a tap on the empty
   // space all close it and land back on the list.
   useBackHandler("Back", onClose ?? null);
@@ -56,6 +66,7 @@ export function Thread({
   // Which of the customer's posts this key is for. Opened from a post it is known;
   // opened from the message list the customer picks the post first, because a key
   // belongs to one post.
+  const [headPhoto, setHeadPhoto] = useState<string | null>(null);
   const [post, setPost] = useState(postId ?? "");
   const [askPost, setAskPost] = useState(false);
   const [myPosts, setMyPosts] = useState<{ id: string; event: string | null }[]>([]);
@@ -244,7 +255,13 @@ export function Thread({
   return (
     <div className="thread">
       <div className="thread-head">
-        <b>{otherName}</b>
+        <div className="wrow" style={{ gap: 10, minWidth: 0 }}>
+          <img className="avatar" style={{ width: 34, height: 34 }} src={headPhoto || "./default-avatar.svg"} alt="" />
+          <div style={{ minWidth: 0 }}>
+            <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{otherName}</b>
+            <span className="meta">{ROLE_LABEL[otherRole]}</span>
+          </div>
+        </div>
         <div style={{ display: "flex", gap: 10 }}>
           {rows.length > 0 && (
             <button className="link tiny" onClick={() => setAskClear(true)}>
@@ -585,9 +602,9 @@ export function MessagesScreen({
     );
   }
 
-  // One row per person, and only the conversations of the role you are in: the
-  // other roles on the same account keep their own world.
-  const shown = rows.filter((r) => r.myRole === profile.role);
+  // Every conversation this person is part of shows here, whoever started it and
+  // whichever role it was written in: a message that exists is never invisible.
+  const shown = [...rows].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 
   return (
     <div>
@@ -599,13 +616,20 @@ export function MessagesScreen({
             <div className="wrow" style={{ minWidth: 0 }}>
               <img
                 className="avatar"
-                style={{ width: 40, height: 40 }}
+                style={{ width: 44, height: 44 }}
                 src={r.photo || "./default-avatar.svg"}
                 alt=""
               />
-              <div style={{ minWidth: 0 }}>
-                <b>{r.name || "Conversation"}</b>
-                <div className="meta">{`${ROLE_LABEL[r.otherRole]} · ${r.last.slice(0, 60)}`}</div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                  <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {r.name || "Conversation"}
+                  </b>
+                  {r.at && <span className="meta" style={{ flexShrink: 0 }}>{timeShort(r.at)}</span>}
+                </div>
+                <div className="meta" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {`${ROLE_LABEL[r.otherRole]} · ${r.last.slice(0, 60)}`}
+                </div>
               </div>
             </div>
             {r.unread > 0 && <span className="dot" />}
