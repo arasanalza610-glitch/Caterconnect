@@ -355,6 +355,8 @@ export function PostsScreen({
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
+          <label>Area or town</label>
+          <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="T Nagar" />
           <label>Event address</label>
           <textarea
             value={manual}

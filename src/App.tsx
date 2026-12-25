@@ -768,15 +768,18 @@ export default function App() {
         />
       ) : activeTab === "home" ? (
         <>
-          <button
-            className="ghost"
-            style={{ marginBottom: 10 }}
-            onClick={() => {
-              setTab("today" as Tab);
-            }}
-          >
-            Today&apos;s events
-          </button>
+          {/* Today is the work side's screen: a customer's home carries no such door. */}
+          {effectiveRole !== "customer" && (
+            <button
+              className="ghost"
+              style={{ marginBottom: 10 }}
+              onClick={() => {
+                setTab("today" as Tab);
+              }}
+            >
+              Today&apos;s events
+            </button>
+          )}
           <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} focus={focus} />
         </>
       ) : activeTab === "today" ? (
