@@ -206,6 +206,9 @@ export default function App() {
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
+  // What a notification was about, so a tap lands on that post or that job and not just
+  // on the app. The push opens ./?open=post:<id>, which the page reads on its way in.
+  const [focus, setFocus] = useState<{ kind: "post" | "job"; id: string } | null>(null);
   const [searchFrom, setSearchFrom] = useState<Tab>("search");
   const [meFrom, setMeFrom] = useState<Tab>("incharges");
   const [adminFrom, setAdminFrom] = useState<Tab>("incharges");
@@ -476,6 +479,27 @@ export default function App() {
   // and a customer see the work list there instead.
   const workerPoints = effectiveRole === "worker" || effectiveRole === "customer";
 
+  // Read what a notification asked for on the way in, then take it out of the address
+  // bar so a reload does not open the same card again. A job opens where that role
+  // keeps its work list: a worker's own Work page, everyone else's Home.
+  useEffect(() => {
+    const open = new URLSearchParams(window.location.search).get("open");
+    if (!open) return;
+    const [kind, id] = open.split(":");
+    if (!id || (kind !== "post" && kind !== "job")) return;
+    setFocus({ kind, id });
+    setTab(kind === "job" && profile.role === "worker" ? "points" : "home");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("open");
+    window.history.replaceState({}, "", url.toString());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.id]);
+
+  const openFocus = (kind: "post" | "job", id: string) => {
+    setFocus({ kind, id });
+    setTab(kind === "job" && profile.role === "worker" ? "points" : "home");
+  };
+
   // His own account is a contractor's account. The strip is the same as any other
   // contractor's; everything only he can do is opened from the Admin panel the
   // crown leads to, so none of those tabs take a slot here.
@@ -679,7 +703,7 @@ export default function App() {
           }}
         />
       ) : activeTab === "home" ? (
-        <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} />
+        <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} focus={focus} />
       ) : activeTab === "search" ? (
         effectiveRole === "customer" ? (
           <SearchScreen profile={profile} districts={districts} />
@@ -712,6 +736,8 @@ export default function App() {
           }}
           onOpenBusiness={(id) => openBusiness(id)}
           onOpenWork={() => setTab(homeTab)}
+          onOpenPost={(id) => openFocus("post", id)}
+          onOpenJob={(id) => openFocus("job", id)}
         />
       ) : activeTab === "contractors" ? (
         <ContractorsList profile={profile} districts={districts} />
@@ -735,6 +761,7 @@ export default function App() {
             districts={districts}
             mode="work"
             canVote={effectiveRole === "worker"}
+            focusJob={focus?.kind === "job" ? focus.id : null}
             onProfileChange={loadProfile}
             onOpenProfile={() => setTab("profile")}
           />

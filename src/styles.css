@@ -303,3 +303,6 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 .mediafail{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
 .thread-row{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
 .rowclear{font-size:11px;padding:5px 9px;border-radius:9px;line-height:1.1;width:auto;flex:0 0 auto;display:inline-block}
+
+/* The card a notification opened: ringed, so the tap lands on what was announced. */
+.focus-card,.item.focus-item{outline:2px solid var(--brand);outline-offset:3px}

@@ -66,6 +66,7 @@ export function PostsScreen({
   onStartDone,
   embedded,
   onlyDistricts,
+  focusPost,
 }: {
   profile: Profile;
   districts: District[];
@@ -73,6 +74,8 @@ export function PostsScreen({
   onStartDone?: () => void;
   embedded?: boolean;
   onlyDistricts?: number[];
+  // The post a notification opened, which is shown first and ringed.
+  focusPost?: string | null;
 }) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -343,6 +346,11 @@ export function PostsScreen({
   const shown = onlyDistricts && onlyDistricts.length > 0
     ? posts.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
     : posts;
+  // The card a notification was about sits at the top of the list, ringed, so the tap
+  // lands on the post that was announced.
+  const ordered = focusPost
+    ? [...shown].sort((a, b) => (a.id === focusPost ? -1 : b.id === focusPost ? 1 : 0))
+    : shown;
   // An agent's own taken work, together in one place: what he has to deliver, when,
   // and the number he took it for.
   const today = istToday();
@@ -416,7 +424,7 @@ export function PostsScreen({
         </div>
       )}
 
-      {canRead && shown.map((p) => {
+      {canRead && ordered.map((p) => {
         // The agent role is the one that works a post, so on the same account the
         // man can be the customer who posted and the agent who works it. His own
         // post keeps its Contact and Message for the agent view, and once a post is
@@ -428,7 +436,7 @@ export function PostsScreen({
         // already blank, so there is nothing on the phone to reveal.
         const seeContact = asAgent && (!p.locked_by || holds);
         return (
-        <div className="card" key={p.id}>
+        <div className={p.id === focusPost ? "card focus-card" : "card"} key={p.id}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
             <h2 style={{ marginBottom: 2, flex: 1 }}>
               <LockIcon shut={!!p.locked_by} />{" "}

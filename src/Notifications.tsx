@@ -10,6 +10,9 @@ type Note = {
   // Which role the notification came from, so one common list still says whose it is.
   role: string | null;
   business_id: string | null;
+  // What the notification is about, so a tap opens that post or that job.
+  post_id: string | null;
+  job_id: string | null;
   title: string;
   body: string | null;
   created_at: string;
@@ -35,12 +38,16 @@ export function NotificationsScreen({
   onOpenThread,
   onOpenBusiness,
   onOpenWork,
+  onOpenPost,
+  onOpenJob,
 }: {
   profile: Profile;
   onBack: () => void;
   onOpenThread?: (actorId: string) => void;
   onOpenBusiness?: (businessId: string) => void;
   onOpenWork?: () => void;
+  onOpenPost?: (postId: string) => void;
+  onOpenJob?: (jobId: string) => void;
 }) {
   const [rows, setRows] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +60,7 @@ export function NotificationsScreen({
     (async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id,kind,actor_id,role,business_id,title,body,created_at,read_at")
+        .select("id,kind,actor_id,role,business_id,post_id,job_id,title,body,created_at,read_at")
         .eq("user_id", profile.id)
         // Inside a role you see that role's notifications only.
         .eq("role", profile.role)
@@ -90,9 +97,11 @@ export function NotificationsScreen({
           // visit opens that listing.
           const openThread = n.kind === "message" && !!n.actor_id && !!onOpenThread;
           const openListing = !!n.business_id && !!onOpenBusiness;
-          // New work opens the work itself, which is where the job can be taken.
-          const openWork = n.kind === "job" && !!onOpenWork;
-          const canOpen = openThread || openListing || openWork;
+          // A new post opens that post; new work opens that job, where it can be taken.
+          const openPost = (n.kind === "post" || n.kind === "poster") && !!n.post_id && !!onOpenPost;
+          const openJob = !!n.job_id && !!onOpenJob;
+          const openWork = !openJob && n.kind === "job" && !!onOpenWork;
+          const canOpen = openThread || openListing || openWork || openPost || openJob;
           const inner = (
             <>
               <div style={{ minWidth: 0, textAlign: "left" }}>
@@ -112,6 +121,8 @@ export function NotificationsScreen({
               key={n.id}
               onClick={() => {
                 if (openThread) onOpenThread?.(n.actor_id as string);
+                else if (openPost) onOpenPost?.(n.post_id as string);
+                else if (openJob) onOpenJob?.(n.job_id as string);
                 else if (openWork) onOpenWork?.();
                 else if (openListing) onOpenBusiness?.(n.business_id as string);
               }}

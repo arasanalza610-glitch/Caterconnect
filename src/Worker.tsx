@@ -17,6 +17,7 @@ export function WorkerHome({
   canVote,
   onProfileChange,
   onOpenProfile,
+  focusJob,
 }: {
   profile: Profile;
   districts: District[];
@@ -25,9 +26,12 @@ export function WorkerHome({
   canVote?: boolean;
   onProfileChange: () => Promise<void>;
   onOpenProfile?: () => void;
+  focusJob?: string | null;
 }) {
   if (mode === "work")
-    return <OpenWork profile={profile} districts={districts} canVote={canVote} onOpenProfile={onOpenProfile} />;
+    return (
+      <OpenWork profile={profile} districts={districts} canVote={canVote} onOpenProfile={onOpenProfile} focusJob={focusJob} />
+    );
 
   return (
     <WorkerProfile
@@ -330,12 +334,15 @@ function OpenWork({
   districts,
   canVote = true,
   onOpenProfile,
+  focusJob,
 }: {
   profile: Profile;
   districts: District[];
   // Only a worker says "I will come" to a job. Everyone else reads the same list.
   canVote?: boolean;
   onOpenProfile?: () => void;
+  // The job a notification opened, which is shown first and ringed.
+  focusJob?: string | null;
 }) {
   const preview = false;
   const isIncharge = profile.role === "incharge";
@@ -484,13 +491,13 @@ function OpenWork({
       {!loading && open.length === 0 && <p className="empty">No service point is up right now.</p>}
 
       <div className="list">
-        {open.map((j) => {
+        {(focusJob ? [...open].sort((a, b) => (a.id === focusJob ? -1 : b.id === focusJob ? 1 : 0)) : open).map((j) => {
           const who = [j.area, districtName(j.district_id)].filter(Boolean).join(", ");
           const f = fill[j.id];
           const full = f ? f.confirmed >= f.needed : false;
           const mine = myApps[j.id];
           return (
-            <div className="item" key={j.id}>
+            <div className={j.id === focusJob ? "item focus-item" : "item"} key={j.id}>
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
               {/* Who put this point up: his photo, his name and the role he made it in. */}

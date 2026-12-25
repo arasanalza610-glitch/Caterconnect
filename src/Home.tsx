@@ -19,10 +19,13 @@ export function HomeScreen({
   profile,
   districts,
   onOpen,
+  focus,
 }: {
   profile: Profile;
   districts: District[];
   onOpen?: (tab: string) => void;
+  // A notification carries what it is about: the post or the job it opened for.
+  focus?: { kind: "post" | "job"; id: string } | null;
 }) {
   const isWorker = profile.role === "worker";
   const isIncharge = profile.role === "incharge";
@@ -33,7 +36,17 @@ export function HomeScreen({
   // Home opens on the work itself; the other lists are one tap away in the same page.
   // An incharge opens on the customers' posts: that is the work he is here to see, and
   // the points he writes for his workers are one tap away on the same page.
-  const [section, setSection] = useState<Section>(isIncharge ? "posts" : "work");
+  // A notification lands on the page that holds its card: a post on the customers'
+  // posts, a job on the work list.
+  const sectionFor = (f?: { kind: "post" | "job" } | null): Section =>
+    f?.kind === "job" ? "work" : isAgent ? "work" : isIncharge ? "posts" : "work";
+  const [section, setSection] = useState<Section>(() =>
+    focus ? sectionFor(focus) : isIncharge ? "posts" : "work"
+  );
+  useEffect(() => {
+    if (focus) setSection(sectionFor(focus));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.kind, focus?.id]);
   const [workers, setWorkers] = useState<WorkerCard[]>([]);
   const [agents, setAgents] = useState<Business[]>([]);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
@@ -250,7 +263,13 @@ export function HomeScreen({
       )}
 
       {section === "posts" && (
-        <PostsScreen profile={profile} districts={districts} embedded onlyDistricts={viewDistricts(profile)} />
+        <PostsScreen
+          profile={profile}
+          districts={districts}
+          embedded
+          onlyDistricts={viewDistricts(profile)}
+          focusPost={focus?.kind === "post" ? focus.id : null}
+        />
       )}
 
       {section === "work" &&
@@ -265,6 +284,7 @@ export function HomeScreen({
             // A customer's Work is the posts he put up himself; an agent's Work is every
             // post the customers put up. The form a customer fills lives on Points.
             onlyDistricts={viewDistricts(profile)}
+            focusPost={focus?.kind === "post" ? focus.id : null}
           />
         ) : (
           <WorkerHome
@@ -272,6 +292,7 @@ export function HomeScreen({
             districts={districts}
             mode="work"
             canVote={isWorker}
+            focusJob={focus?.kind === "job" ? focus.id : null}
             onProfileChange={async () => {}}
           />
         ))}
