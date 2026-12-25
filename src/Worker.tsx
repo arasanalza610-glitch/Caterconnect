@@ -360,6 +360,8 @@ function OpenWork({
   const [creators, setCreators] = useState<Record<string, { name: string; avatar: string | null; role: string }>>({});
   // The event address, for the works this worker has been added to.
   const [addresses, setAddresses] = useState<Record<string, string>>({});
+  // The number the agent put on the work, so the incharge can call him about it.
+  const [phones, setPhones] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -453,6 +455,15 @@ function OpenWork({
         if (line) amap[r.job_id] = line;
       });
       setAddresses(amap);
+      const { data: jc } = await supabase
+        .from("job_contact")
+        .select("job_id,phone")
+        .in("job_id", jobs.map((j) => j.id));
+      const pmap: Record<string, string> = {};
+      ((jc as { job_id: string; phone: string | null }[]) ?? []).forEach((r) => {
+        if (r.phone) pmap[r.job_id] = r.phone;
+      });
+      setPhones(pmap);
     }
     const { data: jk } = await supabase
       .from("job_keys")
