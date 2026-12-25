@@ -92,9 +92,20 @@ export function Thread({
       )
       .order("created_at");
     if (error) return setErr(error.message);
+    // Clearing a chat is mine alone, and it is per role: the same account in
+    // another role keeps its own copy of the conversation.
+    const { data: cleared } = await supabase
+      .from("chat_clears")
+      .select("cleared_at")
+      .eq("user_id", profile.id)
+      .eq("role", role)
+      .eq("other_id", other)
+      .eq("other_role", otherRole)
+      .maybeSingle();
+    const watermark = (cleared as { cleared_at: string } | null)?.cleared_at ?? null;
     // A message cleared on my side is gone from my chat, not from his.
     const visible = ((data as ChatMessage[]) ?? []).filter(
-      (m) => !(m.hidden_for ?? []).includes(profile.id)
+      (m) => !(m.hidden_for ?? []).includes(profile.id) && (!watermark || m.created_at > watermark)
     );
     setRows(visible);
     const unread = visible.filter((m) => m.to_id === profile.id && !m.read_at);
@@ -244,11 +255,14 @@ export function Thread({
 
   const clearChat = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("clear_chat", {
-      p_other: other,
-      p_my_role: role,
-      p_other_role: otherRole,
-    });
+    // Only this role's side is cleared. The other person, and the same account in
+    // its other roles, keep every message.
+    const { error } = await supabase
+      .from("chat_clears")
+      .upsert(
+        { user_id: profile.id, role, other_id: other, other_role: otherRole, cleared_at: new Date().toISOString() },
+        { onConflict: "user_id,role,other_id,other_role" }
+      );
     setBusy(false);
     if (error) return setErr(error.message);
     setAskClear(false);
@@ -526,7 +540,24 @@ export function MessagesScreen({
       .or(`from_id.eq.${profile.id},to_id.eq.${profile.id}`)
       .order("created_at", { ascending: false })
       .limit(300);
-    const list = (data as ChatMessage[]) ?? [];
+    // A chat cleared on my side does not come back in the list either, and the
+    // clearing is per role: another role of the same account keeps its own thread.
+    const { data: clears } = await supabase
+      .from("chat_clears")
+      .select("role,other_id,other_role,cleared_at")
+      .eq("user_id", profile.id);
+    const cut: Record<string, string> = {};
+    ((clears as { role: string; other_id: string; other_role: string; cleared_at: string }[]) ?? []).forEach((c) => {
+      cut[`${c.role}|${c.other_id}|${c.other_role}`] = c.cleared_at;
+    });
+    const list = ((data as ChatMessage[]) ?? []).filter((m) => {
+      const mine = m.from_id === profile.id;
+      const myRole = mine ? m.from_role : m.to_role;
+      const other = mine ? m.to_id : m.from_id;
+      const otherRole = mine ? m.to_role : m.from_role;
+      const at = cut[`${myRole}|${other}|${otherRole}`];
+      return !at || m.created_at > at;
+    });
     const map = new Map<string, ThreadRow>();
     for (const m of list) {
       const mine = m.from_id === profile.id;
