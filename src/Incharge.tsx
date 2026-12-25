@@ -639,16 +639,10 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         </select>
         <label>What is the work</label>
         <textarea value={work} onChange={(e) => setWork(e.target.value)} placeholder="Serving for a wedding lunch, 300 guests" />
-        <div className="row">
-          <div>
-            <label>Pay note</label>
-            <input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="800 per day plus food" />
-          </div>
-          <div>
-            <label>Contact number</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
-          </div>
-        </div>
+        {/* The pay note is not asked for any more: a new point carries the work, the
+            place and the number. An older point that has one keeps it. */}
+        <label>Contact number</label>
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
         <button disabled={busy || preview} onClick={() => void save()}>
           {busy ? "Saving…" : editing ? "Save changes" : "Create service point"}
         </button>
