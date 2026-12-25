@@ -539,7 +539,11 @@ export function PostsScreen({
       {err && <p className="err">{err}</p>}
       {sent && !canRead && <p className="ok">Post sent to the agents.</p>}
       {canRead && loading && <></>}
-      {canRead && !loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
+      {canRead && !loading && shown.length === 0 && (
+        <p className="empty">
+          {profile.role === "customer" ? "You have not put up a post yet." : "No post is up right now."}
+        </p>
+      )}
 
       {/* A taken post is not work any more: it sits in one small row in the list
           below, and the whole card opens only when he taps it. */}
