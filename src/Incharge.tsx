@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
@@ -30,6 +30,19 @@ export function InchargeWorkers({
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  // The second things on a card wait behind a long press, so the list stays clean.
+  const [menuFor, setMenuFor] = useState<WorkerCard | null>(null);
+  const pressTimer = useRef<number | null>(null);
+  const clearPress = () => {
+    if (pressTimer.current !== null) {
+      window.clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+  };
+  const startPress = (w: WorkerCard) => {
+    clearPress();
+    pressTimer.current = window.setTimeout(() => setMenuFor(w), 500);
+  };
 
   const load = async () => {
     setLoading(true);
@@ -168,7 +181,18 @@ export function InchargeWorkers({
 
       <div className="list" style={{ paddingBottom: 96 }}>
         {rows.map((w) => (
-          <div className="item worker" key={w.id}>
+          <div
+            className="item worker"
+            key={w.id}
+            onPointerDown={() => startPress(w)}
+            onPointerUp={clearPress}
+            onPointerLeave={clearPress}
+            onPointerCancel={clearPress}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setMenuFor(w);
+            }}
+          >
             <div className="wrow">
               {w.avatar_url ? (
                 <img className="avatar" src={w.avatar_url} alt="" />
@@ -194,29 +218,49 @@ export function InchargeWorkers({
                 <button className="ghost" onClick={() => onMessage(w.id, w.full_name || "Worker")}>
                   Message
                 </button>
-                {myStars[w.id] ? (
-                  <button className="ghost" disabled>Star given</button>
-                ) : rateable[w.id] ? (
-                  <button className="ghost" disabled={busy === w.id || preview} onClick={() => void giveStar(w)}>
-                    {busy === w.id ? "Saving…" : "Give star"}
-                  </button>
-                ) : null}
-              </div>
-            )}
-            {w.id !== profile.id && (
-              <div className="row" style={{ marginTop: 8 }}>
-                {pending[w.id] ? (
-                  <button className="ghost" disabled>Promotion with owner</button>
-                ) : (
-                  <button disabled={busy === w.id || preview} onClick={() => void promote(w)}>
-                    {busy === w.id ? "Sending…" : "Promote as Incharge"}
-                  </button>
-                )}
               </div>
             )}
           </div>
         ))}
       </div>
+
+      {menuFor && (
+        <div className="sheet" onClick={() => setMenuFor(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{menuFor.full_name || "Worker"}</h3>
+            {myStars[menuFor.id] ? (
+              <button className="ghost" disabled>Star given</button>
+            ) : rateable[menuFor.id] ? (
+              <button
+                className="ghost"
+                disabled={busy === menuFor.id || preview}
+                onClick={() => {
+                  void giveStar(menuFor);
+                  setMenuFor(null);
+                }}
+              >
+                {busy === menuFor.id ? "Saving…" : "Give star"}
+              </button>
+            ) : null}
+            {pending[menuFor.id] ? (
+              <button className="ghost" disabled>Promotion with owner</button>
+            ) : (
+              <button
+                disabled={busy === menuFor.id || preview}
+                onClick={() => {
+                  void promote(menuFor);
+                  setMenuFor(null);
+                }}
+              >
+                {busy === menuFor.id ? "Sending…" : "Promote as Incharge"}
+              </button>
+            )}
+            <button className="ghost" onClick={() => setMenuFor(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
