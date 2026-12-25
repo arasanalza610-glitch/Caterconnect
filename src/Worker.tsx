@@ -19,6 +19,7 @@ export function WorkerHome({
   canVote,
   onProfileChange,
   onOpenProfile,
+  onOpenSettings,
   focusJob,
 }: {
   profile: Profile;
@@ -28,6 +29,7 @@ export function WorkerHome({
   canVote?: boolean;
   onProfileChange: () => Promise<void>;
   onOpenProfile?: () => void;
+  onOpenSettings?: () => void;
   focusJob?: string | null;
 }) {
   if (mode === "work")
@@ -41,6 +43,7 @@ export function WorkerHome({
       districts={districts}
       joinAsWorker={joinAsWorker}
       onProfileChange={onProfileChange}
+      onOpenSettings={onOpenSettings}
     />
   );
 }
@@ -50,11 +53,13 @@ function WorkerProfile({
   districts,
   joinAsWorker,
   onProfileChange,
+  onOpenSettings,
 }: {
   profile: Profile;
   districts: District[];
   joinAsWorker?: boolean;
   onProfileChange: () => Promise<void>;
+  onOpenSettings?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.full_name ?? "");
@@ -232,6 +237,18 @@ function WorkerProfile({
         )}
         <button className="ghost" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit my profile"}</button>
       </div>
+
+      {onOpenSettings && (
+        <div className="prof-actions">
+          <button className="prof-act" aria-label="Settings" onClick={onOpenSettings}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" />
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      )}
 
       {pendingMain && (
         <CropSheet

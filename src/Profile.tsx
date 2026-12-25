@@ -21,6 +21,7 @@ export function MyProfile({
   business,
   onProfileChange,
   onOpenBusiness,
+  onOpenSettings,
 }: {
   profile: Profile;
   districts: District[];
@@ -28,6 +29,7 @@ export function MyProfile({
   business: Business | null;
   onProfileChange: () => Promise<void>;
   onOpenBusiness?: () => void;
+  onOpenSettings?: () => void;
 }) {
   const [name, setName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -432,6 +434,17 @@ export function MyProfile({
           </svg>
           <span>Edit profile</span>
         </button>
+        {/* Settings is the same kind of action as Edit, so it is the same kind of icon
+            and it sits right beside it. */}
+        {onOpenSettings && (
+          <button className="prof-act" aria-label="Settings" onClick={onOpenSettings}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" />
+            </svg>
+            <span>Settings</span>
+          </button>
+        )}
       </div>
 
     </div>

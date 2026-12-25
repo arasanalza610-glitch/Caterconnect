@@ -692,23 +692,37 @@ export default function App() {
         <div className="sheet" onClick={() => setRoleSheet(false)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>Switch role</h3>
-            {roleList.map((r) => (
+            {/* Every role he holds, in one list: the one he is in is marked, and a tap on
+                another one puts him in it. Nothing sits between the tap and the role. */}
+            {roleList.map((r) => {
+              const here = r === profile.role;
+              return (
+                <button
+                  key={r}
+                  disabled={here}
+                  style={here ? { color: "var(--brand)", borderColor: "var(--brand)" } : undefined}
+                  onClick={async () => {
+                    if (here) return setRoleSheet(false);
+                    setRoleSheet(false);
+                    await supabase.rpc("set_active_role", { p_role: r });
+                    await loadProfile();
+                  }}
+                >
+                  {(ROLE_LABEL[r as Role] ?? r) + (here ? " \u2713" : "")}
+                </button>
+              );
+            })}
+            {roleList.length < 4 && (
               <button
-                key={r}
-                disabled={r === profile.role}
-                style={r === profile.role ? { color: "var(--brand)", borderColor: "var(--brand)" } : undefined}
-                onClick={async () => {
+                className="ghost"
+                onClick={() => {
                   setRoleSheet(false);
-                  await supabase.rpc("set_active_role", { p_role: r });
-                  await loadProfile();
+                  goTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
                 }}
               >
-                {ROLE_LABEL[r as Role] ?? r}
+                + Add a role
               </button>
-            ))}
-            <button className="link" onClick={() => setRoleSheet(false)}>
-              Close
-            </button>
+            )}
           </div>
         </div>
       )}
@@ -868,34 +882,30 @@ export default function App() {
       ) : activeTab === "platform" ? (
         <MyBusiness profile={profile} districts={districts} business={business} isAdmin onBusinessChange={setBusiness} />
       ) : activeTab === "profile" ? (
-        <>
-          <button
-            className="ghost"
-            style={{ marginBottom: 10 }}
-            onClick={() => {
+        <WorkerHome
+          profile={profile}
+          districts={districts}
+          mode="profile"
+          onProfileChange={loadProfile}
+          onOpenSettings={() => {
+            setSettingsFrom(activeTab);
+            goTab("settings");
+          }}
+        />
+      ) : activeTab === "me" ? (
+        effectiveRole === "worker" ? (
+          <WorkerHome
+            profile={profile}
+            districts={districts}
+            mode="profile"
+            onProfileChange={loadProfile}
+            onOpenSettings={() => {
               setSettingsFrom(activeTab);
               goTab("settings");
             }}
-          >
-            Settings
-          </button>
-          <WorkerHome profile={profile} districts={districts} mode="profile" onProfileChange={loadProfile} />
-        </>
-      ) : activeTab === "me" ? (
-        effectiveRole === "worker" ? (
-          <WorkerHome profile={profile} districts={districts} mode="profile" onProfileChange={loadProfile} />
+          />
         ) : (
           <>
-            <button
-              className="ghost"
-              style={{ marginBottom: 10 }}
-              onClick={() => {
-                setSettingsFrom(activeTab);
-                goTab("settings");
-              }}
-            >
-              Settings
-            </button>
             <MyProfile
               profile={profile}
               districts={districts}
@@ -903,6 +913,10 @@ export default function App() {
               business={business}
               onProfileChange={loadProfile}
               onOpenBusiness={() => setTab("business")}
+              onOpenSettings={() => {
+                setSettingsFrom(activeTab);
+                goTab("settings");
+              }}
             />
           </>
         )
