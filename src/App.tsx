@@ -650,21 +650,7 @@ export default function App() {
               </svg>
             </IconBtn>
           )}
-          {(activeTab === "me" || activeTab === "profile") && (
-            <IconBtn
-              className="iconbtn"
-              label="Settings"
-              onClick={() => {
-                setSettingsFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
-                goTab("settings");
-              }}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="3.1" />
-                <path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l1.7-1.3-1.7-3-2 .8a7.6 7.6 0 0 0-2.6-1.5L14.5 3h-3.4l-.3 2.2a7.6 7.6 0 0 0-2.6 1.5l-2-.8-1.7 3 1.7 1.3a7.7 7.7 0 0 0 0 3l-1.7 1.3 1.7 3 2-.8a7.6 7.6 0 0 0 2.6 1.5l.3 2.2h3.4l.3-2.2a7.6 7.6 0 0 0 2.6-1.5l2 .8 1.7-3z" />
-              </svg>
-            </IconBtn>
-          )}
+
         </div>
       </div>
 
