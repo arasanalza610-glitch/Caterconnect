@@ -848,7 +848,13 @@ export default function App() {
         effectiveRole === "customer" ? (
           // The customer's Points page is the post form itself: what the event is, how
           // many people, the food and the number the agents can call.
-          <PostsScreen profile={profile} districts={districts} startWriting embedded onStartDone={() => {}} />
+          <PostsScreen
+            profile={profile}
+            districts={districts}
+            startWriting={createIntent === "post"}
+            embedded
+            onStartDone={() => setCreateIntent(null)}
+          />
         ) : workerPoints ? (
           <WorkerHome
             profile={profile}

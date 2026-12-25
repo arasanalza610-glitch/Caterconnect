@@ -536,6 +536,12 @@ export function PostsScreen({
       )}
 
 
+      {/* The list is what he opens: the form comes from this button, never by itself. */}
+      {profile.role === "customer" && (
+        <button style={{ marginBottom: 10 }} onClick={() => setWriting(true)}>
+          + Create post
+        </button>
+      )}
       {err && <p className="err">{err}</p>}
       {sent && !canRead && <p className="ok">Post sent to the agents.</p>}
       {canRead && loading && <></>}
