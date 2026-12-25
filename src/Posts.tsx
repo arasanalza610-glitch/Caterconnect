@@ -96,7 +96,10 @@ export function PostsScreen({
   // A customer post is for the agents, and a customer keeps his own posts on his Work
   // page: an agent reads every post, a customer reads only his.
   const mine = profile.role === "customer";
-  const canRead = profile.role === "owner" || mine;
+  // An incharge reads the customers' posts to see what work is coming, and he reads
+  // them without a number and without a Message: the customer's contact belongs to the
+  // agent who takes the post, never to the incharge.
+  const canRead = profile.role === "owner" || profile.role === "incharge" || mine;
 
   const [event, setEvent] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -420,7 +423,10 @@ export function PostsScreen({
         // taken only the agent holding its key keeps them.
         const asAgent = profile.role === "owner";
         const holds = p.locked_by === profile.id;
-        const seeContact = (!p.locked_by || holds) && (p.customer_id !== profile.id || asAgent);
+        // The number and the Message are the agent's alone. An incharge never has
+        // them, taken post or not, and the database hands him the row with the number
+        // already blank, so there is nothing on the phone to reveal.
+        const seeContact = asAgent && (!p.locked_by || holds);
         return (
         <div className="card" key={p.id}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>

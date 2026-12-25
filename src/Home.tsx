@@ -127,15 +127,15 @@ export function HomeScreen({
   }, [profile.id]);
 
   // A worker lives on incharges, so that is what his home opens on.
-  // Customer posts are for agents only, so the chip is the agent's alone. Every role
-  // starts on Work, and the lists it needs sit behind the other chips on this page.
-  // The chain is Customer -> Agent -> Incharge -> Worker. Each one's Work is the work
-  // the one above him gives him: a customer posts what he needs, an agent works the
-  // customers' posts, an incharge works the points he and the other incharges post, and
-  // a worker works the points an incharge puts up. Nobody sees the work of a step that
-  // is not his.
+  // Every role starts on Work, and the lists it needs sit behind the other chips on
+  // this page. The chain is Customer -> Agent -> Incharge -> Worker. Each one's Work is
+  // the work the one above him gives him: a customer posts what he needs, an agent works
+  // the customers' posts, an incharge works the points he and the other incharges post,
+  // and a worker works the points an incharge puts up. An incharge also reads the
+  // customers' posts, to see the work that is coming: he reads them without the
+  // customer's number and without a Message, which stay with the agent who takes them.
   const order: Section[] = isIncharge
-    ? ["work", "incharges", "agents"]
+    ? ["work", "posts", "incharges", "agents"]
     : isWorker
     ? ["work", "incharges", "agents"]
     : isAgent
@@ -245,6 +245,10 @@ export function HomeScreen({
             </div>
           )}
         </>
+      )}
+
+      {section === "posts" && (
+        <PostsScreen profile={profile} districts={districts} embedded onlyDistricts={viewDistricts(profile)} />
       )}
 
       {section === "work" &&
