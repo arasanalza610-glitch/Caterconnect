@@ -537,7 +537,7 @@ export function PostsScreen({
                     setMenu(p);
                   }}
                 >
-                  \u22ef
+                  ⋯
                 </button>
               )}
             </div>
@@ -656,7 +656,7 @@ export function PostsScreen({
           )}
           {!p.locked_by && profile.role === "incharge" && (
             <button className="ghost" style={{ marginTop: 10 }} onClick={() => setWarnLock(p)}>
-              \ud83d\udd12 Lock this post
+              🔒 Lock this post
             </button>
           )}
         </div>

@@ -636,7 +636,7 @@ function OpenWork({
                   <span className="tag" style={{ color: "var(--muted)" }}>{opened ? "\u2303" : "\u2304"}</span>
                 </div>
                 <h3 style={{ marginTop: 4 }}>{j.work}</h3>
-                <div className="meta">{who} \u00b7 {j.people_needed} people needed</div>
+                <div className="meta">{who} · {j.people_needed} people needed</div>
               </div>
               {/* Who put this point up: his photo, his name and the role he made it in.
                   Agent work carries no agent profile: the worker only sees the work. */}
