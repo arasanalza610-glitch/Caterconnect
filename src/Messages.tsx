@@ -600,27 +600,50 @@ export function MessagesScreen({
     const { data: roleRows } = await supabase.from("profile_roles").select("role").eq("user_id", profile.id);
     const mineRoles = ((roleRows as { role: string }[]) ?? []).map((r) => r.role);
     const holds = mineRoles.length > 0 ? mineRoles : [profile.role];
-    const list = ((data as ChatMessage[]) ?? []).filter((m) => {
+    const list = (data as ChatMessage[]) ?? [];
+    // A thread belongs to a pair of roles: the role you speak as, and the role you
+    // speak to. A message you send to yourself is the one case where the same row
+    // is two threads at once: the role that wrote it, and the role that got it.
+    // Both roles must see it, each in its own chat, or the receiving role loses it.
+    const sides = (m: ChatMessage): { myRole: Role; otherRole: Role; unread: number }[] => {
       const mine = m.from_id === profile.id;
-      const myRole = mine ? m.from_role : holds.includes(m.to_role ?? "") ? m.to_role : profile.role;
-      const other = mine ? m.to_id : m.from_id;
-      const otherRole = mine ? m.to_role : m.from_role;
-      const at = cut[`${myRole}|${other}|${otherRole}`];
-      return !at || m.created_at > at;
-    });
+      const self = mine && m.to_id === profile.id;
+      if (self) {
+        const a = (m.from_role ?? profile.role) as Role;
+        const b = (m.to_role ?? profile.role) as Role;
+        return [
+          { myRole: a, otherRole: b, unread: 0 },
+          { myRole: b, otherRole: a, unread: m.read_at ? 0 : 1 },
+        ];
+      }
+      if (mine) return [{ myRole: m.from_role as Role, otherRole: (m.to_role ?? "customer") as Role, unread: 0 }];
+      const myRole = (holds.includes(m.to_role ?? "") ? m.to_role : profile.role) as Role;
+      return [{ myRole, otherRole: (m.from_role ?? "customer") as Role, unread: m.read_at ? 0 : 1 }];
+    };
     const map = new Map<string, ThreadRow>();
     for (const m of list) {
       const mine = m.from_id === profile.id;
       const other = mine ? m.to_id : m.from_id;
-      // A thread belongs to a pair of roles: the role you speak as, and the role
-      // you speak to. The same account in two roles keeps two separate chats.
-      const myRole = ((mine ? m.from_role : holds.includes(m.to_role ?? "") ? m.to_role : profile.role) ?? profile.role) as Role;
-      const otherRole = ((mine ? m.to_role : m.from_role) ?? "customer") as Role;
-      const key = `${other}|${myRole}|${otherRole}`;
-      const cur = map.get(key);
-      const unread = m.to_id === profile.id && !m.read_at ? 1 : 0;
-      if (!cur) map.set(key, { other, myRole, otherRole, name: "", photo: null, last: m.body, at: m.created_at, unread });
-      else cur.unread += unread;
+      for (const side of sides(m)) {
+        // Clearing is per role: one role's cleared chat stays cleared for that role
+        // only, and the same account's other role keeps its own copy.
+        const at = cut[`${side.myRole}|${other}|${side.otherRole}`];
+        if (at && m.created_at <= at) continue;
+        const key = `${other}|${side.myRole}|${side.otherRole}`;
+        const cur = map.get(key);
+        if (!cur) {
+          map.set(key, {
+            other,
+            myRole: side.myRole,
+            otherRole: side.otherRole,
+            name: "",
+            photo: null,
+            last: m.body,
+            at: m.created_at,
+            unread: side.unread,
+          });
+        } else cur.unread += side.unread;
+      }
     }
     // The list goes up first and the names fill in after, so one slow name lookup
     // can never leave the whole list blank.
