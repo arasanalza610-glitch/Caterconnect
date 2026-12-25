@@ -9,14 +9,26 @@ import { LANG_LABEL, useLang } from "./i18n";
 import type { Lang } from "./i18n";
 import type { Business, District, Profile, Role } from "./types";
 
-export function AuthScreen() {
-  const [mode, setMode] = useState<"in" | "up">("in");
+export function AuthScreen({
+  recovery,
+  onRecoveryDone,
+}: {
+  recovery?: boolean;
+  onRecoveryDone?: () => void;
+} = {}) {
+  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  // The password can be looked at while it is typed: a hidden typo is the most
+  // common reason a right password will not let a person in.
+  const [showPw, setShowPw] = useState(false);
+
+  const plain = (message: string) =>
+    /invalid login credentials/i.test(message) ? "Wrong email or password." : message;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,9 +36,24 @@ export function AuthScreen() {
     setNote("");
     setBusy(true);
     // One rule only: six characters. No capital, symbol or number needed.
-    if (mode === "up" && password.length < 6) {
+    if ((mode === "up" || recovery) && password.length < 6) {
       setBusy(false);
       return setErr("Password must be at least 6 characters.");
+    }
+    if (recovery) {
+      const { error } = await supabase.auth.updateUser({ password });
+      setBusy(false);
+      if (error) return setErr(error.message);
+      setNote("Password changed.");
+      onRecoveryDone?.();
+      return;
+    }
+    if (mode === "reset") {
+      const back = window.location.origin + window.location.pathname;
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: back });
+      setBusy(false);
+      if (error) return setErr(error.message);
+      return setNote("A reset link is on its way to that email.");
     }
     if (mode === "up") {
       const { data, error } = await supabase.auth.signUp({
@@ -35,39 +62,84 @@ export function AuthScreen() {
         options: { data: { full_name: name.trim() } },
       });
       setBusy(false);
-      if (error) return setErr(error.message);
+      if (error) return setErr(plain(error.message));
       if (!data.session) setNote("Account made. Check your email to confirm, then log in.");
       return;
     }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) setErr(error.message);
+    if (error) setErr(plain(error.message));
   };
+
+  const heading = recovery ? "Set a new password" : mode === "up" ? "Create an account" : mode === "reset" ? "Reset your password" : "Log in";
+  const action = recovery ? "Save password" : mode === "up" ? "Create account" : mode === "reset" ? "Send reset link" : "Log in";
 
   return (
     // The way in is English on purpose: the language is picked after the account
-    // is made, so these two screens must not be translated.
+    // is made, so these screens must not be translated.
     <div className="app" data-no-i18n>
       <h1>heartyhands</h1>
       <></>
       <form className="card" onSubmit={submit}>
-        <h2>{mode === "in" ? "Log in" : "Create an account"}</h2>
-        {mode === "up" && (
+        <h2>{heading}</h2>
+        {mode === "up" && !recovery && (
           <>
             <label>Your name</label>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" required />
           </>
         )}
-        <label>Email</label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required />
-        <label>Password</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode === "in" ? "current-password" : "new-password"} required />
+        {!recovery && (
+          <>
+            <label>Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+            />
+          </>
+        )}
+        {mode !== "reset" && (
+          <>
+            <label>Password</label>
+            <input
+              type={showPw ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={mode === "in" && !recovery ? "Your password" : "At least 6 characters"}
+              autoComplete={mode === "in" && !recovery ? "current-password" : "new-password"}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+            />
+            <button type="button" className="link tiny" style={{ width: "auto", margin: "4px 0 0" }} onClick={() => setShowPw(!showPw)}>
+              {showPw ? "Hide password" : "Show password"}
+            </button>
+          </>
+        )}
         {err && <p className="err">{err}</p>}
         {note && <p className="ok">{note}</p>}
-        <button disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Log in" : "Create account"}</button>
-        <button type="button" className="ghost" onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(""); setNote(""); }}>
-          {mode === "in" ? "New here? Create an account" : "Already have an account? Log in"}
-        </button>
+        <button disabled={busy}>{busy ? "Please wait…" : action}</button>
+        {!recovery && mode === "in" && (
+          <button type="button" className="ghost" onClick={() => { setMode("reset"); setErr(""); setNote(""); }}>
+            Forgot password?
+          </button>
+        )}
+        {!recovery && (
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(""); setNote(""); }}
+          >
+            {mode === "in" ? "New here? Create an account" : "Already have an account? Log in"}
+          </button>
+        )}
       </form>
     </div>
   );

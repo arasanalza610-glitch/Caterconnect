@@ -216,6 +216,9 @@ export default function App() {
   const lastStrip = useRef<Tab | null>(null);
   const [heldRoles, setHeldRoles] = useState<string[]>([]);
   const [threadWith, setThreadWith] = useState<{ id: string; name?: string; role?: Role } | null>(null);
+  // A reset link lands back here with a recovery token: the person sets a new
+  // password before anything else opens.
+  const [recovery, setRecovery] = useState(() => window.location.hash.includes("type=recovery"));
   // Called here, above every early return, so the hook count never changes.
   const childBack = useBack();
   const businessId = useBusinessParam();
@@ -378,7 +381,7 @@ export default function App() {
   }, [profileLoaded, profile, session]);
 
   if (!ready) return <div className="app"><></></div>;
-  if (!session) return <AuthScreen />;
+  if (!session || recovery) return <AuthScreen recovery={recovery} onRecoveryDone={() => { setRecovery(false); }} />;
   if (!profileLoaded || !profile) return <div className="app"><></></div>;
 
   if (roleExit && !isAdmin) {
