@@ -349,6 +349,7 @@ function OpenWork({
   // A worker gets two doors: the points an incharge made for him to take, and the
   // work the agents handed down, which he can look at but not take from here.
   const isWorkerRole = profile.role === "worker";
+  const isAgentRole = profile.role === "owner";
   const [door, setDoor] = useState<"work" | "agent">("work");
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
@@ -369,18 +370,28 @@ function OpenWork({
     setLoading(true);
     setErr("");
     await supabase.rpc("close_past_jobs");
-    const base = supabase
-      .from("jobs")
-      .select("*")
-      .eq("status", "open")
-      .gte("work_date", new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
-    // An incharge's work is what the agents pass down to him. The points he makes
-    // himself are his own list, on Points, not here.
-    const q = (isIncharge ? base.eq("created_by_role", "owner") : base).order("work_date", { ascending: true });
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    // An agent's work is his own points: every one he put up, open or over, newest
+    // first. A worker's and an incharge's list is what is open to take.
+    const q = isAgentRole
+      ? supabase
+          .from("jobs")
+          .select("*")
+          .eq("owner_id", profile.id)
+          .order("work_date", { ascending: false })
+      : (isIncharge
+          ? // An incharge's work is what the agents pass down to him. The points he
+            // makes himself are his own list, on Points, not here.
+            supabase.from("jobs").select("*").eq("status", "open").gte("work_date", today).eq("created_by_role", "owner")
+          : supabase.from("jobs").select("*").eq("status", "open").gte("work_date", today)
+        ).order("work_date", { ascending: true });
     const { data, error } = await q.limit(100);
     if (error) setErr(error.message);
-    // Only the districts this worker picked, the same rule the whole app follows.
-    const jobs = inDistricts((data as Job[]) ?? [], viewDistricts(profile), (j) => j.district_id);
+    // Only the districts this person picked, the same rule the whole app follows. An
+    // agent's own points are his whatever district they are in, so they are not cut.
+    const jobs = isAgentRole
+      ? (data as Job[]) ?? []
+      : inDistricts((data as Job[]) ?? [], viewDistricts(profile), (j) => j.district_id);
     setOpen(jobs);
     if (jobs.length > 0) {
       const { data: cr } = await supabase.rpc("work_creators", { p_kind: "job", p_ids: jobs.map((j) => j.id) });
@@ -526,6 +537,8 @@ function OpenWork({
         <p className="empty">
           {isWorkerRole && door === "agent"
             ? "No agent work is up right now."
+            : isAgentRole
+            ? "You have not put up a point yet."
             : "No service point is up right now."}
         </p>
       )}
