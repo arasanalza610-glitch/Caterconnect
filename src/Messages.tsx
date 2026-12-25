@@ -50,6 +50,8 @@ export function Thread({
       if (live && typeof data === "string") setHeadPhoto(data);
       const { data: nm } = await supabase.rpc("chat_name", { p_id: other });
       if (live && typeof nm === "string" && nm) setHeadName(nm);
+      const { data: ag } = await supabase.rpc("is_agent", { p_id: other });
+      if (live && ag === true) setOtherIsAgent(true);
     })();
     return () => {
       live = false;
@@ -70,6 +72,9 @@ export function Thread({
   // belongs to one post.
   const [headPhoto, setHeadPhoto] = useState<string | null>(null);
   const [headName, setHeadName] = useState(otherName);
+  // Whether the person on the other side takes contracts: only then is there a key
+  // to give, whatever role the chat was opened in.
+  const [otherIsAgent, setOtherIsAgent] = useState(false);
   const [post, setPost] = useState(postId ?? "");
   const [askPost, setAskPost] = useState(false);
   const [myPosts, setMyPosts] = useState<{ id: string; event: string | null }[]>([]);
@@ -139,7 +144,7 @@ export function Thread({
 
   // The customer's own posts, so a key given from the message list can name one.
   useEffect(() => {
-    if (role !== "customer" || postId) return;
+    if (postId) return;
     let alive = true;
     void supabase
       .from("customer_posts")
@@ -316,7 +321,7 @@ export function Thread({
       {!readOnly && <div className="thread-send">
         {/* The key comes after the talk: it shows in the box only once the agent
             has actually written to the customer. */}
-        {role === "customer" && otherRole === "owner" && rows.length > 0 && (!!post || myPosts.length > 0) && (
+        {otherIsAgent && (rows.length > 0 || keyGiven) && (!!post || myPosts.length > 0) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
