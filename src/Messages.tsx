@@ -117,9 +117,11 @@ export function Thread({
       (m) => !(m.hidden_for ?? []).includes(profile.id) && (!watermark || m.created_at > watermark)
     );
     setRows(visible);
-    const firstNew = visible.find((m) => m.to_id === profile.id && !m.read_at);
+    // Unread belongs to the role that was written to: a message from your own
+    // agent role is new for your customer role, and the other way round.
+    const firstNew = visible.find((m) => m.to_role === role && !m.read_at);
     setFirstUnread(firstNew ? firstNew.id : null);
-    const unread = visible.filter((m) => m.to_id === profile.id && !m.read_at);
+    const unread = visible.filter((m) => m.to_role === role && !m.read_at);
     for (const m of unread) {
       await supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id);
     }
@@ -305,7 +307,7 @@ export function Thread({
           )}
           <div
             key={m.id}
-            className={(m.from_id === profile.id ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
+            className={(m.from_role === role ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
             onPointerDown={() => {
               if (m.kind === "key") return;
               if (bubblePress.current !== null) window.clearTimeout(bubblePress.current);
@@ -389,7 +391,7 @@ export function Thread({
         <div className="sheet" onClick={() => setMsgMenu(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>{msgMenu.body}</h3>
-            {msgMenu.from_id === profile.id && !msgMenu.deleted_for_all && (
+            {msgMenu.from_role === role && !msgMenu.deleted_for_all && (
               <button
                 onClick={() => {
                   setMsgEdit(msgMenu);
@@ -400,7 +402,7 @@ export function Thread({
                 Edit
               </button>
             )}
-            {msgMenu.from_id === profile.id && !msgMenu.deleted_for_all && (
+            {msgMenu.from_role === role && !msgMenu.deleted_for_all && (
               <button
                 className="ghost"
                 onClick={() => {
