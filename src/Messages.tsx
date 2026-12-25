@@ -48,6 +48,8 @@ export function Thread({
     void (async () => {
       const { data } = await supabase.rpc("chat_photo", { p_id: other });
       if (live && typeof data === "string") setHeadPhoto(data);
+      const { data: nm } = await supabase.rpc("chat_name", { p_id: other });
+      if (live && typeof nm === "string" && nm) setHeadName(nm);
     })();
     return () => {
       live = false;
@@ -67,6 +69,7 @@ export function Thread({
   // opened from the message list the customer picks the post first, because a key
   // belongs to one post.
   const [headPhoto, setHeadPhoto] = useState<string | null>(null);
+  const [headName, setHeadName] = useState(otherName);
   const [post, setPost] = useState(postId ?? "");
   const [askPost, setAskPost] = useState(false);
   const [myPosts, setMyPosts] = useState<{ id: string; event: string | null }[]>([]);
@@ -258,7 +261,7 @@ export function Thread({
         <div className="wrow" style={{ gap: 10, minWidth: 0 }}>
           <img className="avatar" style={{ width: 34, height: 34 }} src={headPhoto || "./default-avatar.svg"} alt="" />
           <div style={{ minWidth: 0 }}>
-            <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{otherName}</b>
+            <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{headName || otherName}</b>
             <span className="meta">{ROLE_LABEL[otherRole]}</span>
           </div>
         </div>
@@ -544,7 +547,10 @@ export function MessagesScreen({
     setLoading(false);
     for (const row of Array.from(map.values())) {
       if (row.other === profile.id) {
-        row.name = "You";
+        // A chat with yourself shows the real profile name and face of the role on
+        // the other side, never a placeholder.
+        row.name = profile.full_name || "";
+        row.photo = profile.avatar_url ?? profile.owner_photo_url ?? null;
         continue;
       }
       const { data: nm } = await supabase.rpc("chat_name", { p_id: row.other });
