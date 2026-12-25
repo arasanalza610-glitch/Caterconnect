@@ -71,6 +71,9 @@ export function Thread({
   // opened from the message list the customer picks the post first, because a key
   // belongs to one post.
   const [headPhoto, setHeadPhoto] = useState<string | null>(null);
+  // The first message that was still unread when the chat opened: a blue line sits
+  // above it so the new part of the conversation is obvious.
+  const [firstUnread, setFirstUnread] = useState<string | null>(null);
   const bubblePress = useRef<number | null>(null);
   const [headName, setHeadName] = useState(otherName);
   // Whether the person on the other side takes contracts: only then is there a key
@@ -114,6 +117,8 @@ export function Thread({
       (m) => !(m.hidden_for ?? []).includes(profile.id) && (!watermark || m.created_at > watermark)
     );
     setRows(visible);
+    const firstNew = visible.find((m) => m.to_id === profile.id && !m.read_at);
+    setFirstUnread(firstNew ? firstNew.id : null);
     const unread = visible.filter((m) => m.to_id === profile.id && !m.read_at);
     for (const m of unread) {
       await supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id);
@@ -290,6 +295,14 @@ export function Thread({
       <div className="thread-body">
         {rows.length === 0 && <></>}
         {rows.map((m) => (
+          <div key={`wrap-${m.id}`} style={{ display: "contents" }}>
+          {firstUnread === m.id && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0 2px" }}>
+              <span style={{ flex: 1, height: 1, background: "rgba(37,99,235,.55)" }} />
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#93c5fd", letterSpacing: 0.3 }}>NEW</span>
+              <span style={{ flex: 1, height: 1, background: "rgba(37,99,235,.55)" }} />
+            </div>
+          )}
           <div
             key={m.id}
             className={(m.from_id === profile.id ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
@@ -321,7 +334,7 @@ export function Thread({
               {timeShort(m.created_at)}
               {m.edited_at ? " · edited" : ""}
             </span>
-
+          </div>
           </div>
         ))}
         <div ref={endRef} />
