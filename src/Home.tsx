@@ -170,6 +170,9 @@ export function HomeScreen({
 
   return (
     <div>
+      {/* A worker's home has its own two doors (Work and Agent) inside the work list,
+          so the list of people does not sit above them. */}
+      {!isWorker && (
       <div className="card">
         <h2>{chipLabel[section]}</h2>
         <></>
@@ -187,6 +190,7 @@ export function HomeScreen({
           ))}
         </div>
       </div>
+      )}
 
       {section !== "posts" && loading && <></>}
 
