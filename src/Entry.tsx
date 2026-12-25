@@ -23,6 +23,11 @@ export function AuthScreen() {
     setErr("");
     setNote("");
     setBusy(true);
+    // One rule only: six characters. No capital, symbol or number needed.
+    if (mode === "up" && password.length < 6) {
+      setBusy(false);
+      return setErr("Password must be at least 6 characters.");
+    }
     if (mode === "up") {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
