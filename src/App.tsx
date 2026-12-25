@@ -11,6 +11,7 @@ import { MyProfile } from "./Profile";
 import { ContractorsList, InchargesBrowse, MyBusiness } from "./Contractor";
 import { ServicePoints } from "./Incharge";
 import { Team } from "./Team";
+import { Today } from "./Today";
 import { WorkerHome } from "./Worker";
 import { MessagesScreen } from "./Messages";
 import { AdminScreen } from "./Admin";
@@ -27,7 +28,7 @@ import { HardwareBack, firePop } from "./back";
 import { useBack } from "./back";
 import type { Role as ViewRole } from "./types";
 
-type Tab = "home" | "settings" | "posts" | "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
+type Tab = "home" | "today" | "settings" | "posts" | "search" | "notifications" | "incharges" | "contractors" | "groups" | "workers" | "points" | "business" | "platform" | "profile" | "me" | "admin" | "messages";
 
 function useBusinessParam() {
   const [id, setId] = useState<string | null>(null);
@@ -764,7 +765,20 @@ export default function App() {
           }}
         />
       ) : activeTab === "home" ? (
-        <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} focus={focus} />
+        <>
+          <button
+            className="ghost"
+            style={{ marginBottom: 10 }}
+            onClick={() => {
+              setTab("today" as Tab);
+            }}
+          >
+            Today&apos;s events
+          </button>
+          <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} focus={focus} />
+        </>
+      ) : activeTab === "today" ? (
+        <Today profile={profile} districts={districts} />
       ) : activeTab === "search" ? (
         effectiveRole === "customer" ? (
           <SearchScreen profile={profile} districts={districts} />

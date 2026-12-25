@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { whatsappShare } from "./share";
 import { Thread } from "./Messages";
 import { initials, istToday, prettyDate, ROLE_LABEL, type District, type Profile, type Role } from "./types";
 
@@ -118,6 +119,9 @@ export function PostsScreen({
   // Every card is small by default: the number, the work and the day. Tapping it
   // opens the rest, the same way a taken post already opens its detail.
   const [openPost, setOpenPost] = useState<string | null>(null);
+  // The star the customer gives after the event, on the post itself.
+  const [ratePost, setRatePost] = useState<Post | null>(null);
+  const [rating, setRating] = useState(false);
   // His own post: the three dots open Edit and Delete.
   const [menu, setMenu] = useState<Post | null>(null);
   const [askDelete, setAskDelete] = useState<Post | null>(null);
@@ -450,6 +454,36 @@ export function PostsScreen({
           </div>
         </div>
       )}
+      {ratePost && (
+        <div className="sheet" onClick={() => setRatePost(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{ratePost.event}</h3>
+            <p className="sub" style={{ marginTop: 4 }}>How did the work go?</p>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                disabled={rating}
+                onClick={async () => {
+                  setRating(true);
+                  await supabase.from("agent_stars").insert({
+                    agent_id: ratePost.locked_by,
+                    given_by: profile.id,
+                    stars: n,
+                  });
+                  setRating(false);
+                  setRatePost(null);
+                }}
+              >
+                {"\u2605".repeat(n)}
+              </button>
+            ))}
+            <button className="link" onClick={() => setRatePost(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
       {detail && (
         <div className="sheet" onClick={() => setDetail(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
@@ -642,6 +676,30 @@ export function PostsScreen({
                 </div>
               )}
             </>
+          )}
+          {/* One tap and the details are in WhatsApp, for the men who will do the work. */}
+          <a
+            className="ghost small"
+            style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}
+            href={whatsappShare([
+              `heartyhands · ${postNo(p)} ${p.event}`,
+              p.event_date ? prettyDate(p.event_date) : "",
+              [p.area, districts.find((d) => d.id === p.district_id)?.name].filter(Boolean).join(", "),
+              p.address_text ? `Place: ${p.address_text}` : "",
+              p.people_needed ? `${p.people_needed} people` : "",
+              p.food_details ? `Food: ${p.food_details}` : "",
+              "https://arasanalza610-glitch.github.io/Caterconnect/",
+            ])}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Share on WhatsApp
+          </a>
+          {/* The event is over: ask the customer for the star he owes the agent. */}
+          {closed && p.customer_id === profile.id && p.locked_by && (
+            <button className="small" style={{ marginTop: 10 }} onClick={() => setRatePost(p)}>
+              Rate this work
+            </button>
           )}
           {/* The key and the lock stay on the small card: that is the one thing he does
               with a post. */}

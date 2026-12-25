@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { whatsappShare } from "./share";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
@@ -688,6 +689,23 @@ function OpenWork({
                   <></>
                 )
               )}
+              <a
+                className="ghost small"
+                style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}
+                href={whatsappShare([
+                  `heartyhands · ${j.work}`,
+                  prettyDate(j.work_date),
+                  [j.area, districtName(j.district_id)].filter(Boolean).join(", "),
+                  addresses[j.id] ? `Place: ${addresses[j.id]}` : "",
+                  `${j.people_needed} people`,
+                  j.rate_per_person ? `\u20b9${Number(j.rate_per_person).toLocaleString("en-IN")} per person` : "",
+                  "https://arasanalza610-glitch.github.io/Caterconnect/",
+                ])}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Share on WhatsApp
+              </a>
               {/* The same two things the customer has with the agent: his number to
                   call, and the talk. Then the key, then the lock. */}
               {isIncharge && j.created_by_role === "owner" && j.owner_id !== profile.id && (

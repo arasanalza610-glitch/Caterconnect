@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
+import { whatsappShare } from "./share";
 import { clearForm, draftKey, getForm, setForm } from "./drafts";
 import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
@@ -870,6 +871,23 @@ export function ServicePoints({
                     : "🔑 Key given to " + (names[keys[j.id].incharge_id] || "the incharge") + " · waiting for him to accept"}
                 </p>
               )}
+              <a
+                className="ghost small"
+                style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}
+                href={whatsappShare([
+                  `heartyhands · ${j.work}`,
+                  prettyDate(j.work_date),
+                  [j.area, districtName(j.district_id)].filter(Boolean).join(", "),
+                  addresses[j.id] ? `Place: ${addresses[j.id]}` : "",
+                  `${j.people_needed} people`,
+                  j.rate_per_person ? `\u20b9${Number(j.rate_per_person).toLocaleString("en-IN")} per person` : "",
+                  "https://arasanalza610-glitch.github.io/Caterconnect/",
+                ])}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Share on WhatsApp
+              </a>
               <div className="row" style={{ marginTop: 8 }}>
                 {j.owner_id === profile.id && !j.claimed_by && !closed && !keys[j.id] && (
                   <button className="small" disabled={busy || preview} onClick={() => setKeyFor(j)}>
