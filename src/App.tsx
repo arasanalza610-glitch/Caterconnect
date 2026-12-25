@@ -313,6 +313,24 @@ export default function App() {
       .then(({ data }) => setDistricts((data as District[]) ?? []));
   }, []);
 
+  // Read what a notification asked for on the way in, then take it out of the address
+  // bar so a reload does not open the same card again. A job opens where that role
+  // keeps its work list: a worker's own Work page, everyone else's Home.
+  useEffect(() => {
+    const me = profile?.id;
+    if (!me) return;
+    const open = new URLSearchParams(window.location.search).get("open");
+    if (!open) return;
+    const [kind, id] = open.split(":");
+    if (!id || (kind !== "post" && kind !== "job")) return;
+    setFocus({ kind, id });
+    setTab(kind === "job" && profile?.role === "worker" ? "points" : "home");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("open");
+    window.history.replaceState({}, "", url.toString());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.id]);
+
   const loadProfile = useCallback(async () => {
     if (!session?.user) {
       setProfile(null);
@@ -479,21 +497,6 @@ export default function App() {
   // and a customer see the work list there instead.
   const workerPoints = effectiveRole === "worker" || effectiveRole === "customer";
 
-  // Read what a notification asked for on the way in, then take it out of the address
-  // bar so a reload does not open the same card again. A job opens where that role
-  // keeps its work list: a worker's own Work page, everyone else's Home.
-  useEffect(() => {
-    const open = new URLSearchParams(window.location.search).get("open");
-    if (!open) return;
-    const [kind, id] = open.split(":");
-    if (!id || (kind !== "post" && kind !== "job")) return;
-    setFocus({ kind, id });
-    setTab(kind === "job" && profile.role === "worker" ? "points" : "home");
-    const url = new URL(window.location.href);
-    url.searchParams.delete("open");
-    window.history.replaceState({}, "", url.toString());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.id]);
 
   const openFocus = (kind: "post" | "job", id: string) => {
     setFocus({ kind, id });
