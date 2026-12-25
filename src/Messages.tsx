@@ -436,11 +436,11 @@ export function Thread({
               // season are both "Wedding", so the number is what he picks by.
               if (giveable.length === 0) {
                 setErr("No post is free for a key right now: a post that is already taken, past its date or already keyed cannot take another key.");
-              } else if (post && giveable.length <= 1) setAskKey(true);
-              else if (!post && giveable.length === 1) {
-                setPost(giveable[0].id);
-                setAskKey(true);
-              } else setAskPost(true);
+              } else {
+                // He hands the key over for one post, so the app always asks which post
+                // it is, even when only one is free.
+                setAskPost(true);
+              }
             }}
           >
             🔑
