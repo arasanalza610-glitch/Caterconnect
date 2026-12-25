@@ -58,6 +58,16 @@ export async function enablePush(profile: Profile): Promise<{ ok: boolean; messa
   if (!pushSupported()) {
     return { ok: false, message: "This browser cannot receive alerts. On an iPhone, add heartyhands to your Home Screen first." };
   }
+  // A browser that has been told "Block" once will not ask again: it answers
+  // "denied" straight away. Say exactly where to change it instead of pretending
+  // the switch worked.
+  if (Notification.permission === "denied") {
+    return {
+      ok: false,
+      message:
+        "Alerts are blocked for this site in the browser. Open the browser's site settings for heartyhands, set Notifications to Allow, then switch this on again.",
+    };
+  }
   const answer = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (answer !== "granted") {
     return { ok: false, message: "The phone did not allow alerts. You can allow them in the browser settings for this site." };
