@@ -306,3 +306,6 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 
 /* The card a notification opened: ringed, so the tap lands on what was announced. */
 .focus-card,.item.focus-item{outline:2px solid var(--brand);outline-offset:3px}
+
+/* A post is known by its number first: two functions in a season are both "Wedding". */
+.post-no{color:var(--brand);font-weight:800;letter-spacing:.2px}

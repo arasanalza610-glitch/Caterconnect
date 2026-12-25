@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
-import { ROLE_LABEL } from "./types";
+import { ROLE_LABEL, prettyDate } from "./types";
 import type { ChatMessage, Profile, Role } from "./types";
 
 
@@ -81,7 +81,9 @@ export function Thread({
   const [otherIsAgent, setOtherIsAgent] = useState(false);
   const [post, setPost] = useState(postId ?? "");
   const [askPost, setAskPost] = useState(false);
-  const [myPosts, setMyPosts] = useState<{ id: string; event: string | null }[]>([]);
+  const [myPosts, setMyPosts] = useState<
+    { id: string; event: string | null; post_no: number | null; event_date: string | null; locked_by: string | null }[]
+  >([]);
   const [postsLoaded, setPostsLoaded] = useState(false);
   // The three-dot menu on one of my own messages: change the words, or take it away.
   const [msgMenu, setMsgMenu] = useState<ChatMessage | null>(null);
@@ -156,7 +158,7 @@ export function Thread({
     return () => {
       alive = false;
     };
-  }, [other, profile.id]);
+  }, [other, profile.id, post]);
 
   // The customer's own posts, so a key given from the message list can name one.
   useEffect(() => {
@@ -164,19 +166,25 @@ export function Thread({
     let alive = true;
     void supabase
       .from("customer_posts")
-      .select("id,event")
+      .select("id,event,post_no,event_date,locked_by")
       .eq("customer_id", profile.id)
-      .is("locked_by", null)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
         if (!alive) return;
-        setMyPosts((data as { id: string; event: string | null }[]) ?? []);
+        setMyPosts(
+          (data as { id: string; event: string | null; post_no: number | null; event_date: string | null; locked_by: string | null }[]) ?? []
+        );
         setPostsLoaded(true);
       });
     return () => {
       alive = false;
     };
   }, [profile.id, role, postId]);
+
+  // A key is only for work that is still free, or already this agent's: a post another
+  // agent has locked is not his to take.
+  const giveable = myPosts.filter((mp) => !mp.locked_by || mp.locked_by === other);
+  const pickedPost = myPosts.find((mp) => mp.id === post) ?? null;
 
   const giveKey = async () => {
     setAskKey(false);
@@ -208,9 +216,13 @@ export function Thread({
       }
       return setErr(error.message);
     }
+    const picked = myPosts.find((mp) => mp.id === post);
+    const keyBody = picked
+      ? `Key given · Post #${picked.post_no ?? "?"} · ${picked.event || "Work"}`
+      : "Key given";
     const { error: msgErr } = await supabase
       .from("messages")
-      .insert({ from_id: profile.id, to_id: other, from_role: role, to_role: otherRole, body: "Key given", kind: "key" });
+      .insert({ from_id: profile.id, to_id: other, from_role: role, to_role: otherRole, body: keyBody, kind: "key" });
     setBusy(false);
     if (msgErr) return setErr(msgErr.message);
     setKeyGiven(true);
@@ -361,16 +373,18 @@ export function Thread({
       {!readOnly && <div className="thread-send">
         {/* The key comes after the talk: it shows in the box only once the agent
             has actually written to the customer. */}
-        {otherIsAgent && (rows.length > 0 || keyGiven) && (!!post || myPosts.length > 0) && (
+        {otherIsAgent && (rows.length > 0 || keyGiven) && (!!post || giveable.length > 0) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
             title={keyGiven ? "Key given" : "Give the key"}
             onClick={() => {
               // One post open, no question needed. More than one, he picks it.
-              if (post) setAskKey(true);
-              else if (myPosts.length === 1) {
-                setPost(myPosts[0].id);
+              // More than one post and the key names one of them: two functions in a
+              // season are both "Wedding", so the number is what he picks by.
+              if (post && giveable.length <= 1) setAskKey(true);
+              else if (!post && giveable.length === 1) {
+                setPost(giveable[0].id);
                 setAskKey(true);
               } else setAskPost(true);
             }}
@@ -396,7 +410,7 @@ export function Thread({
         otherRole === "owner" &&
         !post &&
         postsLoaded &&
-        myPosts.length === 0 && (
+        giveable.length === 0 && (
           <p className="sub" style={{ margin: "6px 2px 0" }}>
             No open work, so there is no key to give yet.
           </p>
@@ -496,8 +510,8 @@ export function Thread({
       {askPost && (
         <div className="sheet" onClick={() => setAskPost(false)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Which work is this key for?</h3>
-            {myPosts.map((mp) => (
+            <h3 style={{ marginTop: 0 }}>Which post is this key for?</h3>
+            {giveable.map((mp) => (
               <button
                 key={mp.id}
                 onClick={() => {
@@ -506,7 +520,8 @@ export function Thread({
                   setAskKey(true);
                 }}
               >
-                {mp.event || "Work"}
+                {`Post #${mp.post_no ?? "?"} · ${mp.event || "Work"}`}
+                {mp.event_date ? ` · ${prettyDate(mp.event_date)}` : ""}
               </button>
             ))}
             <button className="ghost" onClick={() => setAskPost(false)}>
@@ -520,6 +535,11 @@ export function Thread({
         <div className="sheet" onClick={() => setAskKey(false)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>Give the key to this agent?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              {pickedPost
+                ? `Post #${pickedPost.post_no ?? "?"} · ${pickedPost.event || "Work"}`
+                : ""}
+            </p>
             <p className="sub" style={{ marginTop: 4 }}>
               {`${otherName} can take this work. With the key he can lock the post, and other agents will stop coming for it.`}
             </p>

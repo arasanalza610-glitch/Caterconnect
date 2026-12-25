@@ -36,6 +36,9 @@ type Post = {
   expires_at: string;
   customer_name: string | null;
   locked_by_name: string | null;
+  // Which of the customer's posts this is, counted in the order he wrote them. Every
+  // post is called "Wedding" in a family's season, so the number is what tells them apart.
+  post_no: number | null;
 };
 
 // A padlock drawn here, not an emoji: an emoji keeps its own colour, so an open
@@ -58,6 +61,9 @@ function LockIcon({ shut }: { shut: boolean }) {
 // The number the agents ring: the one written on the post, or the one on the
 // customer's profile for a post written before the field existed.
 const postPhone = (p: Post) => (p.contact_phone && p.contact_phone.trim()) || "-";
+
+// A post is known by its number first: "Post #2", then what it is.
+export const postNo = (p: { post_no?: number | null }) => (p.post_no ? `Post #${p.post_no}` : "Post");
 
 export function PostsScreen({
   profile,
@@ -403,12 +409,12 @@ export function PostsScreen({
       {canRead && loading && <></>}
       {canRead && !loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
 
-      {canRead && taken.length > 0 && (
-        <div className="card">
-          <h2>Work you have taken</h2>
-          {taken.map((p) => (
-            <div key={p.id} style={{ marginTop: 8 }}>
-              <b>{p.event}</b>
+      {canRead && taken.length > 0 && taken.map((p) => (
+        <div className="card" key={p.id}>
+          <h2>
+            <span className="post-no">{postNo(p)}</span> {p.event}
+          </h2>
+          <div>
               <div className="meta">
                 {[
                   p.event_date ? prettyDate(p.event_date) : "",
@@ -419,10 +425,9 @@ export function PostsScreen({
                   .filter(Boolean)
                   .join(" · ")}
               </div>
-            </div>
-          ))}
+          </div>
         </div>
-      )}
+      ))}
 
       {canRead && ordered.map((p) => {
         // The agent role is the one that works a post, so on the same account the
@@ -440,7 +445,7 @@ export function PostsScreen({
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
             <h2 style={{ marginBottom: 2, flex: 1 }}>
               <LockIcon shut={!!p.locked_by} />{" "}
-              {p.event}
+              <span className="post-no">{postNo(p)}</span> {p.event}
             </h2>
             {p.customer_id === profile.id && profile.role === "customer" && (
               <button className="link tiny" style={{ width: "auto", margin: 0 }} onClick={() => setMenu(p)}>
