@@ -423,7 +423,9 @@ export function Thread({
       {!readOnly && <div className="thread-send">
         {/* The key comes after the talk: it shows in the box only once the agent
             has actually written to the customer. */}
-        {otherIsAgent && (rows.length > 0 || keyGiven) && (!!post || giveable.length > 0) && (
+        {/* The key is always there once the customer is talking to an agent: if nothing
+            is free to give it for, the tap says so instead of the button vanishing. */}
+        {otherIsAgent && (rows.length > 0 || keyGiven || postsLoaded) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
@@ -432,7 +434,9 @@ export function Thread({
               // One post open, no question needed. More than one, he picks it.
               // More than one post and the key names one of them: two functions in a
               // season are both "Wedding", so the number is what he picks by.
-              if (post && giveable.length <= 1) setAskKey(true);
+              if (giveable.length === 0) {
+                setErr("No post is free for a key right now: a post that is already taken, past its date or already keyed cannot take another key.");
+              } else if (post && giveable.length <= 1) setAskKey(true);
               else if (!post && giveable.length === 1) {
                 setPost(giveable[0].id);
                 setAskKey(true);
