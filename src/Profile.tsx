@@ -3,6 +3,7 @@ import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { CropSheet } from "./Crop";
 import { PhotoTap } from "./PhotoInput";
+import { ProfileMedia } from "./ProfileMedia";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
@@ -415,6 +416,8 @@ export function MyProfile({
       </div>
 
       <RoleSwitch profile={profile} onChanged={onProfileChange} onAddRole={() => setAddingRole(true)} />
+
+      <ProfileMedia profile={profile} isAgent={role === "owner"} />
 
       {cropSheets}
 
