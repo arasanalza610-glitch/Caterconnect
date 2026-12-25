@@ -279,18 +279,7 @@ export function Thread({
             <span className="meta">{ROLE_LABEL[otherRole]}</span>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          {rows.length > 0 && (
-            <button className="link tiny" onClick={() => setAskClear(true)}>
-              Clear chat
-            </button>
-          )}
-          {onClose && (
-            <button className="link tiny" onClick={onClose}>
-              Close
-            </button>
-          )}
-        </div>
+        <div style={{ display: "flex", gap: 10 }} />
       </div>
       <div className="thread-body">
         {rows.length === 0 && <></>}
@@ -530,6 +519,36 @@ export function MessagesScreen({
   const [rows, setRows] = useState<ThreadRow[]>([]);
   const [open, setOpen] = useState<ThreadRow | null>(null);
   const [loading, setLoading] = useState(true);
+  // The second things on a row wait behind the three dots or a long press.
+  const [menuRow, setMenuRow] = useState<ThreadRow | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pressTimer = useRef<number | null>(null);
+  const clearPress = () => {
+    if (pressTimer.current !== null) {
+      window.clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+  };
+  const startPress = (r: ThreadRow) => {
+    clearPress();
+    pressTimer.current = window.setTimeout(() => setMenuRow(r), 500);
+  };
+  const clearThread = async (r: ThreadRow) => {
+    setBusy(true);
+    const { error } = await supabase
+      .from("chat_clears")
+      .upsert(
+        { user_id: profile.id, role: r.myRole, other_id: r.other, other_role: r.otherRole, cleared_at: new Date().toISOString() },
+        { onConflict: "user_id,role,other_id,other_role" }
+      );
+    setBusy(false);
+    if (error) {
+      setMenuRow(null);
+      return;
+    }
+    setMenuRow(null);
+    await load();
+  };
 
   const load = async () => {
     setLoading(true);
@@ -649,14 +668,37 @@ export function MessagesScreen({
       {!loading && shown.length === 0 && <p className="empty">No messages yet.</p>}
       <div className="list">
         {shown.map((r) => (
-          <button key={`${r.other}|${r.myRole}|${r.otherRole}`} className="item thread-row" onClick={() => setOpen(r)}>
-            <div className="wrow" style={{ minWidth: 0 }}>
-              <img
-                className="avatar"
-                style={{ width: 44, height: 44 }}
-                src={r.photo || "./default-avatar.svg"}
-                alt=""
-              />
+          <div
+            key={`${r.other}|${r.myRole}|${r.otherRole}`}
+            className="item thread-row"
+            style={{ display: "flex", alignItems: "center", gap: 6 }}
+            onPointerDown={() => startPress(r)}
+            onPointerUp={clearPress}
+            onPointerLeave={clearPress}
+            onPointerCancel={clearPress}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setMenuRow(r);
+            }}
+          >
+            <button
+              className="thread-open"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                background: "transparent",
+                border: 0,
+                padding: 0,
+                textAlign: "left",
+                color: "inherit",
+                margin: 0,
+              }}
+              onClick={() => setOpen(r)}
+            >
+              <img className="avatar" style={{ width: 44, height: 44 }} src={r.photo || "./default-avatar.svg"} alt="" />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                   <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -668,11 +710,52 @@ export function MessagesScreen({
                   {`${ROLE_LABEL[r.otherRole]} · ${r.last.slice(0, 60)}`}
                 </div>
               </div>
-            </div>
-            {r.unread > 0 && <span className="dot" />}
-          </button>
+            </button>
+            {r.unread > 0 && (
+              <span
+                style={{
+                  flexShrink: 0,
+                  minWidth: 20,
+                  height: 20,
+                  padding: "0 6px",
+                  borderRadius: 999,
+                  background: "#22c55e",
+                  color: "#052e16",
+                  fontSize: 12,
+                  fontWeight: 800,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {r.unread}
+              </span>
+            )}
+            <button
+              className="link tiny"
+              aria-label="More"
+              style={{ width: "auto", margin: 0, padding: "0 4px", flexShrink: 0 }}
+              onClick={() => setMenuRow(r)}
+            >
+              ⋮
+            </button>
+          </div>
         ))}
       </div>
+
+      {menuRow && (
+        <div className="sheet" onClick={() => setMenuRow(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{menuRow.name || "Conversation"}</h3>
+            <button className="ghost" disabled={busy} onClick={() => void clearThread(menuRow)}>
+              {busy ? "Clearing…" : "Clear chat"}
+            </button>
+            <button className="ghost" onClick={() => setMenuRow(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
