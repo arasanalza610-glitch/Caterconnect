@@ -93,6 +93,9 @@ export function PostsScreen({
   // The customers who handed this agent their key, and the names of the agents who
   // have already taken a post.
   const [keyed, setKeyed] = useState<string[]>([]);
+  // Keys handed over but not yet accepted: the key is his to take, and until he takes
+  // it the post cannot be locked.
+  const [pendingKeys, setPendingKeys] = useState<string[]>([]);
   const [lockNames, setLockNames] = useState<Record<string, string>>({});
   // Who wrote each work: name, photo and the role he wrote it in. It comes through
   // a function because one role cannot read another role's profile row.
@@ -170,8 +173,10 @@ export function PostsScreen({
     }
     // The keys this agent holds, and who took the posts that are already gone.
     if (profile.role === "owner") {
-      const { data: k } = await supabase.from("agent_keys").select("post_id").eq("agent_id", profile.id);
-      setKeyed(((k as { post_id: string | null }[]) ?? []).map((r) => r.post_id).filter((x): x is string => !!x));
+      const { data: k } = await supabase.from("agent_keys").select("post_id,accepted_at").eq("agent_id", profile.id);
+      const rows = (k as { post_id: string | null; accepted_at: string | null }[]) ?? [];
+      setKeyed(rows.filter((r) => r.accepted_at).map((r) => r.post_id).filter((x): x is string => !!x));
+      setPendingKeys(rows.filter((r) => !r.accepted_at).map((r) => r.post_id).filter((x): x is string => !!x));
     }
     const taken = list.map((p) => p.locked_by).filter((x): x is string => !!x);
     if (taken.length > 0) {
@@ -219,6 +224,16 @@ export function PostsScreen({
     await load();
   };
 
+  const acceptKey = async (postId: string) => {
+    setLockBusy(postId);
+    setErr("");
+    const { data, error } = await supabase.rpc("accept_key", { p_post: postId });
+    setLockBusy("");
+    if (error) return setErr(error.message);
+    if (String(data ?? "") === "no-key") return setErr("That key is not yours to take.");
+    await load();
+  };
+
   const lockPost = async (postId: string) => {
     setLockBusy(postId);
     setErr("");
@@ -226,6 +241,7 @@ export function PostsScreen({
     setLockBusy("");
     if (error) return setErr(error.message);
     const out = String(data ?? "");
+    if (out === "not-accepted") return setErr("Accept the key first, then the post is yours to lock.");
     if (out === "not-agent") {
       const found = posts.find((x) => x.id === postId) ?? null;
       return setWarnLock(found);
@@ -546,6 +562,16 @@ export function PostsScreen({
               customer. The card carries the lock that follows it: once the agent holds
               the key he can shut the post, and shutting it hides the number and the
               messages. "I'll come" belongs to the work an owner posts for workers. */}
+          {!p.locked_by && profile.role === "owner" && pendingKeys.includes(p.id) && (
+            <button
+              className="small"
+              style={{ marginTop: 10 }}
+              disabled={lockBusy === p.id}
+              onClick={() => void acceptKey(p.id)}
+            >
+              {lockBusy === p.id ? "Taking…" : `🔑 Accept the key for ${postNo(p)}`}
+            </button>
+          )}
           {!p.locked_by && profile.role === "owner" && keyed.includes(p.id) && (
             <button
               className="small"

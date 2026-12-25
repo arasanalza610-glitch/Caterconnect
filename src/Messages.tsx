@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
-import { ROLE_LABEL, prettyDate } from "./types";
+import { ROLE_LABEL, istToday, prettyDate } from "./types";
 import { clearText as clearDraft, draftKey, getText as getDraft, setText as saveDraft } from "./drafts";
 import type { ChatMessage, Profile, Role } from "./types";
 
@@ -83,7 +83,15 @@ export function Thread({
   const [post, setPost] = useState(postId ?? "");
   const [askPost, setAskPost] = useState(false);
   const [myPosts, setMyPosts] = useState<
-    { id: string; event: string | null; post_no: number | null; event_date: string | null; locked_by: string | null }[]
+    {
+      id: string;
+      event: string | null;
+      post_no: number | null;
+      event_date: string | null;
+      locked_by: string | null;
+      status: string | null;
+      expires_at: string | null;
+    }[]
   >([]);
   const [postsLoaded, setPostsLoaded] = useState(false);
   // The three-dot menu on one of my own messages: change the words, or take it away.
@@ -167,13 +175,21 @@ export function Thread({
     let alive = true;
     void supabase
       .from("customer_posts_visible")
-      .select("id,event,post_no,event_date,locked_by")
+      .select("id,event,post_no,event_date,locked_by,status,expires_at")
       .eq("customer_id", profile.id)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
         if (!alive) return;
         setMyPosts(
-          (data as { id: string; event: string | null; post_no: number | null; event_date: string | null; locked_by: string | null }[]) ?? []
+          (data as {
+            id: string;
+            event: string | null;
+            post_no: number | null;
+            event_date: string | null;
+            locked_by: string | null;
+            status: string | null;
+            expires_at: string | null;
+          }[]) ?? []
         );
         setPostsLoaded(true);
       });
@@ -197,7 +213,15 @@ export function Thread({
 
   // A key is only for work that is still free, or already this agent's: a post another
   // agent has locked is not his to take.
-  const giveable = myPosts.filter((mp) => !mp.locked_by || mp.locked_by === other);
+  // Only work that is still live is worth a key: not claimed by another agent, not
+  // closed, not past its date and not expired. An old post never shows in this list.
+  const giveable = myPosts.filter(
+    (mp) =>
+      (!mp.locked_by || mp.locked_by === other) &&
+      (mp.status ?? "open") === "open" &&
+      (!mp.event_date || mp.event_date >= istToday()) &&
+      (!mp.expires_at || new Date(mp.expires_at).getTime() > Date.now())
+  );
   const pickedPost = myPosts.find((mp) => mp.id === post) ?? null;
 
   const giveKey = async () => {
