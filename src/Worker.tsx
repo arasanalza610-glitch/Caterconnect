@@ -7,6 +7,7 @@ import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
 import { ROLE_LABEL } from "./types";
 import type { District, Job, Profile, Role } from "./types";
+import { Thread } from "./Messages";
 
 
 export function WorkerHome({
@@ -363,6 +364,10 @@ function OpenWork({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
+  // The agent's key on the work he passes down: it is his until the incharge accepts
+  // it, and only then can the incharge lock the work as his own.
+  const [jobKeys, setJobKeys] = useState<Record<string, { accepted: boolean }>>({});
+  const [threadWith, setThreadWith] = useState<{ id: string; name: string } | null>(null);
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
 
@@ -444,6 +449,15 @@ function OpenWork({
       });
       setAddresses(amap);
     }
+    const { data: jk } = await supabase
+      .from("job_keys")
+      .select("job_id,accepted_at")
+      .eq("incharge_id", profile.id);
+    const kmap: Record<string, { accepted: boolean }> = {};
+    ((jk as { job_id: string; accepted_at: string | null }[]) ?? []).forEach((r) => {
+      kmap[r.job_id] = { accepted: r.accepted_at !== null };
+    });
+    setJobKeys(kmap);
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
     ((f as { job_id: string; confirmed: number; voted: number; needed: number }[]) ?? []).forEach((r) => {
@@ -504,7 +518,26 @@ function OpenWork({
     // Only the work an agent passes down carries that key: another incharge's own point
     // is not his to take.
     if (data === "not-agent-work") return setErr("Only the work an agent passes down can be taken. This point was written by an incharge.");
+    if (data === "not-accepted") return setErr("Accept the agent's key first, then the work is yours to lock.");
     setSaved("This work is yours now. Other incharges still see it, marked taken, and cannot take it from you.");
+    void load();
+  };
+
+  // The incharge takes the key the agent offered him, then the work is his to lock.
+  const acceptJobKey = async (job: Job) => {
+    setErr("");
+    setSaved("");
+    setBusy(true);
+    const { data, error } = await supabase.rpc("accept_job_key", { p_job: job.id });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "no-key") return setErr("This work carries no key for you.");
+    if (data === "already") {
+      setSaved("You already hold this key. Lock the work to take it.");
+      void load();
+      return;
+    }
+    setSaved("Key accepted. Lock the work to take it.");
     void load();
   };
 
@@ -572,7 +605,7 @@ function OpenWork({
             ? "No agent work is up right now."
             : isAgentRole
             ? "You have not put up a point yet."
-            : "No service point is up right now."}
+            : "No post is up right now."}
         </p>
       )}
 
@@ -638,11 +671,27 @@ function OpenWork({
                   <p className="meta" style={{ margin: "8px 0 0" }}>Taken by another incharge</p>
                 ) : j.owner_id === profile.id ? (
                   <p className="meta" style={{ margin: "8px 0 0" }}>Your own work</p>
-                ) : (
-                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void claim(j)}>
-                    Take this work
+                ) : jobKeys[j.id] && !jobKeys[j.id].accepted ? (
+                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void acceptJobKey(j)}>
+                    🔑 Accept the key for this work
                   </button>
+                ) : jobKeys[j.id] && jobKeys[j.id].accepted ? (
+                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void claim(j)}>
+                    🔒 Lock this work
+                  </button>
+                ) : (
+                  <p className="meta" style={{ margin: "8px 0 0" }}>Waiting for the agent&apos;s key</p>
                 )
+              )}
+              {/* The incharge can talk to the agent about the work he passed down. */}
+              {isIncharge && j.created_by_role === "owner" && j.owner_id !== profile.id && (
+                <button
+                  className="ghost small"
+                  style={{ marginTop: 10 }}
+                  onClick={() => setThreadWith({ id: j.owner_id, name: creators[j.id]?.name || "Agent" })}
+                >
+                  Message
+                </button>
               )}
               {agentDoor ? (
                 <></>
@@ -674,6 +723,20 @@ function OpenWork({
           );
         })}
       </div>
+
+      {threadWith && (
+        <div className="sheet" onClick={() => setThreadWith(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <Thread
+              profile={profile}
+              other={threadWith.id}
+              otherName={threadWith.name}
+              otherRole="owner"
+              onClose={() => setThreadWith(null)}
+            />
+          </div>
+        </div>
+      )}
 
       {onOpenProfile && canVote && (
         <div className="card" style={{ marginTop: 14 }}>

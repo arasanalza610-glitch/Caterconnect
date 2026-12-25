@@ -509,7 +509,7 @@ export default function App() {
   // Pages only he can open, all reached from the crown or the Admin panel.
   const adminTabs: { id: Tab; label: string; hidden?: boolean }[] = [
     { id: "workers", label: "Workers", hidden: true },
-    { id: "points", label: "Service points", hidden: true },
+    { id: "points", label: "Posts", hidden: true },
     { id: "platform", label: "Platform listing", hidden: true },
     { id: "admin", label: "Admin", hidden: true },
   ];

@@ -18,7 +18,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "business", label: "Business", icon: "bag" },
       // An agent posts the work he passes down to incharges, so he keeps a Points tab
       // of his own, the same one an incharge has.
-      { id: "points", label: "Points", icon: "calendar" },
+      { id: "points", label: "Post", icon: "calendar" },
       { id: "messages", label: "Messages", icon: "chat" },
       { id: "me", label: "My details", hidden: true },
       { id: "notifications", label: "Notifications", hidden: true },
@@ -31,7 +31,7 @@ export function tabsForRole(role: Role): RoleTab[] {
       { id: "incharges", label: "Incharges", hidden: true },
       { id: "workers", label: "Workers", icon: "tool" },
       { id: "groups", label: "Groups", hidden: true },
-      { id: "points", label: "Points", icon: "calendar" },
+      { id: "points", label: "Post", icon: "calendar" },
       { id: "messages", label: "Messages", icon: "chat" },
       { id: "me", label: "My details", hidden: true },
       { id: "notifications", label: "Notifications", hidden: true },
@@ -57,7 +57,7 @@ export function tabsForRole(role: Role): RoleTab[] {
     { id: "posts", label: "Posts", hidden: true },
     // A customer's post form sits on Points, in the middle of the strip, and his own
     // posts sit on Work.
-    { id: "points", label: "Points", icon: "plus" },
+    { id: "points", label: "Post", icon: "plus" },
     { id: "messages", label: "Messages", icon: "chat" },
     { id: "me", label: "My details", hidden: true },
     { id: "notifications", label: "Notifications", hidden: true },

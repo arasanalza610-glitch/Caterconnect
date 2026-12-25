@@ -74,7 +74,7 @@ const PATTERNS: Pattern[] = [
     ta: (m) => `${m[1]} வேலையாள் தளத்தில் இருக்காங்க.`,
   },
   {
-    re: /^(\d+) (service point|service points) open\.$/,
+    re: /^(\d+) (post|posts) open\.$/,
     ta: (m) => `${m[1]} வேலை இடம் திறந்திருக்கு.`,
   },
   { re: /^(\d+) people needed$/i, ta: (m) => `${m[1]} ஆட்கள் தேவை` },

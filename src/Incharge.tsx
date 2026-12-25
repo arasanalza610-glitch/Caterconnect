@@ -276,6 +276,9 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [saved, setSaved] = useState("");
   // Handing a point to one named incharge instead of leaving it open to all.
   const [assignFor, setAssignFor] = useState<Job | null>(null);
+  // The key: the agent offers the work to one incharge, who accepts it and then locks
+  // it as his own. Same handover the customer makes with the agent.
+  const [keyFor, setKeyFor] = useState<Job | null>(null);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   // The three-dot menu on one of my own points, and the two things it offers.
@@ -490,7 +493,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     }
     setBusy(false);
     if (error) return setErr(error.message);
-    setSaved(editing ? "Saved." : "Service point created. Workers in your district can see it and apply.");
+    setSaved(editing ? "Saved." : "Post created. Workers in your district can see it and apply.");
     setEditing(null);
     setWork("");
     setPeople("");
@@ -529,7 +532,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setBusy(false);
     if (error) return setErr(error.message);
     setAskDelete(null);
-    if (data !== "deleted") return setErr("Only the incharge of this point can delete it.");
+    if (data !== "deleted") return setErr("Only the incharge of this post can delete it.");
     setSaved("Deleted.");
     void load();
   };
@@ -594,6 +597,25 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     void load();
   };
 
+  // The key goes to one incharge. He sees it, accepts it, and then the work is his to
+  // lock; nobody else can take it from him.
+  const giveKey = async (job: Job, inch: InchargeCard) => {
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    const { data, error } = await supabase.rpc("give_job_key", { p_job: job.id, p_incharge: inch.id });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "not-owner") return setErr("Only the one who put this work up can give its key.");
+    if (data === "taken") return setErr("Someone already holds this work.");
+    if (data === "closed") return setErr("This work is closed.");
+    if (data === "not_incharge") return setErr("That person is not an incharge.");
+    if (data === "exists") return setErr("This work already carries a key.");
+    setKeyFor(null);
+    setSaved("Key given to " + (inch.full_name || "the incharge") + ". He accepts it, then the work is his.");
+    void load();
+  };
+
   const addWorker = async (job: Job, workerId: string) => {
     setBusy(true);
     setErr("");
@@ -618,7 +640,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       {saved && <p className="ok">{saved}</p>}
 
       <div className="card">
-        <h2>{editing ? "Edit service point" : "New catering event"}</h2>
+        <h2>{editing ? "Edit post" : "New post"}</h2>
         <></>
         <label>Work date</label>
         <input type="date" value={workDate} min={istToday()} onChange={(e) => setWorkDate(e.target.value)} />
@@ -680,7 +702,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         <label>Contact number</label>
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
         <button disabled={busy || preview} onClick={() => void save()}>
-          {busy ? "Saving…" : editing ? "Save changes" : "Create service point"}
+          {busy ? "Saving…" : editing ? "Save changes" : "Create post"}
         </button>
         {editing && (
           <button
@@ -701,9 +723,9 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         
       </div>
 
-      <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>My service points</h2>
+      <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>My posts</h2>
       {loading && <></>}
-      {!loading && mine.length === 0 && <p className="empty">No service points yet.</p>}
+      {!loading && mine.length === 0 && <p className="empty">No posts yet.</p>}
       <div className="list">
         {mine.map((j) => {
           const closed = j.status === "closed" || isPast(j.work_date);
@@ -788,6 +810,11 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                 )}
               <div className="row" style={{ marginTop: 8 }}>
                 {j.owner_id === profile.id && !j.claimed_by && !closed && (
+                  <button className="small" disabled={busy || preview} onClick={() => setKeyFor(j)}>
+                    🔑 Give the key
+                  </button>
+                )}
+                {j.owner_id === profile.id && !j.claimed_by && !closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => setAssignFor(j)}>
                     Give to an incharge
                   </button>
@@ -828,6 +855,32 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         </div>
       )}
 
+      {keyFor && (
+        <div className="sheet" onClick={() => setKeyFor(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Give the key to an incharge</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              He accepts the key, then the work is his to lock.
+            </p>
+            {incharges
+              .filter((i) => !keyFor.district_id || i.district_id === keyFor.district_id)
+              .map((i) => (
+                <button key={i.id} disabled={busy} onClick={() => void giveKey(keyFor, i)}>
+                  {(i.full_name || "Incharge") +
+                    (i.area ? " · " + i.area : "") +
+                    (i.stars > 0 ? " ★" + i.stars : "")}
+                </button>
+              ))}
+            {incharges.filter((i) => !keyFor.district_id || i.district_id === keyFor.district_id).length === 0 && (
+              <p className="sub">No incharge in this district yet.</p>
+            )}
+            <button className="ghost" onClick={() => setKeyFor(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+
       {menu && (
         <div className="sheet" onClick={() => setMenu(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
@@ -846,7 +899,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       {askDelete && (
         <div className="sheet" onClick={() => setAskDelete(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Delete this service point?</h3>
+            <h3 style={{ marginTop: 0 }}>Delete this post?</h3>
             <p className="sub" style={{ marginTop: 4 }}>
               The workers in it lose it too. This cannot be undone.
             </p>
