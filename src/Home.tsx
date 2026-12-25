@@ -252,9 +252,9 @@ export function HomeScreen({
           />
         ))}
 
-      {/* The customers' posts sit under the work list on Home, and in My posts too.
-          A worker never sees them: that rule stands. */}
-      {!isWorker && (
+      {/* The customers' posts sit under the work list on Home, for the agents alone:
+          the incharge gets his work from an agent, never from a customer. */}
+      {isAgent && (
         <div style={{ marginTop: 18 }}>
           <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Customer posts</h2>
           <PostsScreen

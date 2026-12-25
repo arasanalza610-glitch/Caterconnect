@@ -132,7 +132,9 @@ export function PostsScreen({
   // An incharge reads the customers' posts to see what work is coming, and he reads
   // them without a number and without a Message: the customer's contact belongs to the
   // agent who takes the post, never to the incharge.
-  const canRead = profile.role === "owner" || profile.role === "incharge" || mine;
+  // A customer's post is for the agents alone: the incharge gets his work from an
+  // agent, never from the customer. Everyone still sees his own post.
+  const canRead = profile.role === "owner" || mine;
 
   const [event, setEvent] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -392,9 +394,10 @@ export function PostsScreen({
   }
 
   // Only the districts this person picked.
+  const forMe = profile.role === "owner" ? posts : posts.filter((p) => p.customer_id === profile.id);
   const shown = onlyDistricts && onlyDistricts.length > 0
-    ? posts.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
-    : posts;
+    ? forMe.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
+    : forMe;
   // The card a notification was about sits at the top of the list, ringed, so the tap
   // lands on the post that was announced.
   const ordered = focusPost
