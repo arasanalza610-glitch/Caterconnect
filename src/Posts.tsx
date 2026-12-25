@@ -105,7 +105,6 @@ export function PostsScreen({
   const [people, setPeople] = useState("");
   const [food, setFood] = useState("");
   const [guests, setGuests] = useState("");
-  const [note, setNote] = useState("");
   const [phone, setPhone] = useState(profile.phone ?? "");
 
   // Where the catering happens, typed by hand. The phone's own place lives on the
@@ -183,7 +182,6 @@ export function PostsScreen({
     setPeople(post.people_needed ? String(post.people_needed) : "");
     setFood(post.food_details ?? "");
     setGuests(post.guests ? String(post.guests) : "");
-    setNote(post.note ?? "");
     setPhone(post.contact_phone ?? profile.phone ?? "");
     setManual(post.address_text ?? "");
     setMenu(null);
@@ -248,7 +246,6 @@ export function PostsScreen({
       food_details: food.trim() || null,
       guests: guests.trim() ? Number(guests) : null,
       days_up: daysNum,
-      note: note.trim() || null,
       contact_phone: phone.trim(),
       address_text: manual.trim() || null,
       expires_at: expires,
@@ -265,7 +262,6 @@ export function PostsScreen({
     setPeople("");
     setFood("");
     setGuests("");
-    setNote("");
     setPhone(profile.phone ?? "");
     setManual("");
     setSent(true);
@@ -330,8 +326,6 @@ export function PostsScreen({
             placeholder="Phone the agents can call"
             inputMode="tel"
           />
-          <label>Your line to them</label>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="If you do this service, contact me" />
           {err && <p className="err">{err}</p>}
           <button disabled={busy || !ready} onClick={() => void publish()}>
             {busy ? "Saving…" : editing ? "Save changes" : "Publish post"}
