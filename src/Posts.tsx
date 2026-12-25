@@ -98,6 +98,8 @@ export function PostsScreen({
   // a function because one role cannot read another role's profile row.
   const [creators, setCreators] = useState<Record<string, { name: string; avatar: string | null; role: string }>>({});
   const [lockBusy, setLockBusy] = useState("");
+  // An incharge who taps the lock on a customer's post is told whose key it is.
+  const [warnLock, setWarnLock] = useState<Post | null>(null);
   // His own post: the three dots open Edit and Delete.
   const [menu, setMenu] = useState<Post | null>(null);
   const [askDelete, setAskDelete] = useState<Post | null>(null);
@@ -224,6 +226,10 @@ export function PostsScreen({
     setLockBusy("");
     if (error) return setErr(error.message);
     const out = String(data ?? "");
+    if (out === "not-agent") {
+      const found = posts.find((x) => x.id === postId) ?? null;
+      return setWarnLock(found);
+    }
     if (out === "no-key") return setErr("You need this customer's key before you can take the post.");
     if (out === "taken") return setErr("Another agent has already taken this post.");
     await load();
@@ -384,6 +390,17 @@ export function PostsScreen({
           </div>
         </div>
       )}
+      {warnLock && (
+        <div className="sheet" onClick={() => setWarnLock(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Only the agent can lock a customer post</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              The key a customer hands over goes to the agent. An incharge can lock only the work an agent passes down.
+            </p>
+            <button onClick={() => setWarnLock(null)}>Got it</button>
+          </div>
+        </div>
+      )}
       {askDelete && (
         <div className="sheet" onClick={() => setAskDelete(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
@@ -537,6 +554,13 @@ export function PostsScreen({
               onClick={() => void lockPost(p.id)}
             >
               {lockBusy === p.id ? "Locking…" : "🔒 Lock this post"}
+            </button>
+          )}
+          {/* A customer's post carries the agent's key, never the incharge's: the lock is
+              shown to him so the tap can say so, and the database refuses it anyway. */}
+          {!p.locked_by && profile.role === "incharge" && (
+            <button className="ghost" style={{ marginTop: 10 }} onClick={() => setWarnLock(p)}>
+              🔒 Lock this post
             </button>
           )}
           {/* A taken post belongs to the agent who holds its key: he keeps the number and

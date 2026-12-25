@@ -455,6 +455,9 @@ function OpenWork({
     if (error) return setErr(error.message);
     if (data === "taken") return setErr("Another incharge took this work already.");
     if (data === "closed") return setErr("This work is closed.");
+    // Only the work an agent passes down carries that key: another incharge's own point
+    // is not his to take.
+    if (data === "not-agent-work") return setErr("Only the work an agent passes down can be taken. This point was written by an incharge.");
     setSaved("This work is yours now. Other incharges still see it, marked taken, and cannot take it from you.");
     void load();
   };
