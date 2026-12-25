@@ -451,7 +451,11 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       pay_note: payNote.trim() || null,
       rate_per_person: rate.trim() ? Number(rate) : null,
       total_amount: totalNum,
-      travel_fare: canTravel && travel.trim() && Number(travel) > 0 ? Number(travel) : null,
+      // Whatever he types is the fare: a typed 0 is a real 0, only an empty box
+      // means the point carries no travel fare at all.
+      travel_fare: canTravel && travel.trim() !== "" && Number.isFinite(Number(travel)) && Number(travel) >= 0
+        ? Number(travel)
+        : null,
     };
     let jobId = editing?.id ?? "";
     const { data: made, error } = editing
@@ -508,7 +512,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setWork(j.work);
     setPayNote(j.pay_note ?? "");
     setRate(j.rate_per_person ? String(j.rate_per_person) : "");
-    setTravel(j.travel_fare ? String(j.travel_fare) : "");
+    setTravel(j.travel_fare === null || j.travel_fare === undefined ? "" : String(j.travel_fare));
     setPhone(phones[j.id] ?? "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -731,7 +735,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                 </div>
               ) : null}
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
-              {j.travel_fare ? (
+              {j.travel_fare !== null && j.travel_fare !== undefined ? (
                 <div className="meta" style={{ marginTop: 2 }}>
                   {`Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
                 </div>
