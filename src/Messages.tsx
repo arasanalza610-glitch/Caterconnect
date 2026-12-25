@@ -559,9 +559,26 @@ export function MessagesScreen({
       pressTimer.current = null;
     }
   };
-  const startPress = (r: ThreadRow) => {
+  // A long press has to survive a phone: Android Chrome starts its own text
+  // selection and context menu on a held finger, so the press is tracked on touch
+  // events, a small drift cancels it, and the row's own menu opens before the
+  // browser can take the gesture.
+  const pressFrom = useRef<{ x: number; y: number } | null>(null);
+  const longPressed = useRef(false);
+  const startPress = (r: ThreadRow, x = 0, y = 0) => {
     clearPress();
-    pressTimer.current = window.setTimeout(() => setMenuRow(r), 500);
+    longPressed.current = false;
+    pressFrom.current = { x, y };
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true;
+      setMenuRow(r);
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, 450);
+  };
+  const movePress = (x: number, y: number) => {
+    const from = pressFrom.current;
+    if (!from) return;
+    if (Math.abs(x - from.x) > 12 || Math.abs(y - from.y) > 12) clearPress();
   };
   const clearThread = async (r: ThreadRow) => {
     setBusy(true);
@@ -731,12 +748,28 @@ export function MessagesScreen({
             key={`${r.other}|${r.myRole}|${r.otherRole}`}
             className="item thread-row"
             style={{ display: "flex", alignItems: "center", gap: 6 }}
-            onPointerDown={() => startPress(r)}
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              if (t) startPress(r, t.clientX, t.clientY);
+            }}
+            onTouchMove={(e) => {
+              const t = e.touches[0];
+              if (t) movePress(t.clientX, t.clientY);
+            }}
+            onTouchEnd={clearPress}
+            onTouchCancel={clearPress}
+            onPointerDown={(e) => {
+              if (e.pointerType === "mouse") startPress(r, e.clientX, e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (e.pointerType === "mouse") movePress(e.clientX, e.clientY);
+            }}
             onPointerUp={clearPress}
             onPointerLeave={clearPress}
             onPointerCancel={clearPress}
             onContextMenu={(e) => {
               e.preventDefault();
+              longPressed.current = true;
               setMenuRow(r);
             }}
           >
@@ -755,7 +788,13 @@ export function MessagesScreen({
                 color: "inherit",
                 margin: 0,
               }}
-              onClick={() => setOpen(r)}
+              onClick={() => {
+                if (longPressed.current) {
+                  longPressed.current = false;
+                  return;
+                }
+                setOpen(r);
+              }}
             >
               <img className="avatar" style={{ width: 44, height: 44 }} src={r.photo || "./default-avatar.svg"} alt="" />
               <div style={{ minWidth: 0, flex: 1 }}>
