@@ -229,6 +229,9 @@ export function MyProfile({
     if (error) return setErr(error.message);
     setSaved("Saved.");
     await onProfileChange();
+    // Saving is the end of the edit: it goes back to the profile by itself, so nobody
+    // has to find Back after a save that already worked.
+    setEditing(false);
   };
 
   useBackHandler(
