@@ -165,7 +165,7 @@ export function Thread({
     if (postId) return;
     let alive = true;
     void supabase
-      .from("customer_posts")
+      .from("customer_posts_visible")
       .select("id,event,post_no,event_date,locked_by")
       .eq("customer_id", profile.id)
       .order("created_at", { ascending: false })
