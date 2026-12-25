@@ -64,6 +64,8 @@ export type WorkerCard = {
   photo_ok: boolean;
   stars: number;
   phone?: string | null;
+  // The role this row is listed under. One person can be listed twice, once per role.
+  role?: string | null;
 };
 
 export type Job = {

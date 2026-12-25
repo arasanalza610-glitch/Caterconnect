@@ -263,6 +263,21 @@ export function HomeScreen({
           />
         ))}
 
+      {/* The customers' posts sit under the work list on Home, and in My posts too.
+          A worker never sees them: that rule stands. */}
+      {!isWorker && (
+        <div style={{ marginTop: 18 }}>
+          <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Customer posts</h2>
+          <PostsScreen
+            profile={profile}
+            districts={districts}
+            embedded
+            onlyDistricts={viewDistricts(profile)}
+            focusPost={focus?.kind === "post" ? focus.id : null}
+          />
+        </div>
+      )}
+
       {section === "workers" && (
         <>
           {!loading && workers.length === 0 && <p className="empty">No worker is listed in this district yet.</p>}

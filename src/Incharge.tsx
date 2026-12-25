@@ -53,11 +53,14 @@ export function InchargeWorkers({
       setLoading(false);
       return;
     }
-    // One card per person, even when the account holds the worker role twice.
+    // A person who holds two roles is two people in the lists: the card is keyed by
+    // the person and the role he is listed under, so a second role is never hidden
+    // behind the first. The same role twice on one account is still one card.
     const seen = new Set<string>();
     const list = inDistricts((data as WorkerCard[]) ?? [], viewDistricts(profile), (w) => w.district_id).filter((w) => {
-      if (seen.has(w.id)) return false;
-      seen.add(w.id);
+      const key = w.id + "|" + (w.role ?? "");
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     });
     setRows(list);
@@ -685,6 +688,9 @@ export function ServicePoints({
             <input value={people} onChange={(e) => setPeople(e.target.value)} placeholder="4" inputMode="numeric" />
           </div>
         </div>
+        {/* The same place field as the profile: one name for it everywhere. */}
+        <label>Area or town</label>
+        <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
         <label>Event address</label>
         <textarea
           value={eventAddress}

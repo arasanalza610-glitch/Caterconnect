@@ -166,7 +166,9 @@ export function PostsScreen({
     // post is not deleted, it simply stops being offered.
     await supabase.rpc("close_past_posts");
     const { data, error } = await (mine
-      ? base.eq("customer_id", profile.id).gte("event_date", istToday())
+      ? // His own posts stay in his list after the day is over, so an old one can be
+        // deleted when he wants. They are marked Closed.
+        base.eq("customer_id", profile.id)
       : base
           .gt("expires_at", new Date().toISOString())
           .eq("status", "open")
@@ -517,6 +519,9 @@ export function PostsScreen({
         // already blank, so there is nothing on the phone to reveal.
         const seeContact = asAgent && (!p.locked_by || holds);
         const opened = openPost === p.id;
+        // A post whose day is over is closed: it stays in his own list so he can
+        // delete it, and it is never offered to anyone as work.
+        const closed = p.event_date ? p.event_date < istToday() : false;
         return (
         <div className={p.id === focusPost ? "card focus-card" : "card"} key={p.id}>
           {/* Small by default: the number, the work and the day. The rest of the card
@@ -543,6 +548,7 @@ export function PostsScreen({
             </div>
             <div className="meta">
               {[p.event_date ? prettyDate(p.event_date) : "", p.area].filter(Boolean).join(" \u00b7 ")}
+              {closed && <span className="tag" style={{ marginLeft: 6, color: "var(--muted)" }}>Closed</span>}
             </div>
             <div className="meta" style={{ marginTop: 2 }}>
               {[
@@ -610,6 +616,11 @@ export function PostsScreen({
                   }
                 >
                   Message the agent
+                </button>
+              )}
+              {p.customer_id === profile.id && (
+                <button className="ghost" style={{ marginTop: 10 }} onClick={() => setMenu(p)}>
+                  Delete this post
                 </button>
               )}
               {seeContact && (

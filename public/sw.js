@@ -3,7 +3,7 @@
 // the app able to open when the phone is offline. The shell is network-first, so a
 // new build is picked up on the next load; hashed assets are cache-first, which is
 // safe because their name changes with their content.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = "heartyhands-" + VERSION;
 
 self.addEventListener("install", (event) => {
@@ -88,13 +88,22 @@ self.addEventListener("push", (event) => {
   const title = data.title || "heartyhands";
   const body = data.body || "";
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: "./icon-192.png",
-      badge: "./icon-192.png",
-      tag: data.tag || undefined,
-      data: { url: data.url || "./" },
-    })
+    (async () => {
+      const options = {
+        body,
+        icon: "./icon-192.png",
+        badge: "./icon-192.png",
+        tag: data.tag || undefined,
+        vibrate: [80, 40, 80],
+        data: { url: data.url || "./" },
+      };
+      try {
+        await self.registration.showNotification(title, options);
+      } catch {
+        // A phone that rejects one of the options still gets the alert itself.
+        await self.registration.showNotification(title, { body, data: { url: data.url || "./" } });
+      }
+    })()
   );
 });
 
