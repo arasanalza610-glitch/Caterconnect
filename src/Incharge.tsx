@@ -441,11 +441,15 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       return setErr("That date has passed. Pick today or a later date.");
     if (!people || Number(people) < 1) return setErr("How many people do you need?");
     if (!work.trim()) return setErr("Say what the work is");
+    // A point with no district reaches no worker at all: it would sit in his own list
+    // and nowhere else. So an empty choice falls back to the district he works in.
+    const districtForSave = districtId ? Number(districtId) : viewDistricts(profile)[0] ?? null;
+    if (!districtForSave) return setErr("Pick the district the work is in.");
     setBusy(true);
     const fields = {
       work_date: workDate,
       people_needed: Number(people),
-      district_id: districtId ? Number(districtId) : null,
+      district_id: districtForSave,
       area: area.trim() || null,
       work: work.trim(),
       pay_note: payNote.trim() || null,
