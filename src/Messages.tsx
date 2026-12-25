@@ -350,7 +350,7 @@ export function Thread({
             {m.deleted_for_all
               ? "This message was deleted"
               : m.kind === "key"
-              ? "🔑 Key given"
+              ? `🔑 ${m.body && m.body.trim() ? m.body : "Key given"}`
               : m.body}
             <span className="bubble-time">
               {timeShort(m.created_at)}
