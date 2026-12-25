@@ -735,7 +735,8 @@ export default function App() {
         const label =
           businessId ? "Caterer" : childBack?.title ?? tabs.find((t) => t.id === activeTab)?.label ?? "heartyhands";
         // The magnifier is the way into search, so that screen carries no word of its own.
-        const quiet = !businessId && activeTab === "search" && label === "Search";
+        // Home carries no title of its own: the list starts at the top of the page.
+        const quiet = (!businessId && activeTab === "search" && label === "Search") || (activeTab === "home" && !businessId);
         if (quiet) return null;
         return (
           <div className="screen-head">

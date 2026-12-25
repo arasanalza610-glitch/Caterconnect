@@ -41,10 +41,9 @@ export function tabsForRole(role: Role): RoleTab[] {
     return [
       { id: "home", label: "Home", icon: "home" },
       { id: "search", label: "Search", hidden: true },
-      { id: "points", label: "Work", icon: "bag" },
-      // A worker can look at the other workers in his district, the same list the
-      // incharge sees.
+      // Team sits right after Home, the same slot it has for every role.
       { id: "workers", label: "Team", icon: "users" },
+      { id: "points", label: "Work", icon: "bag" },
       { id: "profile", label: "My profile", hidden: true },
       { id: "messages", label: "Messages", icon: "chat" },
       { id: "notifications", label: "Notifications", hidden: true },
