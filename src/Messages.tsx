@@ -574,9 +574,12 @@ export function MessagesScreen({
     ((clears as { role: string; other_id: string; other_role: string; cleared_at: string }[]) ?? []).forEach((c) => {
       cut[`${c.role}|${c.other_id}|${c.other_role}`] = c.cleared_at;
     });
+    const { data: roleRows } = await supabase.from("profile_roles").select("role").eq("user_id", profile.id);
+    const mineRoles = ((roleRows as { role: string }[]) ?? []).map((r) => r.role);
+    const holds = mineRoles.length > 0 ? mineRoles : [profile.role];
     const list = ((data as ChatMessage[]) ?? []).filter((m) => {
       const mine = m.from_id === profile.id;
-      const myRole = mine ? m.from_role : m.to_role;
+      const myRole = mine ? m.from_role : holds.includes(m.to_role ?? "") ? m.to_role : profile.role;
       const other = mine ? m.to_id : m.from_id;
       const otherRole = mine ? m.to_role : m.from_role;
       const at = cut[`${myRole}|${other}|${otherRole}`];
@@ -588,7 +591,7 @@ export function MessagesScreen({
       const other = mine ? m.to_id : m.from_id;
       // A thread belongs to a pair of roles: the role you speak as, and the role
       // you speak to. The same account in two roles keeps two separate chats.
-      const myRole = ((mine ? m.from_role : m.to_role) ?? profile.role) as Role;
+      const myRole = ((mine ? m.from_role : holds.includes(m.to_role ?? "") ? m.to_role : profile.role) ?? profile.role) as Role;
       const otherRole = ((mine ? m.to_role : m.from_role) ?? "customer") as Role;
       const key = `${other}|${myRole}|${otherRole}`;
       const cur = map.get(key);
@@ -663,9 +666,12 @@ export function MessagesScreen({
     );
   }
 
-  // Every conversation this person is part of shows here, whoever started it and
-  // whichever role it was written in: a message that exists is never invisible.
-  const shown = [...rows].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  // One role per tab: the Agent tab carries the agent conversations, the Worker tab
+  // the worker ones. A thread is never lost, because a message written to a role
+  // this account holds is counted in that role.
+  const shown = [...rows]
+    .filter((r) => r.myRole === profile.role)
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 
   return (
     <div>
