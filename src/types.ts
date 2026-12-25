@@ -79,6 +79,9 @@ export type Job = {
   // never typed: people x rate. A customer's post has neither.
   rate_per_person?: number | null;
   total_amount?: number | null;
+  // What one person gets for travelling to the work, when the point carries it.
+  // Null means travel fare is off, and nothing is asked or shown.
+  travel_fare?: number | null;
   status: "open" | "closed";
   closed_at: string | null;
   // The incharge who took this work. Nobody else is offered it until the work date.

@@ -300,6 +300,12 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [payNote, setPayNote] = useState("");
   const [rate, setRate] = useState("");
   const [phone, setPhone] = useState(profile.phone ?? "");
+  // Travel fare is a switch: off by default, and off means nothing is asked and
+  // nothing is stored. Only an agent or an incharge makes a point, and only they
+  // see the switch.
+  const [travelOn, setTravelOn] = useState(false);
+  const [travel, setTravel] = useState("");
+  const canTravel = profile.role === "owner" || profile.role === "incharge";
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
 
@@ -317,6 +323,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       districtId: string;
       workDate: string;
       eventAddress: string;
+      travel: string;
+      travelOn: string;
     }>(draft);
     if (saved.work) setWork(saved.work);
     if (saved.phone) setPhone(saved.phone);
@@ -326,13 +334,26 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     if (saved.districtId) setDistrictId(saved.districtId);
     if (saved.workDate) setWorkDate(saved.workDate);
     if (saved.eventAddress) setEventAddress(saved.eventAddress);
+    if (saved.travel) setTravel(saved.travel);
+    if (saved.travelOn === "on") setTravelOn(true);
     hydrated.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
   useEffect(() => {
     if (!hydrated.current) return;
-    setForm(draft, { work, phone, people, rate, area, districtId, workDate, eventAddress });
-  }, [draft, work, phone, people, rate, area, districtId, workDate, eventAddress]);
+    setForm(draft, {
+      work,
+      phone,
+      people,
+      rate,
+      area,
+      districtId,
+      workDate,
+      eventAddress,
+      travel,
+      travelOn: travelOn ? "on" : "",
+    });
+  }, [draft, work, phone, people, rate, area, districtId, workDate, eventAddress, travel, travelOn]);
 
   // The total is never typed: it follows the head count and the rate.
   const peopleNum = Number(people);
@@ -425,6 +446,10 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       return setErr("That date has passed. Pick today or a later date.");
     if (!people || Number(people) < 1) return setErr("How many people do you need?");
     if (!work.trim()) return setErr("Say what the work is");
+    // A switch that is on with no amount behind it would save a point with no fare
+    // and leave the people taking it guessing.
+    if (canTravel && travelOn && !(Number(travel) > 0))
+      return setErr("Say the travel fare, or switch it off.");
     setBusy(true);
     const fields = {
       work_date: workDate,
@@ -435,6 +460,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       pay_note: payNote.trim() || null,
       rate_per_person: rate.trim() ? Number(rate) : null,
       total_amount: totalNum,
+      travel_fare: canTravel && travelOn && Number(travel) > 0 ? Number(travel) : null,
     };
     let jobId = editing?.id ?? "";
     const { data: made, error } = editing
@@ -471,6 +497,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setPeople("");
     setRate("");
     setPayNote("");
+    setTravelOn(false);
+    setTravel("");
     // The point is made, so there is nothing left to keep as a draft.
     if (!editing) clearForm(draft);
     void load();
@@ -490,6 +518,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setWork(j.work);
     setPayNote(j.pay_note ?? "");
     setRate(j.rate_per_person ? String(j.rate_per_person) : "");
+    setTravelOn(Boolean(j.travel_fare));
+    setTravel(j.travel_fare ? String(j.travel_fare) : "");
     setPhone(phones[j.id] ?? "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -664,6 +694,29 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             </div>
           )}
         </div>
+        {/* Travel fare rides with the point as a switch: off asks nothing and
+            stores nothing, on asks the fare the person gets for travelling. */}
+        {canTravel && (
+          <div className="setrow" style={{ marginTop: 6 }}>
+            <span>Travel fare</span>
+            <button
+              type="button"
+              className={travelOn ? "switch on" : "switch"}
+              role="switch"
+              aria-checked={travelOn}
+              aria-label="Travel fare"
+              onClick={() => setTravelOn((v) => !v)}
+            >
+              <span />
+            </button>
+          </div>
+        )}
+        {canTravel && travelOn && (
+          <div>
+            <label>Fare per person</label>
+            <input value={travel} onChange={(e) => setTravel(e.target.value)} placeholder="50" inputMode="numeric" />
+          </div>
+        )}
         <label>District</label>
         <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
           <option value="">Choose</option>
@@ -690,6 +743,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
               setPeople("");
               setRate("");
               setPayNote("");
+              setTravelOn(false);
+              setTravel("");
             }}
           >
             Cancel edit
@@ -736,6 +791,11 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                 </div>
               ) : null}
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
+              {j.travel_fare ? (
+                <div className="meta" style={{ marginTop: 2 }}>
+                  {`Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
+                </div>
+              ) : null}
               <div>
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>
                   {j.status === "closed" ? "Closed" : isPast(j.work_date) ? "Date passed" : "Open"}

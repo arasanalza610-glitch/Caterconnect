@@ -527,6 +527,11 @@ function OpenWork({
                   {`Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}
                 </div>
               ) : null}
+              {j.travel_fare ? (
+                <div className="meta" style={{ marginTop: 2 }}>
+                  {`Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
+                </div>
+              ) : null}
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
               {f && (
                 <div className="meta" style={{ marginTop: 4 }}>
