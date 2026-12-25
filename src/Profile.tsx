@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { CropSheet } from "./Crop";
-import { PhotoInput } from "./PhotoInput";
+import { PhotoTap } from "./PhotoInput";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
@@ -31,19 +31,16 @@ export function MyProfile({
   const [name, setName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [area, setArea] = useState(profile.area ?? "");
-  // The one address each person keeps. The phone gives the place, the person says
-  // yes to it, and the door number and landmark are typed on top.
-  const [spot, setSpot] = useState<Spot | null>(
-    profile.address_text && profile.lat != null && profile.lng != null
-      ? { lat: Number(profile.lat), lng: Number(profile.lng), text: profile.address_text }
-      : null
+  // One address box. Door number, street, area and landmark all live inside it.
+  const [address, setAddress] = useState(
+    [profile.address_door, profile.address_text, profile.address_landmark].filter(Boolean).join(", ")
+  );
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
+    profile.lat != null && profile.lng != null ? { lat: Number(profile.lat), lng: Number(profile.lng) } : null
   );
   const [pending, setPending] = useState<Spot | null>(null);
   const [locating, setLocating] = useState(false);
   const [locErr, setLocErr] = useState<"" | "off" | "denied" | "timeout" | "unknown" | "noaddress">("");
-  const [manual, setManual] = useState(profile.address_text && profile.lat == null ? profile.address_text : "");
-  const [door, setDoor] = useState(profile.address_door ?? "");
-  const [landmark, setLandmark] = useState(profile.address_landmark ?? "");
   const [districtIds, setDistrictIds] = useState<number[]>(viewDistricts(profile));
   const [services, setServices] = useState(profile.skills ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
@@ -179,7 +176,8 @@ export function MyProfile({
 
   const keepSpot = () => {
     if (!pending) return;
-    setSpot(pending);
+    if (pending.text) setAddress(pending.text);
+    setCoords({ lat: pending.lat, lng: pending.lng });
     setPending(null);
     setLocErr("");
   };
@@ -215,11 +213,11 @@ export function MyProfile({
       district_id: districtIds[0] ?? null,
       district_ids: districtIds,
       skills: isCustomer ? null : services.trim() || null,
-      address_text: spot ? spot.text : manual.trim() || null,
-      address_door: door.trim() || null,
-      address_landmark: landmark.trim() || null,
-      lat: spot ? spot.lat : null,
-      lng: spot ? spot.lng : null,
+      address_text: address.trim() || null,
+      address_door: null,
+      address_landmark: null,
+      lat: coords?.lat ?? null,
+      lng: coords?.lng ?? null,
     };
     if (avatar) {
       patch.avatar_url = avatar;
@@ -261,50 +259,43 @@ export function MyProfile({
       {isCustomer && (
         <></>
       )}
-      {!isCustomer && <label>Your photo</label>}
       {!isCustomer && (
         <div className="thumbs">
-          <div className="thumb">
-            <img src={avatar || "./default-avatar.svg"} alt="" />
+          <PhotoTap disabled={uploading} onPick={(f) => setPendingPhoto(f)}>
+            <div className="thumb">
+              <img src={avatar || "./default-avatar.svg"} alt="" />
+            </div>
+          </PhotoTap>
+          <div style={{ flex: 1, minWidth: 130 }}>
+            <div className="photohint">
+              {uploading ? "Uploading…" : avatar ? "Tap your photo to change it" : "Tap the photo, add your face"}
+            </div>
             {avatar && (
-              <button type="button" className="link tiny" onClick={() => void adjust(avatar, "main")}>Adjust</button>
+              <button type="button" className="link tiny" style={{ display: "block", marginTop: 4 }} onClick={() => void adjust(avatar, "main")}>
+                Adjust
+              </button>
             )}
           </div>
-          {!avatar && (
-            <p className="sub" style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.35 }}>
-              Add a clear photo of your own face. Not a random picture.
-            </p>
-          )}
         </div>
       )}
       {!isCustomer && (
-        <PhotoInput
-          label={uploading ? "Uploading…" : avatar ? "Change photo" : "Add your photo"}
-          disabled={uploading}
-          onPick={(f) => setPendingPhoto(f)}
-        />
-      )}
-      {!isCustomer && (
-        <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
-          <label>Another photo</label>
-          <div className="wrow">
+        <div className="thumbs" style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
+          <PhotoTap disabled={ownerBusy} onPick={(f) => setPendingOwnerPhoto(f)}>
             {ownerPhoto ? (
               <img className="avatar big" src={ownerPhoto} alt="" />
             ) : (
               <div className="avatar big empty-avatar">{initials(profile.full_name)}</div>
             )}
-            <div style={{ flex: 1 }}>
-              {ownerPhoto && (
-                <button type="button" className="link tiny" style={{ display: "block", marginBottom: 6 }} onClick={() => void adjust(ownerPhoto, "extra")}>
-                  Adjust
-                </button>
-              )}
-              <PhotoInput
-                label={ownerBusy ? "Uploading…" : ownerPhoto ? "Change photo" : "Add a photo"}
-                disabled={ownerBusy}
-                onPick={(f) => setPendingOwnerPhoto(f)}
-              />
+          </PhotoTap>
+          <div style={{ flex: 1, minWidth: 130 }}>
+            <div className="photohint">
+              {ownerBusy ? "Uploading…" : "Another photo: your work or your shop. Tap to add"}
             </div>
+            {ownerPhoto && (
+              <button type="button" className="link tiny" style={{ display: "block", marginTop: 4 }} onClick={() => void adjust(ownerPhoto, "extra")}>
+                Adjust
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -313,25 +304,16 @@ export function MyProfile({
       <label>Phone</label>
       <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
       <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
-        <label>Your address</label>
-        {spot && (
-          <div className="card" style={{ background: "var(--card)", padding: 12, marginBottom: 8 }}>
-            <div style={{ fontWeight: 700 }}>{spot.text || "The place your phone gave"}</div>
-            <div className="meta" style={{ marginTop: 2 }}>
-              {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
-            </div>
-            <button type="button" className="link tiny" style={{ width: "auto", margin: "6px 0 0" }} onClick={() => void locate()}>
-              Set location again
-            </button>
-          </div>
-        )}
-        {pending && (
-          <div className="card" style={{ background: "var(--card)", padding: 12, marginBottom: 8 }}>
+        <label>Address</label>
+        <textarea
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="Door number, street, area, landmark"
+        />
+        {pending ? (
+          <div className="card" style={{ background: "var(--card)", padding: 12, marginTop: 8 }}>
             <div style={{ fontWeight: 700 }}>Is this the right place?</div>
             <div style={{ marginTop: 6 }}>{pending.text || "The map could not name this place."}</div>
-            <div className="meta" style={{ marginTop: 2 }}>
-              {pending.lat.toFixed(5)}, {pending.lng.toFixed(5)}
-            </div>
             <div className="row" style={{ marginTop: 10 }}>
               <button type="button" className="ghost" disabled={locating} onClick={() => void locate()}>
                 Try again
@@ -341,41 +323,30 @@ export function MyProfile({
               </button>
             </div>
           </div>
-        )}
-        {!spot && !pending && (
-          <button type="button" disabled={locating} onClick={() => void locate()}>
-            {locating ? "Finding your place…" : "Use my current location"}
+        ) : (
+          <button
+            type="button"
+            className="ghost"
+            style={{ marginTop: 8 }}
+            disabled={locating}
+            onClick={() => void locate()}
+          >
+            {locating ? "Finding your place…" : coords ? "Set location again" : "Use my current location"}
           </button>
         )}
         {locErr && (
           <p className="sub" style={{ margin: "8px 0 0", color: "#fca5a5" }}>
             {locErr === "denied"
-              ? "Location is not allowed for this app. Turn it on for the browser, or type the address below."
+              ? "Location is not allowed for this app. Turn it on for the browser, or type the address above."
               : locErr === "off"
-                ? "This phone has no location. Type the address below."
+                ? "This phone has no location. Type the address above."
                 : locErr === "timeout"
-                  ? "The phone took too long to find the place. Try again, or type the address below."
+                  ? "The phone took too long to find the place. Try again, or type the address above."
                   : locErr === "noaddress"
-                    ? "The map could not name this place. Type the street below, or try again."
-                    : "The place could not be read. Try again, or type the address below."}
+                    ? "The map could not name this place. Type the street above, or try again."
+                    : "The place could not be read. Try again, or type the address above."}
           </p>
         )}
-        {!spot && (
-          <div style={{ marginTop: 10 }}>
-            <label>Full address</label>
-            <textarea value={manual} onChange={(e) => setManual(e.target.value)} placeholder="Door number, street, area" />
-          </div>
-        )}
-        <div className="row" style={{ marginTop: 10 }}>
-          <div>
-            <label>Door number</label>
-            <input value={door} onChange={(e) => setDoor(e.target.value)} placeholder="12/3" />
-          </div>
-          <div>
-            <label>Landmark</label>
-            <input value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the temple" />
-          </div>
-        </div>
       </div>
       {!isCustomer && (
         <>
