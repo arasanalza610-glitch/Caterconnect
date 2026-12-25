@@ -768,7 +768,6 @@ export function ServicePoints({
       </div>
       )}
 
-      <h2 style={{ margin: "18px 0 8px", fontSize: 18 }}>My posts</h2>
       {loading && <></>}
       {!loading && mine.length === 0 && <p className="empty">No posts yet.</p>}
       <div className="list">
@@ -894,7 +893,7 @@ export function ServicePoints({
                     🔑 Give the key
                   </button>
                 )}
-                {j.owner_id === profile.id && !j.claimed_by && !closed && (
+                {j.owner_id === profile.id && profile.role === "owner" && !j.claimed_by && !closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => setAssignFor(j)}>
                     Give to an incharge
                   </button>

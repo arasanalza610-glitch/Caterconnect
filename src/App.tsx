@@ -20,6 +20,7 @@ import { tabsForRole } from "./preview";
 import type { TabIconName } from "./preview";
 import { NotificationsScreen } from "./Notifications";
 import { PostsScreen } from "./Posts";
+import { viewDistricts } from "./Districts";
 import { HomeScreen } from "./Home";
 import { SettingsScreen } from "./Settings";
 import { RoleHome } from "./RoleHome";
@@ -290,7 +291,8 @@ export default function App() {
       clearInterval(timer);
       void supabase.removeChannel(channel);
     };
-  }, [profile?.id]);
+    // The bell counts the notices of the role he is in, so a role switch reloads it.
+  }, [profile?.id, profile?.role]);
 
   // Every role this account holds, so a pending role never locks the app.
   useEffect(() => {
@@ -841,12 +843,22 @@ export default function App() {
             onOpenProfile={() => setTab("profile")}
           />
         ) : (
-          <ServicePoints
-            profile={profile}
-            districts={districts}
-            startWriting={createIntent === "post"}
-            onStartDone={() => setCreateIntent(null)}
-          />
+          <>
+            <ServicePoints
+              profile={profile}
+              districts={districts}
+              startWriting={createIntent === "post"}
+              onStartDone={() => setCreateIntent(null)}
+            />
+            {/* The customers' posts sit under his own points as well as on Home: the
+                agents are the only ones who read them. */}
+            {effectiveRole === "owner" && (
+              <div style={{ marginTop: 18 }}>
+                <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Customer posts</h2>
+                <PostsScreen profile={profile} districts={districts} embedded onlyDistricts={viewDistricts(profile)} />
+              </div>
+            )}
+          </>
         )
       ) : activeTab === "business" ? (
         <MyBusiness profile={profile} districts={districts} business={business} isAdmin={false} onBusinessChange={setBusiness} />

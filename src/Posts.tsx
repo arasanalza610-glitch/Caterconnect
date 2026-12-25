@@ -622,9 +622,6 @@ export function PostsScreen({
                 <span>{creators[p.id]?.name || p.customer_name || "a customer"}</span>
                 <span className="tag">{ROLE_LABEL[(creators[p.id]?.role ?? "customer") as Role]}</span>
               </div>
-              <div className="meta" style={{ marginTop: 4 }}>
-                {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"}`}
-              </div>
               {/* A taken post keeps the number to itself: only the agent who took it has
                   the customer's number. */}
               {seeContact && (
@@ -724,11 +721,6 @@ export function PostsScreen({
               onClick={() => void lockPost(p.id)}
             >
               {lockBusy === p.id ? "Locking\u2026" : "\ud83d\udd12 Lock this post"}
-            </button>
-          )}
-          {!p.locked_by && profile.role === "incharge" && (
-            <button className="ghost" style={{ marginTop: 10 }} onClick={() => setWarnLock(p)}>
-              🔒 Lock this post
             </button>
           )}
         </div>
