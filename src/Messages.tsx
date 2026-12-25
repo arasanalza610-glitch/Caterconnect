@@ -132,6 +132,14 @@ export function Thread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [other, profile.id, post]);
 
+  // The other role can read while this chat is open: a quiet poll keeps the Seen
+  // mark true without the person having to leave and come back.
+  useEffect(() => {
+    const t = window.setInterval(() => void load(), 12000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [other, profile.id, post]);
+
   // Whether this customer already handed this agent the key for this work.
   useEffect(() => {
     let alive = true;
@@ -335,6 +343,13 @@ export function Thread({
             <span className="bubble-time">
               {timeShort(m.created_at)}
               {m.edited_at ? " · edited" : ""}
+              {/* On my own messages only: Sent until the other role opens this chat,
+                  then Seen. The read time is the receiving role's own. */}
+              {m.from_role === role && (
+                <span style={{ marginLeft: 5, color: m.read_at ? "#93c5fd" : "inherit", fontWeight: m.read_at ? 700 : 400 }}>
+                  {m.read_at ? "Seen" : "Sent"}
+                </span>
+              )}
             </span>
           </div>
           </div>
