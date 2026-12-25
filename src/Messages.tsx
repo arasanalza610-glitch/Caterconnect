@@ -762,7 +762,7 @@ export function MessagesScreen({
           <div
             key={`${r.other}|${r.myRole}|${r.otherRole}`}
             className="item thread-row"
-            style={{ display: "flex", alignItems: "center", gap: 6 }}
+            style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", maxWidth: "100%", minWidth: 0, overflow: "hidden" }}
             onTouchStart={(e) => {
               const t = e.touches[0];
               if (t) startPress(r, t.clientX, t.clientY);
@@ -791,8 +791,9 @@ export function MessagesScreen({
             <button
               className="thread-open"
               style={{
-                flex: 1,
+                flex: "1 1 0",
                 minWidth: 0,
+                overflow: "hidden",
                 display: "flex",
                 alignItems: "center",
                 gap: 10,
@@ -819,8 +820,22 @@ export function MessagesScreen({
                   </b>
                   {r.at && <span className="meta" style={{ flexShrink: 0 }}>{timeShort(r.at)}</span>}
                 </div>
-                <div className="meta" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {`${ROLE_LABEL[r.otherRole]} · ${r.last.slice(0, 60)}`}
+                {/* No message text in the list: it is read inside the chat. A small
+                    blue bubble says a message has arrived, and nothing here can widen
+                    the row. */}
+                <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, overflow: "hidden" }}>
+                  <svg viewBox="0 0 24 24" width="13" height="13" style={{ flexShrink: 0 }} aria-hidden="true">
+                    <path
+                      d="M21 12a8 8 0 0 1-8 8H8l-4 3v-5.2A8 8 0 0 1 13 4a8 8 0 0 1 8 8z"
+                      fill="none"
+                      stroke={r.unread > 0 ? "#60a5fa" : "#93b4ff"}
+                      strokeWidth="2.2"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span className="meta" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {ROLE_LABEL[r.otherRole]}
+                  </span>
                 </div>
               </div>
             </button>
