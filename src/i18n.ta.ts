@@ -4,6 +4,7 @@
 
 export const TA: Record<string, string> = {
   "Event address": "நிகழ்ச்சி முகவரி",
+  "Your address": "உங்க முகவரி",
   "Door number, street, landmark - where the work happens": "வீட்டு எண், தெரு, அடையாளம் - வேலை எங்க நடக்குது",
   "Event address: ": "நிகழ்ச்சி முகவரி: ",
   "Where the catering happens. Put the phone's own place on it, so the caterer finds the door.": "சமையல் எங்க நடக்குதோ அந்த இடம். போனோட இடத்தை போட்டுக்கோங்க, சமையல்காரர் வாசலை கண்டுபிடிக்க.",
@@ -696,6 +697,7 @@ export const LABELS: Record<string, true> = {
   "Sections": true,
   "Showing": true,
   "Your name": true,
+  "Your address": true,
   "Put your name": true,
   "Put your phone number": true,
   "Contact number": true,

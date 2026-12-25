@@ -7,6 +7,7 @@ import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, districtNames, viewDistricts } from "./Districts";
+import { currentSpot, type Spot } from "./Locate";
 import type { Business, District, Profile, Role } from "./types";
 
 
@@ -30,6 +31,19 @@ export function MyProfile({
   const [name, setName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [area, setArea] = useState(profile.area ?? "");
+  // The one address each person keeps. The phone gives the place, the person says
+  // yes to it, and the door number and landmark are typed on top.
+  const [spot, setSpot] = useState<Spot | null>(
+    profile.address_text && profile.lat != null && profile.lng != null
+      ? { lat: Number(profile.lat), lng: Number(profile.lng), text: profile.address_text }
+      : null
+  );
+  const [pending, setPending] = useState<Spot | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locErr, setLocErr] = useState<"" | "off" | "denied" | "timeout" | "unknown" | "noaddress">("");
+  const [manual, setManual] = useState(profile.address_text && profile.lat == null ? profile.address_text : "");
+  const [door, setDoor] = useState(profile.address_door ?? "");
+  const [landmark, setLandmark] = useState(profile.address_landmark ?? "");
   const [districtIds, setDistrictIds] = useState<number[]>(viewDistricts(profile));
   const [services, setServices] = useState(profile.skills ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
@@ -152,6 +166,24 @@ export function MyProfile({
     </>
   );
 
+  const locate = async () => {
+    setLocating(true);
+    setLocErr("");
+    setPending(null);
+    const out = await currentSpot();
+    setLocating(false);
+    if (!out.ok) return setLocErr(out.reason);
+    if (!out.spot.text) setLocErr("noaddress");
+    setPending(out.spot);
+  };
+
+  const keepSpot = () => {
+    if (!pending) return;
+    setSpot(pending);
+    setPending(null);
+    setLocErr("");
+  };
+
   const save = async () => {
     setErr("");
     setSaved("");
@@ -169,6 +201,11 @@ export function MyProfile({
       district_id: number | null;
       district_ids: number[];
       skills: string | null;
+      address_text: string | null;
+      address_door: string | null;
+      address_landmark: string | null;
+      lat: number | null;
+      lng: number | null;
       avatar_url?: string;
       photo_ok?: boolean;
     } = {
@@ -178,6 +215,11 @@ export function MyProfile({
       district_id: districtIds[0] ?? null,
       district_ids: districtIds,
       skills: isCustomer ? null : services.trim() || null,
+      address_text: spot ? spot.text : manual.trim() || null,
+      address_door: door.trim() || null,
+      address_landmark: landmark.trim() || null,
+      lat: spot ? spot.lat : null,
+      lng: spot ? spot.lng : null,
     };
     if (avatar) {
       patch.avatar_url = avatar;
@@ -270,6 +312,71 @@ export function MyProfile({
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
       <label>Phone</label>
       <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" inputMode="tel" />
+      <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
+        <label>Your address</label>
+        {spot && (
+          <div className="card" style={{ background: "var(--card)", padding: 12, marginBottom: 8 }}>
+            <div style={{ fontWeight: 700 }}>{spot.text || "The place your phone gave"}</div>
+            <div className="meta" style={{ marginTop: 2 }}>
+              {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+            </div>
+            <button type="button" className="link tiny" style={{ width: "auto", margin: "6px 0 0" }} onClick={() => void locate()}>
+              Set location again
+            </button>
+          </div>
+        )}
+        {pending && (
+          <div className="card" style={{ background: "var(--card)", padding: 12, marginBottom: 8 }}>
+            <div style={{ fontWeight: 700 }}>Is this the right place?</div>
+            <div style={{ marginTop: 6 }}>{pending.text || "The map could not name this place."}</div>
+            <div className="meta" style={{ marginTop: 2 }}>
+              {pending.lat.toFixed(5)}, {pending.lng.toFixed(5)}
+            </div>
+            <div className="row" style={{ marginTop: 10 }}>
+              <button type="button" className="ghost" disabled={locating} onClick={() => void locate()}>
+                Try again
+              </button>
+              <button type="button" disabled={locating} onClick={keepSpot}>
+                Yes, this is it
+              </button>
+            </div>
+          </div>
+        )}
+        {!spot && !pending && (
+          <button type="button" disabled={locating} onClick={() => void locate()}>
+            {locating ? "Finding your place…" : "Use my current location"}
+          </button>
+        )}
+        {locErr && (
+          <p className="sub" style={{ margin: "8px 0 0", color: "#fca5a5" }}>
+            {locErr === "denied"
+              ? "Location is not allowed for this app. Turn it on for the browser, or type the address below."
+              : locErr === "off"
+                ? "This phone has no location. Type the address below."
+                : locErr === "timeout"
+                  ? "The phone took too long to find the place. Try again, or type the address below."
+                  : locErr === "noaddress"
+                    ? "The map could not name this place. Type the street below, or try again."
+                    : "The place could not be read. Try again, or type the address below."}
+          </p>
+        )}
+        {!spot && (
+          <div style={{ marginTop: 10 }}>
+            <label>Full address</label>
+            <textarea value={manual} onChange={(e) => setManual(e.target.value)} placeholder="Door number, street, area" />
+          </div>
+        )}
+        <div className="row" style={{ marginTop: 10 }}>
+          <div>
+            <label>Door number</label>
+            <input value={door} onChange={(e) => setDoor(e.target.value)} placeholder="12/3" />
+          </div>
+          <div>
+            <label>Landmark</label>
+            <input value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the temple" />
+          </div>
+        </div>
+      </div>
       {!isCustomer && (
         <>
           <DistrictPicker districts={districts} value={districtIds} onChange={setDistrictIds} />

@@ -6,14 +6,22 @@ import type { Application, District, InchargeCard, Job, Profile, WorkerCard } fr
 import { Thread } from "./Messages";
 
 
-export function InchargeWorkers({ profile, districts }: { profile: Profile; districts: District[] }) {
+export function InchargeWorkers({
+  profile,
+  districts,
+  onMessage,
+}: {
+  profile: Profile;
+  districts: District[];
+  // The chat is its own screen: this opens Messages on that person.
+  onMessage: (id: string, name: string) => void;
+}) {
   const preview = false;
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [pending, setPending] = useState<Record<string, string>>({});
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
   // Which workers worked a point of mine that is already over: only they can be starred.
   const [rateable, setRateable] = useState<Record<string, boolean>>({});
-  const [open, setOpen] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -32,7 +40,14 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
       setLoading(false);
       return;
     }
-    setRows(inDistricts((data as WorkerCard[]) ?? [], viewDistricts(profile), (w) => w.district_id));
+    // One card per person, even when the account holds the worker role twice.
+    const seen = new Set<string>();
+    const list = inDistricts((data as WorkerCard[]) ?? [], viewDistricts(profile), (w) => w.district_id).filter((w) => {
+      if (seen.has(w.id)) return false;
+      seen.add(w.id);
+      return true;
+    });
+    setRows(list);
     const { data: mine } = await supabase
       .from("promotions")
       .select("id,worker_id,status")
@@ -151,7 +166,7 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
 
       {!loading && rows.length === 0 && <p className="empty">No workers in this district yet.</p>}
 
-      <div className="list">
+      <div className="list" style={{ paddingBottom: 96 }}>
         {rows.map((w) => (
           <div className="item worker" key={w.id}>
             <div className="wrow">
@@ -176,8 +191,8 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
                 star yourself. */}
             {w.id !== profile.id && (
               <div className="row" style={{ marginTop: 8 }}>
-                <button className="ghost" onClick={() => setOpen(open === w.id ? null : w.id)}>
-                  {open === w.id ? "Close message" : "Message"}
+                <button className="ghost" onClick={() => onMessage(w.id, w.full_name || "Worker")}>
+                  Message
                 </button>
                 {myStars[w.id] ? (
                   <button className="ghost" disabled>Star given</button>
@@ -198,9 +213,6 @@ export function InchargeWorkers({ profile, districts }: { profile: Profile; dist
                   </button>
                 )}
               </div>
-            )}
-            {open === w.id && (
-              <Thread profile={profile} other={w.id} otherName={w.full_name || "Worker"} otherRole="worker" onClose={() => setOpen(null)} />
             )}
           </div>
         ))}
@@ -239,6 +251,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   // Where the event happens: the people doing the work have to find the door.
   const [eventAddress, setEventAddress] = useState("");
   const [addresses, setAddresses] = useState<Record<string, string>>({});
+  const [phones, setPhones] = useState<Record<string, string>>({});
   const [payNote, setPayNote] = useState("");
   const [rate, setRate] = useState("");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -276,6 +289,15 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         if (line) amap[r.job_id] = line;
       });
       setAddresses(amap);
+      const { data: jc } = await supabase
+        .from("job_contact")
+        .select("job_id,phone")
+        .in("job_id", ids);
+      const pmap: Record<string, string> = {};
+      ((jc as { job_id: string; phone: string | null }[]) ?? []).forEach((r) => {
+        if (r.phone) pmap[r.job_id] = r.phone;
+      });
+      setPhones(pmap);
     }
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
@@ -338,7 +360,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       pay_note: payNote.trim() || null,
       rate_per_person: rate.trim() ? Number(rate) : null,
       total_amount: totalNum,
-      contact_phone: phone.trim() || null,
     };
     let jobId = editing?.id ?? "";
     const { data: made, error } = editing
@@ -362,6 +383,10 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       await supabase
         .from("job_address")
         .upsert({ job_id: jobId, address_text: line || null, updated_at: new Date().toISOString() }, { onConflict: "job_id" });
+      // The work's phone is its own row: only the people on the work can read it.
+      await supabase
+        .from("job_contact")
+        .upsert({ job_id: jobId, phone: phone.trim() || null, updated_at: new Date().toISOString() }, { onConflict: "job_id" });
     }
     setBusy(false);
     if (error) return setErr(error.message);
@@ -388,7 +413,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setWork(j.work);
     setPayNote(j.pay_note ?? "");
     setRate(j.rate_per_person ? String(j.rate_per_person) : "");
-    setPhone(j.contact_phone ?? "");
+    setPhone(phones[j.id] ?? "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

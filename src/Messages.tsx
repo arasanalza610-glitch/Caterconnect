@@ -490,7 +490,7 @@ export function MessagesScreen({
   onOpened,
 }: {
   profile: Profile;
-  openWith?: string | null;
+  openWith?: { id: string; name?: string; role?: Role } | null;
   onOpened?: () => void;
 }) {
   const [rows, setRows] = useState<ThreadRow[]>([]);
@@ -546,13 +546,28 @@ export function MessagesScreen({
   // Coming from a notification: open the newest conversation with that person,
   // whichever pair of roles it belongs to.
   useEffect(() => {
-    if (!openWith || rows.length === 0) return;
-    const row = rows.find((r) => r.other === openWith);
-    if (!row) return;
-    setOpen(row);
+    if (!openWith) return;
+    const row = rows.find((r) => r.other === openWith.id);
+    if (row) {
+      setOpen(row);
+      onOpened?.();
+      return;
+    }
+    // A person with no messages yet: the chat still opens, empty and ready.
+    if (loading) return;
+    setOpen({
+      other: openWith.id,
+      myRole: profile.role,
+      otherRole: openWith.role ?? "worker",
+      name: openWith.name ?? "",
+      photo: null,
+      last: "",
+      at: "",
+      unread: 0,
+    });
     onOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openWith, rows.length]);
+  }, [openWith, rows.length, loading]);
 
   if (open) {
     return (

@@ -215,7 +215,7 @@ export default function App() {
   // never to the page he came from, so one tap always takes him back out.
   const lastStrip = useRef<Tab | null>(null);
   const [heldRoles, setHeldRoles] = useState<string[]>([]);
-  const [threadWith, setThreadWith] = useState<string | null>(null);
+  const [threadWith, setThreadWith] = useState<{ id: string; name?: string; role?: Role } | null>(null);
   // Called here, above every early return, so the hook count never changes.
   const childBack = useBack();
   const businessId = useBusinessParam();
@@ -702,7 +702,7 @@ export default function App() {
           profile={profile}
           onBack={() => setTab(notesFrom === "notifications" ? homeTab : notesFrom)}
           onOpenThread={(actor) => {
-            setThreadWith(actor);
+            setThreadWith({ id: actor });
             setTab("messages");
           }}
           onOpenBusiness={(id) => openBusiness(id)}
@@ -711,7 +711,14 @@ export default function App() {
       ) : activeTab === "contractors" ? (
         <ContractorsList profile={profile} districts={districts} />
       ) : activeTab === "workers" ? (
-        <InchargeWorkers profile={profile} districts={districts} />
+        <InchargeWorkers
+          profile={profile}
+          districts={districts}
+          onMessage={(id, name) => {
+            setThreadWith({ id, name, role: "worker" });
+            goTab("messages");
+          }}
+        />
       ) : activeTab === "points" ? (
         effectiveRole === "customer" ? (
           // The customer's Points page is the post form itself: what the event is, how

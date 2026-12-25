@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { Thread } from "./Messages";
 import { initials, istToday, prettyDate, ROLE_LABEL, type District, type Profile, type Role } from "./types";
-import { currentSpot, type Spot } from "./Locate";
 
 // A customer's post: an event, the people needed, the food and the guest count,
 // with the customer's own profile on it, up for as many days as they choose.
@@ -110,15 +109,9 @@ export function PostsScreen({
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [days, setDays] = useState("");
 
-  // The place the phone gave, once the person says it is right. `pending` is the
-  // address still waiting for that yes.
-  const [spot, setSpot] = useState<Spot | null>(null);
-  const [pending, setPending] = useState<Spot | null>(null);
-  const [locating, setLocating] = useState(false);
-  const [locErr, setLocErr] = useState<"" | "off" | "denied" | "timeout" | "unknown" | "noaddress">("");
+  // Where the catering happens, typed by hand. The phone's own place lives on the
+  // profile, not on a post.
   const [manual, setManual] = useState("");
-  const [door, setDoor] = useState("");
-  const [landmark, setLandmark] = useState("");
 
   // The plus in the top bar opens the write-a-post form straight away.
   useEffect(() => {
@@ -180,26 +173,6 @@ export function PostsScreen({
     setLoading(false);
   };
 
-  const locate = async () => {
-    setLocating(true);
-    setLocErr("");
-    setPending(null);
-    const out = await currentSpot();
-    setLocating(false);
-    if (!out.ok) return setLocErr(out.reason);
-    // A point with no name is still a point: keep it, and let them type the
-    // street themselves.
-    if (!out.spot.text) setLocErr("noaddress");
-    setPending(out.spot);
-  };
-
-  const keepSpot = () => {
-    if (!pending) return;
-    setSpot(pending);
-    setPending(null);
-    setLocErr("");
-    setManual("");
-  };
 
   // Edit puts his own post back into the form; Delete asks once, then takes it away.
   const openEdit = (post: Post) => {
@@ -214,12 +187,7 @@ export function PostsScreen({
     setNote(post.note ?? "");
     setPhone(post.contact_phone ?? profile.phone ?? "");
     setDays(String(post.days_up));
-    setSpot(post.lat != null && post.lng != null && post.address_text ? { lat: Number(post.lat), lng: Number(post.lng), text: post.address_text } : null);
-    setManual(post.address_text && post.lat == null ? post.address_text : "");
-    setDoor(post.address_door ?? "");
-    setLandmark(post.address_landmark ?? "");
-    setPending(null);
-    setLocErr("");
+    setManual(post.address_text ?? "");
     setMenu(null);
     setWriting(true);
   };
@@ -288,11 +256,7 @@ export function PostsScreen({
       days_up: daysNum,
       note: note.trim() || null,
       contact_phone: phone.trim(),
-      address_text: spot ? spot.text : manual.trim() || null,
-      address_door: door.trim() || null,
-      address_landmark: landmark.trim() || null,
-      lat: spot ? spot.lat : null,
-      lng: spot ? spot.lng : null,
+      address_text: manual.trim() || null,
       expires_at: expires,
     };
     const { error } = editing
@@ -310,12 +274,7 @@ export function PostsScreen({
     setNote("");
     setDays("");
     setPhone(profile.phone ?? "");
-    setSpot(null);
-    setPending(null);
     setManual("");
-    setDoor("");
-    setLandmark("");
-    setLocErr("");
     setSent(true);
     await load();
   };
@@ -353,86 +312,12 @@ export function PostsScreen({
           <label>Area</label>
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area or town" />
 
-          <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
-            <label>Event address</label>
-            {!spot && !pending && (
-              <p className="sub" style={{ margin: "0 0 8px" }}>
-                Where the catering happens. Put the phone's own place on it, so the caterer finds the door.
-              </p>
-            )}
-
-            {spot && (
-              <div className="card" style={{ background: "var(--card)", padding: 12, marginBottom: 8 }}>
-                <div style={{ fontWeight: 700 }}>{spot.text || "The place your phone gave"}</div>
-                <div className="meta" style={{ marginTop: 2 }}>
-                  {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
-                </div>
-                <button type="button" className="link tiny" style={{ width: "auto", margin: "6px 0 0" }} onClick={() => void locate()}>
-                  Set location again
-                </button>
-              </div>
-            )}
-
-            {pending && (
-              <div className="card" style={{ background: "var(--card)", padding: 12, marginBottom: 8 }}>
-                <div style={{ fontWeight: 700 }}>Is this the right place?</div>
-                <div style={{ marginTop: 6 }}>{pending.text || "The map could not name this place."}</div>
-                <div className="meta" style={{ marginTop: 2 }}>
-                  {pending.lat.toFixed(5)}, {pending.lng.toFixed(5)}
-                </div>
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button type="button" className="ghost" disabled={locating} onClick={() => void locate()}>
-                    Try again
-                  </button>
-                  <button type="button" disabled={locating} onClick={keepSpot}>
-                    Yes, this is it
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {!spot && !pending && (
-              <button type="button" disabled={locating} onClick={() => void locate()}>
-                {locating ? "Finding your place…" : "Use my current location"}
-              </button>
-            )}
-
-            {locErr && (
-              <p className="sub" style={{ margin: "8px 0 0", color: "#fca5a5" }}>
-                {locErr === "denied"
-                  ? "Location is not allowed for this app. Turn it on for the browser, or type the address below."
-                  : locErr === "off"
-                    ? "This phone has no location. Type the address below."
-                    : locErr === "timeout"
-                      ? "The phone took too long to find the place. Try again, or type the address below."
-                      : locErr === "noaddress"
-                        ? "The map could not name this place. Type the street below, or try again."
-                        : "The place could not be read. Try again, or type the address below."}
-              </p>
-            )}
-
-            {!spot && (
-              <div style={{ marginTop: 10 }}>
-                <label>Full address</label>
-                <textarea
-                  value={manual}
-                  onChange={(e) => setManual(e.target.value)}
-                  placeholder="Door number, street, area"
-                />
-              </div>
-            )}
-
-            <div className="row" style={{ marginTop: 10 }}>
-              <div>
-                <label>Door number</label>
-                <input value={door} onChange={(e) => setDoor(e.target.value)} placeholder="12/3" />
-              </div>
-              <div>
-                <label>Landmark</label>
-                <input value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the temple" />
-              </div>
-            </div>
-          </div>
+          <label>Event address</label>
+          <textarea
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+            placeholder="Door number, street, area - where the catering happens"
+          />
           <label>People needed</label>
           <input value={people} onChange={(e) => setPeople(e.target.value)} placeholder="10" inputMode="numeric" />
           <label>Food and service</label>
@@ -574,7 +459,7 @@ export function PostsScreen({
           {p.address_text && (
             <div className="meta" style={{ marginTop: 2 }}>
               <span style={{ color: "var(--text)" }}>Event address: </span>
-              {[p.address_door, p.address_text, p.address_landmark].filter(Boolean).join(", ")}
+              {p.address_text}
             </div>
           )}
           {p.event_date && (

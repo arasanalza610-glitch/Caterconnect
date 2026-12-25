@@ -20,6 +20,13 @@ export type Profile = {
   language_chosen?: boolean;
   owner_photo_url?: string | null;
   can_give_stars: boolean;
+  // The one address each person keeps on their profile, taken from the phone and
+  // confirmed before it is kept.
+  address_text?: string | null;
+  address_door?: string | null;
+  address_landmark?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   role_chosen: boolean;
   removed_at: string | null;
 };
@@ -72,7 +79,6 @@ export type Job = {
   // never typed: people x rate. A customer's post has neither.
   rate_per_person?: number | null;
   total_amount?: number | null;
-  contact_phone: string | null;
   status: "open" | "closed";
   closed_at: string | null;
   // The incharge who took this work. Nobody else is offered it until the work date.
