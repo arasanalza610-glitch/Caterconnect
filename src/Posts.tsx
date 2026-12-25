@@ -416,12 +416,6 @@ export function PostsScreen({
     </button>
   );
 
-  const today = istToday();
-  const taken =
-    profile.role === "owner"
-      ? shown.filter((p) => p.locked_by === profile.id && (!p.event_date || p.event_date >= today))
-      : [];
-
   return (
     <div>
       {menu && (
@@ -510,9 +504,8 @@ export function PostsScreen({
       {canRead && loading && <></>}
       {canRead && !loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
 
-      {/* A taken post is not work any more: it sits in one small row, and the whole
-          card opens only when he taps it. */}
-      {canRead && taken.length > 0 && taken.map((p) => claimedRow(p))}
+      {/* A taken post is not work any more: it sits in one small row in the list
+          below, and the whole card opens only when he taps it. */}
 
       {canRead && ordered.map((p) => {
         // A post somebody already locked is not offered again: it is a small row.
