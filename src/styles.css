@@ -302,3 +302,4 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 .mediafull{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#000}
 .mediafail{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
 .thread-row{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.rowclear{font-size:11px;padding:5px 9px;border-radius:9px;line-height:1.1}

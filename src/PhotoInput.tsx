@@ -62,6 +62,9 @@ export function PhotoTap({
   children: ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
+  // A phone fires its click a moment after the finger lifts; without this the same
+  // click lands on the sheet that just opened and closes it again.
+  const openedAt = useRef(0);
   const cam = useRef<HTMLInputElement>(null);
   const gal = useRef<HTMLInputElement>(null);
   const got = (e: ChangeEvent<HTMLInputElement>) => {
@@ -70,7 +73,13 @@ export function PhotoTap({
     if (f) onPick(f);
   };
   const ask = () => {
-    if (!disabled) setAsking(true);
+    if (disabled) return;
+    openedAt.current = Date.now();
+    setAsking(true);
+  };
+  const closeIfSettled = () => {
+    if (Date.now() - openedAt.current < 400) return;
+    setAsking(false);
   };
   return (
     <>
@@ -90,7 +99,7 @@ export function PhotoTap({
         {children}
       </div>
       {asking && (
-        <div className="sheet" onClick={() => setAsking(false)}>
+        <div className="sheet" onClick={closeIfSettled}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ margin: "0 0 12px" }}>Add a photo</h2>
             <button

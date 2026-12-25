@@ -260,7 +260,7 @@ export function MyProfile({
       {isCustomer && (
         <></>
       )}
-      {!isCustomer && (
+      {(
         <div className="thumbs">
           <PhotoTap disabled={uploading} onPick={(f) => setPendingPhoto(f)}>
             <div className="thumb">
@@ -279,7 +279,7 @@ export function MyProfile({
           </div>
         </div>
       )}
-      {!isCustomer && (
+      {(
         <div className="thumbs" style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
           <PhotoTap disabled={ownerBusy} onPick={(f) => setPendingOwnerPhoto(f)}>
             {ownerPhoto ? (

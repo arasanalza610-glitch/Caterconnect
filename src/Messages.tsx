@@ -829,6 +829,19 @@ export function MessagesScreen({
                 {r.unread}
               </span>
             )}
+            {/* Clear chat has its own button: he taps it, the chat is gone from his
+                side only. The long-press menu keeps what it already shows. */}
+            <button
+              className="ghost rowclear"
+              style={{ flexShrink: 0 }}
+              disabled={busy}
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenuRow(r);
+              }}
+            >
+              Clear chat
+            </button>
           </div>
         ))}
       </div>
