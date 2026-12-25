@@ -527,11 +527,12 @@ function OpenWork({
                   {`Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}
                 </div>
               ) : null}
-              {j.travel_fare !== null && j.travel_fare !== undefined ? (
-                <div className="meta" style={{ marginTop: 2 }}>
-                  {`Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
-                </div>
-              ) : null}
+              {/* Same line as on Points: no fare says so instead of vanishing. */}
+              <div className="meta" style={{ marginTop: 2 }}>
+                {j.travel_fare === null || j.travel_fare === undefined || Number(j.travel_fare) === 0
+                  ? "No bus fare"
+                  : `Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
+              </div>
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
               {f && (
                 <div className="meta" style={{ marginTop: 4 }}>

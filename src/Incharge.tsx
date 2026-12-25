@@ -735,11 +735,13 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                 </div>
               ) : null}
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
-              {j.travel_fare !== null && j.travel_fare !== undefined ? (
-                <div className="meta" style={{ marginTop: 2 }}>
-                  {`Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
-                </div>
-              ) : null}
+              {/* The fare line is always there: with no fare it says so plainly,
+                  so nobody wonders whether the point carries a bus fare. */}
+              <div className="meta" style={{ marginTop: 2 }}>
+                {j.travel_fare === null || j.travel_fare === undefined || Number(j.travel_fare) === 0
+                  ? "No bus fare"
+                  : `Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
+              </div>
               <div>
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>
                   {j.status === "closed" ? "Closed" : isPast(j.work_date) ? "Date passed" : "Open"}
