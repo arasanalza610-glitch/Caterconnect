@@ -31,7 +31,9 @@ export function HomeScreen({
   // Every role opens on what belongs to it: an incharge on his own incharges, a
   // worker on the incharges over him, an agent on the agents around him.
   // Home opens on the work itself; the other lists are one tap away in the same page.
-  const [section, setSection] = useState<Section>("work");
+  // An incharge opens on the customers' posts: that is the work he is here to see, and
+  // the points he writes for his workers are one tap away on the same page.
+  const [section, setSection] = useState<Section>(isIncharge ? "posts" : "work");
   const [workers, setWorkers] = useState<WorkerCard[]>([]);
   const [agents, setAgents] = useState<Business[]>([]);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
