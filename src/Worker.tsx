@@ -372,26 +372,57 @@ function OpenWork({
     await supabase.rpc("close_past_jobs");
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     // An agent's work is his own points: every one he put up, open or over, newest
-    // first. A worker's and an incharge's list is what is open to take.
-    const q = isAgentRole
-      ? supabase
+    // first. A worker's list is what is open to take.
+    let rows: Job[] = [];
+    if (isAgentRole) {
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("*")
+        .eq("owner_id", profile.id)
+        .order("work_date", { ascending: false })
+        .limit(100);
+      if (error) setErr(error.message);
+      rows = (data as Job[]) ?? [];
+    } else if (isIncharge) {
+      // An incharge's work is the agent work passed down to him AND the points he
+      // makes himself: his own point must never vanish from the list he runs.
+      const [own, passed] = await Promise.all([
+        supabase.from("jobs").select("*").eq("owner_id", profile.id).order("work_date", { ascending: true }).limit(100),
+        supabase
           .from("jobs")
           .select("*")
-          .eq("owner_id", profile.id)
-          .order("work_date", { ascending: false })
-      : (isIncharge
-          ? // An incharge's work is what the agents pass down to him. The points he
-            // makes himself are his own list, on Points, not here.
-            supabase.from("jobs").select("*").eq("status", "open").gte("work_date", today).eq("created_by_role", "owner")
-          : supabase.from("jobs").select("*").eq("status", "open").gte("work_date", today)
-        ).order("work_date", { ascending: true });
-    const { data, error } = await q.limit(100);
-    if (error) setErr(error.message);
-    // Only the districts this person picked, the same rule the whole app follows. An
-    // agent's own points are his whatever district they are in, so they are not cut.
-    const jobs = isAgentRole
-      ? (data as Job[]) ?? []
-      : inDistricts((data as Job[]) ?? [], viewDistricts(profile), (j) => j.district_id);
+          .eq("status", "open")
+          .gte("work_date", today)
+          .eq("created_by_role", "owner")
+          .order("work_date", { ascending: true })
+          .limit(100),
+      ]);
+      if (own.error) setErr(own.error.message);
+      if (passed.error) setErr(passed.error.message);
+      const seen: Record<string, boolean> = {};
+      rows = [...((own.data as Job[]) ?? []), ...((passed.data as Job[]) ?? [])].filter((j) => {
+        if (seen[j.id]) return false;
+        seen[j.id] = true;
+        return true;
+      });
+      rows.sort((a, b) => (a.work_date < b.work_date ? -1 : a.work_date > b.work_date ? 1 : 0));
+    } else {
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("*")
+        .eq("status", "open")
+        .gte("work_date", today)
+        .order("work_date", { ascending: true })
+        .limit(100);
+      if (error) setErr(error.message);
+      rows = (data as Job[]) ?? [];
+    }
+    // Only the districts this person picked, the same rule the whole app follows. His
+    // own points are his whatever district they are in, so they are not cut.
+    const jobs =
+      isAgentRole || isIncharge
+        ? rows.filter((j) => j.owner_id === profile.id || viewDistricts(profile).length === 0 || viewDistricts(profile).includes(j.district_id ?? -1))
+        : inDistricts(rows, viewDistricts(profile), (j) => j.district_id);
     setOpen(jobs);
     if (jobs.length > 0) {
       const { data: cr } = await supabase.rpc("work_creators", { p_kind: "job", p_ids: jobs.map((j) => j.id) });
@@ -535,7 +566,9 @@ function OpenWork({
       {loading && <></>}
       {!loading && shown.length === 0 && (
         <p className="empty">
-          {isWorkerRole && door === "agent"
+          {isWorkerRole && viewDistricts(profile).length === 0
+            ? "Your profile has no district, so no work can reach you. Add your district in your profile."
+            : isWorkerRole && door === "agent"
             ? "No agent work is up right now."
             : isAgentRole
             ? "You have not put up a point yet."
