@@ -295,14 +295,19 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const [payNote, setPayNote] = useState("");
   const [rate, setRate] = useState("");
   const [phone, setPhone] = useState(profile.phone ?? "");
-  // Travel fare is a switch: off by default, and off means nothing is asked and
-  // nothing is stored. Only an agent or an incharge makes a point, and only they
-  // see the switch.
-  const [travelOn, setTravelOn] = useState(false);
+  // Travel fare is just an amount he types, per person. Empty means the point
+  // carries no travel fare and nothing is stored. Only an agent or an incharge
+  // makes a point, so only they see the field.
   const [travel, setTravel] = useState("");
   const canTravel = profile.role === "owner" || profile.role === "incharge";
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
+
+  // A refusal is written at the top of the page. If he is scrolled down at the
+  // button, he must not be left thinking the tap did nothing.
+  useEffect(() => {
+    if (err) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [err]);
 
   // The half-written point stays on the phone: he goes back to Home to check
   // something, comes back, and what he typed is still there.
@@ -319,7 +324,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       workDate: string;
       eventAddress: string;
       travel: string;
-      travelOn: string;
     }>(draft);
     if (saved.work) setWork(saved.work);
     if (saved.phone) setPhone(saved.phone);
@@ -330,7 +334,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     if (saved.workDate) setWorkDate(saved.workDate);
     if (saved.eventAddress) setEventAddress(saved.eventAddress);
     if (saved.travel) setTravel(saved.travel);
-    if (saved.travelOn === "on") setTravelOn(true);
     hydrated.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
@@ -346,9 +349,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       workDate,
       eventAddress,
       travel,
-      travelOn: travelOn ? "on" : "",
     });
-  }, [draft, work, phone, people, rate, area, districtId, workDate, eventAddress, travel, travelOn]);
+  }, [draft, work, phone, people, rate, area, districtId, workDate, eventAddress, travel]);
 
   // The total is never typed: it follows the head count and the rate.
   const peopleNum = Number(people);
@@ -439,10 +441,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       return setErr("That date has passed. Pick today or a later date.");
     if (!people || Number(people) < 1) return setErr("How many people do you need?");
     if (!work.trim()) return setErr("Say what the work is");
-    // A switch that is on with no amount behind it would save a point with no fare
-    // and leave the people taking it guessing.
-    if (canTravel && travelOn && !(Number(travel) > 0))
-      return setErr("Say the travel fare, or switch it off.");
     setBusy(true);
     const fields = {
       work_date: workDate,
@@ -453,7 +451,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       pay_note: payNote.trim() || null,
       rate_per_person: rate.trim() ? Number(rate) : null,
       total_amount: totalNum,
-      travel_fare: canTravel && travelOn && Number(travel) > 0 ? Number(travel) : null,
+      travel_fare: canTravel && travel.trim() && Number(travel) > 0 ? Number(travel) : null,
     };
     let jobId = editing?.id ?? "";
     const { data: made, error } = editing
@@ -490,7 +488,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setPeople("");
     setRate("");
     setPayNote("");
-    setTravelOn(false);
     setTravel("");
     // The point is made, so there is nothing left to keep as a draft.
     if (!editing) clearForm(draft);
@@ -511,7 +508,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     setWork(j.work);
     setPayNote(j.pay_note ?? "");
     setRate(j.rate_per_person ? String(j.rate_per_person) : "");
-    setTravelOn(Boolean(j.travel_fare));
     setTravel(j.travel_fare ? String(j.travel_fare) : "");
     setPhone(phones[j.id] ?? "");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -649,27 +645,17 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
             </div>
           )}
         </div>
-        {/* Travel fare rides with the point as a switch: off asks nothing and
-            stores nothing, on asks the fare the person gets for travelling. */}
+        {/* Travel fare is the amount one person gets for travelling. Leave it
+            empty and the point carries no travel fare at all. */}
         {canTravel && (
-          <div className="setrow" style={{ marginTop: 6 }}>
-            <span>Travel fare</span>
-            <button
-              type="button"
-              className={travelOn ? "switch on" : "switch"}
-              role="switch"
-              aria-checked={travelOn}
-              aria-label="Travel fare"
-              onClick={() => setTravelOn((v) => !v)}
-            >
-              <span />
-            </button>
-          </div>
-        )}
-        {canTravel && travelOn && (
           <div>
-            <label>Fare per person</label>
-            <input value={travel} onChange={(e) => setTravel(e.target.value)} placeholder="50" inputMode="numeric" />
+            <label>Travel fare</label>
+            <input
+              value={travel}
+              onChange={(e) => setTravel(e.target.value)}
+              placeholder="20"
+              inputMode="numeric"
+            />
           </div>
         )}
         <label>District</label>
@@ -698,7 +684,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
               setPeople("");
               setRate("");
               setPayNote("");
-              setTravelOn(false);
               setTravel("");
             }}
           >
