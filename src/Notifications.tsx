@@ -55,6 +55,8 @@ export function NotificationsScreen({
         .from("notifications")
         .select("id,kind,actor_id,role,business_id,title,body,created_at,read_at")
         .eq("user_id", profile.id)
+        // Inside a role you see that role's notifications only.
+        .eq("role", profile.role)
         .order("created_at", { ascending: false })
         .limit(100);
       if (!alive) return;

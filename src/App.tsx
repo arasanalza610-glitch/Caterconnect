@@ -264,6 +264,8 @@ export default function App() {
         .from("notifications")
         .select("id", { count: "exact", head: true })
         .eq("user_id", me)
+        // The bell belongs to the role you are in: another role's notices stay out.
+        .eq("role", profile?.role ?? "customer")
         .is("read_at", null);
       if (alive) setUnread(count ?? 0);
     };
