@@ -63,7 +63,18 @@ function LockIcon({ shut }: { shut: boolean }) {
 const postPhone = (p: Post) => (p.contact_phone && p.contact_phone.trim()) || "-";
 
 // A post is known by its number first: "Post #2", then what it is.
-export const postNo = (p: { post_no?: number | null }) => (p.post_no ? `Post #${p.post_no}` : "Post");
+export const postNo = (p: { post_no?: number | null; event_date?: string | null }) => {
+  // The number restarts every day, so it is only readable with its day beside it.
+  const day = p.event_date
+    ? new Date(p.event_date + "T00:00:00+05:30").toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        timeZone: "Asia/Kolkata",
+      })
+    : "";
+  const num = p.post_no ? `Post #${p.post_no}` : "Post";
+  return day ? `${num} · ${day}` : num;
+};
 
 export function PostsScreen({
   profile,
@@ -103,6 +114,8 @@ export function PostsScreen({
   const [lockBusy, setLockBusy] = useState("");
   // An incharge who taps the lock on a customer's post is told whose key it is.
   const [warnLock, setWarnLock] = useState<Post | null>(null);
+  // A taken post opens here: the whole card, only when it is asked for.
+  const [detail, setDetail] = useState<Post | null>(null);
   // His own post: the three dots open Edit and Delete.
   const [menu, setMenu] = useState<Post | null>(null);
   const [askDelete, setAskDelete] = useState<Post | null>(null);
@@ -381,6 +394,28 @@ export function PostsScreen({
     : shown;
   // An agent's own taken work, together in one place: what he has to deliver, when,
   // and the number he took it for.
+  // One small row for a taken post: the number, the day, and the two things that
+  // matter. The rest of the card opens when it is tapped.
+  const claimedRow = (p: Post) => (
+    <button
+      key={p.id}
+      className="item claimed-row"
+      onClick={() => setDetail(p)}
+      style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 12px" }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span className="post-no">{postNo(p)}</span>
+        <span style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {p.event}
+        </span>
+        <span className="tag" style={{ color: "var(--muted)" }}>Already claimed</span>
+      </div>
+      <div className="meta" style={{ marginTop: 2 }}>
+        {[p.event_date ? prettyDate(p.event_date) : "", p.area].filter(Boolean).join(" · ")}
+      </div>
+    </button>
+  );
+
   const today = istToday();
   const taken =
     profile.role === "owner"
@@ -417,6 +452,39 @@ export function PostsScreen({
           </div>
         </div>
       )}
+      {detail && (
+        <div className="sheet" onClick={() => setDetail(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>
+              <span className="post-no">{postNo(detail)}</span> {detail.event}
+            </h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              {[detail.event_date ? prettyDate(detail.event_date) : "", detail.area, districts.find((d) => d.id === detail.district_id)?.name]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <div className="meta">{`${detail.people_needed ?? ""} people needed`}</div>
+            {detail.food_details && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{detail.food_details}</p>}
+            {detail.guests ? <div className="meta">{`${detail.guests} guests`}</div> : null}
+            {detail.address_text && (
+              <div className="meta" style={{ marginTop: 4 }}>
+                <span style={{ color: "var(--text)" }}>Event address: </span>
+                {[detail.address_door, detail.address_text, detail.address_landmark].filter(Boolean).join(", ")}
+              </div>
+            )}
+            {detail.locked_by_name && <div className="meta" style={{ marginTop: 4 }}>{`Claimed by ${detail.locked_by_name}`}</div>}
+            {detail.contact_phone && (
+              <a className="call" href={"tel:" + detail.contact_phone} style={{ marginTop: 10, display: "block" }}>
+                {`Call ${detail.contact_phone}`}
+              </a>
+            )}
+            <button className="ghost" style={{ marginTop: 10 }} onClick={() => setDetail(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
       {askDelete && (
         <div className="sheet" onClick={() => setAskDelete(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
@@ -442,27 +510,13 @@ export function PostsScreen({
       {canRead && loading && <></>}
       {canRead && !loading && shown.length === 0 && <p className="empty">No post is up right now.</p>}
 
-      {canRead && taken.length > 0 && taken.map((p) => (
-        <div className="card" key={p.id}>
-          <h2>
-            <span className="post-no">{postNo(p)}</span> {p.event}
-          </h2>
-          <div>
-              <div className="meta">
-                {[
-                  p.event_date ? prettyDate(p.event_date) : "",
-                  p.area,
-                  // On his own post the number is his own: there is nobody to call.
-                  p.customer_id === profile.id ? "" : `Call ${postPhone(p)}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </div>
-          </div>
-        </div>
-      ))}
+      {/* A taken post is not work any more: it sits in one small row, and the whole
+          card opens only when he taps it. */}
+      {canRead && taken.length > 0 && taken.map((p) => claimedRow(p))}
 
       {canRead && ordered.map((p) => {
+        // A post somebody already locked is not offered again: it is a small row.
+        if (p.locked_by) return claimedRow(p);
         // The agent role is the one that works a post, so on the same account the
         // man can be the customer who posted and the agent who works it. His own
         // post keeps its Contact and Message for the agent view, and once a post is

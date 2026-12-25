@@ -567,6 +567,8 @@ export default function App() {
           <img className="brand-mark" src="./icon-192.png" alt="" />
           <div className="brand">heartyhands</div>
         </div>
+        {/* The role he is in, centred in the bar: the one place it is said. */}
+        <div className="appbar-role" aria-label="Role">{ROLE_LABEL[profile.role]}</div>
         <div className="appbar-actions">
           {tabs.some((t) => t.id === "search") && (
             <IconBtn
@@ -795,13 +797,6 @@ export default function App() {
       ) : (
         <AdminScreen districts={districts} />
       )}
-
-      {/* Who is signed in, in his own words: the name and the role, kept above the bar. */}
-      <div className="foot">
-        <span>
-          {profile.full_name || "You"} · {ROLE_LABEL[profile.role]}
-        </span>
-      </div>
 
       {/* The way around the app lives at the bottom of the screen, the way a phone app does. */}
       <nav className="bottomnav" aria-label="Sections">

@@ -101,7 +101,11 @@ button.plus{width:36px;height:36px;padding:0;margin:0;border-radius:999px;font-s
 
 /* top app bar */
 .topbar{position:sticky;top:0;z-index:30;background:var(--bg)}
-.appbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0 10px}
+/* Brand left, the role centred, the controls right: three columns, so the role can
+   never sit under a button on a narrow phone. */
+.appbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:8px 0 10px}
+.appbar-role{justify-self:center;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:#0f1728;border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.appbar .appbar-actions{justify-self:end}
 .brand{font-size:16px;font-weight:800;letter-spacing:-.03em;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .brand-wrap{display:flex;align-items:center;gap:5px;min-width:0}
 .brand-mark{width:19px;height:19px;border-radius:50%;flex:0 0 auto;display:block}
