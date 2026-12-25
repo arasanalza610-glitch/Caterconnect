@@ -4,7 +4,6 @@ import { clearForm, draftKey, getForm, setForm } from "./drafts";
 import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
-import { Thread } from "./Messages";
 
 
 export function InchargeWorkers({
@@ -270,19 +269,15 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   const preview = false;
   const [mine, setMine] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
-  const [workers, setWorkers] = useState<WorkerCard[]>([]);
-  const [addOpen, setAddOpen] = useState<string | null>(null);
   const [apps, setApps] = useState<Record<string, Application[]>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
-  const [openApps, setOpenApps] = useState<string | null>(null);
   // Handing a point to one named incharge instead of leaving it open to all.
   const [assignFor, setAssignFor] = useState<Job | null>(null);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
-  const [threadWith, setThreadWith] = useState<{ id: string; name: string } | null>(null);
   // The three-dot menu on one of my own points, and the two things it offers.
   const [menu, setMenu] = useState<Job | null>(null);
   const [editing, setEditing] = useState<Job | null>(null);
@@ -427,8 +422,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
       nm[r.id] = r.full_name || "Incharge";
     });
     setNames(nm);
-    const { data: wl } = await supabase.rpc("worker_list", { p_district: null });
-    setWorkers((wl as WorkerCard[]) ?? []);
     setLoading(false);
   };
 
@@ -607,50 +600,12 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
     if (data === "full") return setErr("This event already has its full head count.");
     if (data === "denied") return setErr("Only the incharge of this event can change it.");
     setSaved("Added to the event group.");
-    setAddOpen(null);
     setApps((p) => {
       const next = { ...p };
       delete next[job.id];
       return next;
     });
     void load();
-  };
-
-  const removeWorker = async (job: Job, workerId: string) => {
-    setBusy(true);
-    setErr("");
-    setSaved("");
-    const { data, error } = await supabase.rpc("remove_worker_from_event", { p_job: job.id, p_worker: workerId });
-    setBusy(false);
-    if (error) return setErr(error.message);
-    if (data === "denied") return setErr("Only the incharge of this event can change it.");
-    setSaved("Removed. He stays on this card as Not coming, so you can add him back.");
-    setApps((p) => {
-      const list = p[job.id];
-      if (!list) return p;
-      return {
-        ...p,
-        [job.id]: list.map((a) => (a.worker_id === workerId ? { ...a, status: "declined" } : a)),
-      };
-    });
-    void load();
-  };
-
-  const loadApps = async (jobId: string) => {
-    if (openApps === jobId) {
-      setOpenApps(null);
-      return;
-    }
-    setOpenApps(jobId);
-    if (apps[jobId]) return;
-    const { data, error } = await supabase
-      .from("job_applications")
-      .select("id,job_id,worker_id,message,status,created_at,profiles(full_name,area,phone,skills,experience,age)")
-      .eq("job_id", jobId)
-      .order("created_at");
-    if (error) return setErr(error.message);
-    const filled = await withProfiles((data as unknown as Application[]) ?? []);
-    setApps((p) => ({ ...p, [jobId]: filled }));
   };
 
   return (
@@ -818,8 +773,7 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                 </p>
               )}
               {/* One tap to confirm, right on the card: the men who said they will come. */}
-              {openApps !== j.id &&
-                (apps[j.id] ?? []).filter((a) => a.status === "applied").length > 0 && (
+              {(apps[j.id] ?? []).filter((a) => a.status === "applied").length > 0 && (
                   <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
                     {(apps[j.id] ?? [])
                       .filter((a) => a.status === "applied")
@@ -843,94 +797,12 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                     Give to an incharge
                   </button>
                 )}
-                <button className="ghost" onClick={() => void loadApps(j.id)}>
-                  {openApps === j.id ? "Close the group" : "Worker group"}
-                </button>
                 {!closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => void closeJob(j)}>
                     Close this point
                   </button>
                 )}
               </div>
-              {openApps === j.id && (
-                <div style={{ marginTop: 10, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
-                  {(apps[j.id] ?? []).length === 0 && (
-                    <></>
-                  )}
-                  {(apps[j.id] ?? []).map((a) => {
-                    const inGroup = a.status === "accepted";
-                    return (
-                      <div key={a.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-                        <b>{a.profiles?.full_name || "Worker"}</b>
-                        {a.profiles?.age ? <span className="meta"> · {a.profiles.age} yrs</span> : null}
-                        {inGroup && <span className="tag" style={{ color: "var(--ok)" }}>In group</span>}
-                        {a.status === "declined" && <span className="tag" style={{ color: "#fca5a5" }}>Not coming</span>}
-                        {!inGroup && a.status !== "declined" && <span className="tag">Said they will come</span>}
-                        <div className="meta">{[a.profiles?.area, a.profiles?.skills].filter(Boolean).join(" · ")}</div>
-                        <div className="row" style={{ marginTop: 6 }}>
-                          <button
-                            className="ghost small"
-                            onClick={() =>
-                              setThreadWith({ id: a.worker_id, name: a.profiles?.full_name || "Worker" })
-                            }
-                          >
-                            Message
-                          </button>
-                          {a.profiles?.phone && (
-                            <a className="call" href={"tel:" + a.profiles.phone} style={{ flex: 1 }}>
-                              Call {a.profiles.phone}
-                            </a>
-                          )}
-                        </div>
-                        {!preview && (
-                          <div className="row" style={{ marginTop: 6 }}>
-                            {!inGroup && (
-                              <button className="small" disabled={busy || full} onClick={() => void addWorker(j, a.worker_id)}>
-                                Add to group
-                              </button>
-                            )}
-                            {a.status !== "removed" && (
-                              <button
-                                className="ghost small"
-                                style={{ color: "#fca5a5" }}
-                                disabled={busy}
-                                onClick={() => void removeWorker(j, a.worker_id)}
-                              >
-                                {inGroup ? "Remove from group" : "Remove vote"}
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {!preview && (
-                    <div style={{ marginTop: 8 }}>
-                      <button className="ghost small" onClick={() => setAddOpen(addOpen === j.id ? null : j.id)}>
-                        {addOpen === j.id ? "Close" : "Add a worker"}
-                      </button>
-                      {addOpen === j.id && (
-                        <div style={{ marginTop: 6 }}>
-                          {workers
-                            .filter((w) => !(apps[j.id] ?? []).some((a) => a.worker_id === w.id))
-                            .map((w) => (
-                              <button
-                                key={w.id}
-                                type="button"
-                                className="chip"
-                                disabled={busy}
-                                onClick={() => void addWorker(j, w.id)}
-                              >
-                                {(w.full_name || "Worker") + (w.stars > 0 ? " ★" + w.stars : "")}
-                              </button>
-                            ))}
-                          {workers.length === 0 && <></>}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           );
         })}
@@ -993,19 +865,6 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         </div>
       )}
 
-      {threadWith && (
-        <div className="sheet" onClick={() => setThreadWith(null)}>
-          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
-            <Thread
-              profile={profile}
-              other={threadWith.id}
-              otherName={threadWith.name}
-              otherRole="worker"
-              onClose={() => setThreadWith(null)}
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
