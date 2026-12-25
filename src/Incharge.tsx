@@ -279,6 +279,9 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   // The key: the agent offers the work to one incharge, who accepts it and then locks
   // it as his own. Same handover the customer makes with the agent.
   const [keyFor, setKeyFor] = useState<Job | null>(null);
+  // Whether a point already carries a key, and whether the incharge accepted it,
+  // so the card says what happened instead of offering the key again.
+  const [keys, setKeys] = useState<Record<string, { incharge_id: string; accepted_at: string | null }>>({});
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   // The three-dot menu on one of my own points, and the two things it offers.
@@ -395,6 +398,15 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
         if (r.phone) pmap[r.job_id] = r.phone;
       });
       setPhones(pmap);
+      const { data: ks } = await supabase
+        .from("job_keys")
+        .select("job_id,incharge_id,accepted_at")
+        .in("job_id", ids);
+      const kmap: Record<string, { incharge_id: string; accepted_at: string | null }> = {};
+      ((ks as { job_id: string; incharge_id: string; accepted_at: string | null }[]) ?? []).forEach((r) => {
+        kmap[r.job_id] = { incharge_id: r.incharge_id, accepted_at: r.accepted_at };
+      });
+      setKeys(kmap);
     }
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
@@ -808,8 +820,15 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                       ))}
                   </div>
                 )}
+              {keys[j.id] && (
+                <p className="meta" style={{ margin: "6px 0 0" }}>
+                  {keys[j.id].accepted_at
+                    ? "🔑 Key accepted by " + (names[keys[j.id].incharge_id] || "the incharge") + " · he can lock it now"
+                    : "🔑 Key given to " + (names[keys[j.id].incharge_id] || "the incharge") + " · waiting for him to accept"}
+                </p>
+              )}
               <div className="row" style={{ marginTop: 8 }}>
-                {j.owner_id === profile.id && !j.claimed_by && !closed && (
+                {j.owner_id === profile.id && !j.claimed_by && !closed && !keys[j.id] && (
                   <button className="small" disabled={busy || preview} onClick={() => setKeyFor(j)}>
                     🔑 Give the key
                   </button>
