@@ -702,15 +702,23 @@ function OpenWork({
                   <></>
                 )
               )}
-              {/* The incharge can talk to the agent about the work he passed down. */}
+              {/* The same two things the customer has with the agent: his number to
+                  call, and the talk. Then the key, then the lock. */}
               {isIncharge && j.created_by_role === "owner" && j.owner_id !== profile.id && (
-                <button
-                  className="ghost small"
-                  style={{ marginTop: 10 }}
-                  onClick={() => setThreadWith({ id: j.owner_id, name: creators[j.id]?.name || "Agent" })}
-                >
-                  Message
-                </button>
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  {phones[j.id] && (
+                    <a className="call" href={"tel:" + phones[j.id]} style={{ flex: 1 }}>
+                      {`Call ${phones[j.id]}`}
+                    </a>
+                  )}
+                  <button
+                    className="ghost small"
+                    style={{ flex: 1 }}
+                    onClick={() => setThreadWith({ id: j.owner_id, name: creators[j.id]?.name || "Agent" })}
+                  >
+                    Message
+                  </button>
+                </div>
               )}
               {agentDoor ? (
                 <></>
