@@ -596,9 +596,6 @@ function OpenWork({
             ? "Your profile has no district, so no work can reach you. Add your district in your profile."
             : isAgentRole
             ? "You have not put up a point yet."
-            : isIncharge
-            ? // An incharge's list is his own points and the agent work passed down to him.
-              "No work is up right now. The work an agent passes down, and the points you post, show here."
             : "No work is up right now."}
         </p>
       )}
