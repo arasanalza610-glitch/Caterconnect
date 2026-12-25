@@ -83,7 +83,8 @@ export function RoleSwitch({
           <button
             key={r}
             type="button"
-            className={r === profile.role ? "chip on" : "chip"}
+            className="chip"
+            style={r === profile.role ? { color: "var(--brand)", borderColor: "var(--brand)", fontWeight: 700 } : undefined}
             disabled={!!busy}
             onPointerDown={(e) => {
               press.current.held = false;
@@ -112,7 +113,6 @@ export function RoleSwitch({
             }}
           >
             {ROLE_LABEL[r as keyof typeof ROLE_LABEL] ?? r}
-            {r === profile.role ? " · current" : ""}
           </button>
         ))}
       </div>

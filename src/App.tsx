@@ -203,6 +203,12 @@ export default function App() {
   const [tab, setTab] = useState<Tab | null>(null);
   // What the plus in the top bar was pressed for: a group, or a post for a customer.
   const [createIntent, setCreateIntent] = useState<"group" | "post" | null>(null);
+  // One plus for both things he can make: a group or a post, picked from a small menu.
+  const [plusMenu, setPlusMenu] = useState(false);
+  // A long press on the role in the top bar switches the role, without leaving the page.
+  const [roleSheet, setRoleSheet] = useState(false);
+  const [roleList, setRoleList] = useState<string[]>([]);
+  const rolePress = useRef<{ timer: number | null; held: boolean }>({ timer: null, held: false });
   const [groupsFrom, setGroupsFrom] = useState<Tab>("search");
   const [unread, setUnread] = useState(0);
   const [notesFrom, setNotesFrom] = useState<Tab>("search");
@@ -568,7 +574,33 @@ export default function App() {
           <div className="brand">heartyhands</div>
         </div>
         {/* The role he is in, centred in the bar: the one place it is said. */}
-        <div className="appbar-role" aria-label="Role">{ROLE_LABEL[profile.role]}</div>
+        <div
+          className="appbar-role"
+          aria-label="Role"
+          onPointerDown={() => {
+            rolePress.current.held = false;
+            rolePress.current.timer = window.setTimeout(() => {
+              rolePress.current.held = true;
+              void (async () => {
+                const { data } = await supabase.from("profile_roles").select("role").eq("user_id", profile.id);
+                const held = ((data as { role: string }[]) ?? []).map((r) => r.role);
+                setRoleList(held.length > 0 ? held : [profile.role]);
+                setRoleSheet(true);
+              })();
+            }, 450);
+          }}
+          onPointerUp={() => {
+            if (rolePress.current.timer) window.clearTimeout(rolePress.current.timer);
+            rolePress.current.timer = null;
+          }}
+          onPointerLeave={() => {
+            if (rolePress.current.timer) window.clearTimeout(rolePress.current.timer);
+            rolePress.current.timer = null;
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {ROLE_LABEL[profile.role]}
+        </div>
         <div className="appbar-actions">
           {tabs.some((t) => t.id === "search") && (
             <IconBtn
@@ -590,17 +622,8 @@ export default function App() {
           {effectiveRole !== "worker" && (
             <IconBtn
               className="iconbtn"
-              label={effectiveRole === "customer" ? "Create a post" : "Create a group"}
-              onClick={() => {
-                if (effectiveRole === "customer") {
-                  setCreateIntent("post");
-                  goTab("posts");
-                } else {
-                  setGroupsFrom(activeTab);
-                  setCreateIntent("group");
-                  goTab("groups");
-                }
-              }}
+              label="Create"
+              onClick={() => setPlusMenu(true)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 5v14" />
@@ -654,6 +677,62 @@ export default function App() {
           </IconBtn>
         </div>
       </div>
+
+      {plusMenu && (
+        <div className="sheet" onClick={() => setPlusMenu(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>What are you making?</h3>
+            <button
+              onClick={() => {
+                setPlusMenu(false);
+                setGroupsFrom(activeTab);
+                setCreateIntent("group");
+                goTab("groups");
+              }}
+            >
+              Group
+            </button>
+            <button
+              className="ghost"
+              onClick={() => {
+                setPlusMenu(false);
+                setCreateIntent("post");
+                goTab("posts");
+              }}
+            >
+              Post
+            </button>
+            <button className="link" onClick={() => setPlusMenu(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {roleSheet && (
+        <div className="sheet" onClick={() => setRoleSheet(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Switch role</h3>
+            {roleList.map((r) => (
+              <button
+                key={r}
+                disabled={r === profile.role}
+                style={r === profile.role ? { color: "var(--brand)", borderColor: "var(--brand)" } : undefined}
+                onClick={async () => {
+                  setRoleSheet(false);
+                  await supabase.rpc("set_active_role", { p_role: r });
+                  await loadProfile();
+                }}
+              >
+                {ROLE_LABEL[r as Role] ?? r}
+              </button>
+            ))}
+            <button className="link" onClick={() => setRoleSheet(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       {back && (
         <div className="backrow">

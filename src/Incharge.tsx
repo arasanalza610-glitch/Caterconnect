@@ -282,6 +282,8 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
   // Whether a point already carries a key, and whether the incharge accepted it,
   // so the card says what happened instead of offering the key again.
   const [keys, setKeys] = useState<Record<string, { incharge_id: string; accepted_at: string | null }>>({});
+  // Every card in the list is small until it is tapped.
+  const [openCard, setOpenCard] = useState<string | null>(null);
   const [incharges, setIncharges] = useState<InchargeCard[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   // The three-dot menu on one of my own points, and the two things it offers.
@@ -744,10 +746,19 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
           const who = [j.area, districtName(j.district_id)].filter(Boolean).join(", ");
           const f = fill[j.id];
           const full = f ? f.confirmed >= f.needed : false;
+          const opened = openCard === j.id;
           return (
             <div className="item" key={j.id}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-                <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1 }}>{prettyDate(j.work_date)}</div>
+                <div
+                  onClick={() => setOpenCard(opened ? null : j.id)}
+                  style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1, cursor: "pointer" }}
+                >
+                  {prettyDate(j.work_date)}
+                </div>
+                <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
+                  {opened ? "\u2303" : "\u2304"}
+                </span>
                 {j.owner_id === profile.id && (
                   <button
                     className="link tiny"
@@ -759,27 +770,29 @@ export function ServicePoints({ profile, districts }: { profile: Profile; distri
                   </button>
                 )}
               </div>
-              <h3 style={{ marginTop: 4 }}>{j.work}</h3>
+              <h3 style={{ marginTop: 4, cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
-              {addresses[j.id] && (
+              {opened && addresses[j.id] && (
                 <div className="meta" style={{ marginTop: 2 }}>
                   <span style={{ color: "var(--text)" }}>Event address: </span>
                   {addresses[j.id]}
                 </div>
               )}
-              {j.total_amount ? (
+              {opened && j.total_amount ? (
                 <div className="meta" style={{ marginTop: 4 }}>
                   {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`}
                 </div>
               ) : null}
-              {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
+              {opened && j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
               {/* The fare line is always there: with no fare it says so plainly,
                   so nobody wonders whether the point carries a bus fare. */}
-              <div className="meta" style={{ marginTop: 2 }}>
-                {j.travel_fare === null || j.travel_fare === undefined || Number(j.travel_fare) === 0
-                  ? "No bus fare"
-                  : `Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
-              </div>
+              {opened && (
+  <div className="meta" style={{ marginTop: 2 }}>
+                  {j.travel_fare === null || j.travel_fare === undefined || Number(j.travel_fare) === 0
+                    ? "No bus fare"
+                    : `Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
+                </div>
+              )}
               <div>
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>
                   {j.status === "closed" ? "Closed" : isPast(j.work_date) ? "Date passed" : "Open"}

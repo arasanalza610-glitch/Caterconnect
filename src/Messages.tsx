@@ -641,6 +641,8 @@ export function MessagesScreen({
   // The second things on a row wait behind the three dots or a long press.
   const [menuRow, setMenuRow] = useState<ThreadRow | null>(null);
   const [busy, setBusy] = useState(false);
+  // A person is found by name: he talks to more people than fit on one screen.
+  const [find, setFind] = useState("");
   const pressTimer = useRef<number | null>(null);
   const clearPress = () => {
     if (pressTimer.current !== null) {
@@ -826,13 +828,25 @@ export function MessagesScreen({
   const shown = [...rows]
     .filter((r) => r.myRole === profile.role)
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  // The search sits on this role's own list, so it only ever finds that role's people.
+  const needle = find.trim().toLowerCase();
+  const listed = needle ? shown.filter((r) => (r.name || "").toLowerCase().includes(needle)) : shown;
 
   return (
     <div>
       {loading && <></>}
+      <div className="card" style={{ paddingTop: 10, paddingBottom: 10 }}>
+        <input
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          placeholder="Search a person"
+          aria-label="Search a person"
+        />
+      </div>
       {!loading && shown.length === 0 && <p className="empty">No messages yet.</p>}
+      {!loading && shown.length > 0 && listed.length === 0 && <p className="empty">No one by that name.</p>}
       <div className="list">
-        {shown.map((r) => (
+        {listed.map((r) => (
           <div
             key={`${r.other}|${r.myRole}|${r.otherRole}`}
             className="item thread-row"

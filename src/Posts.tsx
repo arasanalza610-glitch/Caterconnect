@@ -81,7 +81,6 @@ export function PostsScreen({
   districts,
   startWriting,
   onStartDone,
-  embedded,
   onlyDistricts,
   focusPost,
 }: {
@@ -116,6 +115,9 @@ export function PostsScreen({
   const [warnLock, setWarnLock] = useState<Post | null>(null);
   // A taken post opens here: the whole card, only when it is asked for.
   const [detail, setDetail] = useState<Post | null>(null);
+  // Every card is small by default: the number, the work and the day. Tapping it
+  // opens the rest, the same way a taken post already opens its detail.
+  const [openPost, setOpenPost] = useState<string | null>(null);
   // His own post: the three dots open Edit and Delete.
   const [menu, setMenu] = useState<Post | null>(null);
   const [askDelete, setAskDelete] = useState<Post | null>(null);
@@ -491,13 +493,7 @@ export function PostsScreen({
           </div>
         </div>
       )}
-      {!embedded && (
-        <div className="card">
-          <h2>Posts</h2>
-          <></>
-          <button onClick={() => setWriting(true)}>Write a post</button>
-        </div>
-      )}
+
 
       {err && <p className="err">{err}</p>}
       {sent && !canRead && <p className="ok">Post sent to the agents.</p>}
@@ -520,95 +516,124 @@ export function PostsScreen({
         // them, taken post or not, and the database hands him the row with the number
         // already blank, so there is nothing on the phone to reveal.
         const seeContact = asAgent && (!p.locked_by || holds);
+        const opened = openPost === p.id;
         return (
         <div className={p.id === focusPost ? "card focus-card" : "card"} key={p.id}>
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-            <h2 style={{ marginBottom: 2, flex: 1 }}>
-              <LockIcon shut={!!p.locked_by} />{" "}
-              <span className="post-no">{postNo(p)}</span> {p.event}
-            </h2>
-            {p.customer_id === profile.id && profile.role === "customer" && (
-              <button className="link tiny" style={{ width: "auto", margin: 0 }} onClick={() => setMenu(p)}>
-                ⋯
-              </button>
-            )}
-          </div>
-          <div className="meta">
-            {[p.area, districts.find((d) => d.id === p.district_id)?.name].filter(Boolean).join(" · ")}
-          </div>
-          {p.address_text && (
+          {/* Small by default: the number, the work and the day. The rest of the card
+              opens on a tap. */}
+          <div onClick={() => setOpenPost(opened ? null : p.id)} style={{ cursor: "pointer" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+              <h2 style={{ marginBottom: 2, flex: 1 }}>
+                <LockIcon shut={!!p.locked_by} />{" "}
+                <span className="post-no">{postNo(p)}</span> {p.event}
+              </h2>
+              <span className="tag" style={{ color: "var(--muted)" }}>{opened ? "\u2303" : "\u2304"}</span>
+              {p.customer_id === profile.id && profile.role === "customer" && (
+                <button
+                  className="link tiny"
+                  style={{ width: "auto", margin: 0 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenu(p);
+                  }}
+                >
+                  \u22ef
+                </button>
+              )}
+            </div>
+            <div className="meta">
+              {[p.event_date ? prettyDate(p.event_date) : "", p.area].filter(Boolean).join(" \u00b7 ")}
+            </div>
             <div className="meta" style={{ marginTop: 2 }}>
-              <span style={{ color: "var(--text)" }}>Event address: </span>
-              {p.address_text}
+              {[
+                p.people_needed ? p.people_needed + " people" : "",
+                districts.find((d) => d.id === p.district_id)?.name,
+              ]
+                .filter(Boolean)
+                .join(" \u00b7 ")}
             </div>
-          )}
-          {p.event_date && (
-            <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, marginTop: 4 }}>
-              {prettyDate(p.event_date)}
-            </div>
-          )}
-          <div className="meta" style={{ marginTop: 6 }}>
-            {[p.people_needed ? p.people_needed + " people" : ""].filter(Boolean).join(" · ")}
           </div>
-          {p.food_details && (
-            <div className="meta" style={{ marginTop: 6 }}>{`Food: ${p.food_details}`}</div>
-          )}
-          {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{`${p.guests} people to cook for`}</div> : null}
-          {/* No money on a customer's post: the amount belongs to the work an owner
-              posts for workers, on the job card. */}
-          {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{`Note: ${p.note}`}</p>}
-          <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-            {creators[p.id]?.avatar ? (
-              <img className="avatar" style={{ width: 28, height: 28 }} src={creators[p.id].avatar ?? ""} alt="" />
-            ) : (
-              <div className="avatar empty-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>
-                {initials(creators[p.id]?.name || p.customer_name || "?")}
+          {opened && (
+            <>
+              {p.address_text && (
+                <div className="meta" style={{ marginTop: 6 }}>
+                  <span style={{ color: "var(--text)" }}>Event address: </span>
+                  {p.address_text}
+                </div>
+              )}
+              {p.food_details && (
+                <div className="meta" style={{ marginTop: 6 }}>{`Food: ${p.food_details}`}</div>
+              )}
+              {p.guests ? <div className="meta" style={{ marginTop: 6 }}>{`${p.guests} people to cook for`}</div> : null}
+              {/* No money on a customer's post: the amount belongs to the work an owner
+                  posts for workers, on the job card. */}
+              {p.note && <p className="sub" style={{ margin: "8px 0 0" }}>{`Note: ${p.note}`}</p>}
+              <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+                {creators[p.id]?.avatar ? (
+                  <img className="avatar" style={{ width: 28, height: 28 }} src={creators[p.id].avatar ?? ""} alt="" />
+                ) : (
+                  <div className="avatar empty-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>
+                    {initials(creators[p.id]?.name || p.customer_name || "?")}
+                  </div>
+                )}
+                <span>{creators[p.id]?.name || p.customer_name || "a customer"}</span>
+                <span className="tag">{ROLE_LABEL[(creators[p.id]?.role ?? "customer") as Role]}</span>
               </div>
-            )}
-            <span>{creators[p.id]?.name || p.customer_name || "a customer"}</span>
-            <span className="tag">{ROLE_LABEL[(creators[p.id]?.role ?? "customer") as Role]}</span>
-          </div>
-          <div className="meta" style={{ marginTop: 4 }}>
-            {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"}`}
-          </div>
-          {/* The number always shows, on his own post too: an old post that was written
-              before the field existed falls back to the number on his profile. */}
-          {/* A taken post keeps the number to itself: only the agent who took it has
-              the customer's number. */}
-          {seeContact && (
-            <div className="meta" style={{ marginTop: 8 }}>
-              {`Contact: ${postPhone(p)}`}
-            </div>
+              <div className="meta" style={{ marginTop: 4 }}>
+                {`Posted by ${creators[p.id]?.name || p.customer_name || "a customer"}`}
+              </div>
+              {/* A taken post keeps the number to itself: only the agent who took it has
+                  the customer's number. */}
+              {seeContact && (
+                <div className="meta" style={{ marginTop: 8 }}>
+                  {`Contact: ${postPhone(p)}`}
+                </div>
+              )}
+              {p.locked_by && (
+                <p className="ok" style={{ margin: "8px 0 0" }}>
+                  {`Already claimed by ${lockNames[p.locked_by] || p.locked_by_name || "an agent"}`}
+                </p>
+              )}
+              {/* The customer can still reach the agent who took his post: the number and
+                  the Call stay with that agent, the talk is open to both. */}
+              {p.locked_by && p.locked_by !== profile.id && p.customer_id === profile.id && (
+                <button
+                  className="small"
+                  style={{ marginTop: 10 }}
+                  onClick={() =>
+                    setOpenWith({
+                      id: p.locked_by as string,
+                      name: lockNames[p.locked_by as string] || p.locked_by_name || "Agent",
+                      postId: p.id,
+                      otherRole: "owner",
+                    })
+                  }
+                >
+                  Message the agent
+                </button>
+              )}
+              {seeContact && (
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
+                    {`Call ${postPhone(p)}`}
+                  </a>
+                  {/* Message is the agent's: it writes to the customer who posted. It goes
+                      away once the post is taken, and the customer never has it on his own. */}
+                  {profile.role !== "customer" && (
+                    <button
+                      className="small"
+                      style={{ flex: 1 }}
+                      onClick={() => setOpenWith({ id: p.customer_id, name: p.customer_name || "Customer", postId: p.id })}
+                    >
+                      Message
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
           )}
-          {p.locked_by && (
-            <p className="ok" style={{ margin: "8px 0 0" }}>
-              {`Already claimed by ${lockNames[p.locked_by] || p.locked_by_name || "an agent"}`}
-            </p>
-          )}
-          {/* The customer can still reach the agent who took his post: the number and
-              the Call stay with that agent, the talk is open to both. */}
-          {p.locked_by && p.locked_by !== profile.id && p.customer_id === profile.id && (
-            <button
-              className="small"
-              style={{ marginTop: 10 }}
-              onClick={() =>
-                setOpenWith({
-                  id: p.locked_by as string,
-                  name: lockNames[p.locked_by as string] || p.locked_by_name || "Agent",
-                  postId: p.id,
-                  otherRole: "owner",
-                })
-              }
-            >
-              Message the agent
-            </button>
-          )}
-          {/* The agent role sees the lock on every post he holds a key for, his own post
-              included: on one account the same person can be the customer and the agent. */}
-          {/* The key itself is handed over in the chat, next to the message box, by the
-              customer. The card carries the lock that follows it: once the agent holds
-              the key he can shut the post, and shutting it hides the number and the
-              messages. "I'll come" belongs to the work an owner posts for workers. */}
+          {/* The key and the lock stay on the small card: that is the one thing he does
+              with a post. */}
           {!p.locked_by && profile.role === "owner" && pendingKeys.includes(p.id) && (
             <button
               className="small"
@@ -616,7 +641,7 @@ export function PostsScreen({
               disabled={lockBusy === p.id}
               onClick={() => void acceptKey(p.id)}
             >
-              {lockBusy === p.id ? "Taking…" : `🔑 Accept the key for ${postNo(p)}`}
+              {lockBusy === p.id ? "Taking\u2026" : `\ud83d\udd11 Accept the key for ${postNo(p)}`}
             </button>
           )}
           {!p.locked_by && profile.role === "owner" && keyed.includes(p.id) && (
@@ -626,35 +651,13 @@ export function PostsScreen({
               disabled={lockBusy === p.id}
               onClick={() => void lockPost(p.id)}
             >
-              {lockBusy === p.id ? "Locking…" : "🔒 Lock this post"}
+              {lockBusy === p.id ? "Locking\u2026" : "\ud83d\udd12 Lock this post"}
             </button>
           )}
-          {/* A customer's post carries the agent's key, never the incharge's: the lock is
-              shown to him so the tap can say so, and the database refuses it anyway. */}
           {!p.locked_by && profile.role === "incharge" && (
             <button className="ghost" style={{ marginTop: 10 }} onClick={() => setWarnLock(p)}>
-              🔒 Lock this post
+              \ud83d\udd12 Lock this post
             </button>
-          )}
-          {/* A taken post belongs to the agent who holds its key: he keeps the number and
-              the Call. Everyone else gets neither once it is taken. */}
-          {seeContact && (
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <a className="call" href={"tel:" + postPhone(p)} style={{ flex: 1 }}>
-                {`Call ${postPhone(p)}`}
-              </a>
-              {/* Message is the agent's: it writes to the customer who posted. It goes
-                  away once the post is taken, and the customer never has it on his own. */}
-              {profile.role !== "customer" && (
-                <button
-                  className="small"
-                  style={{ flex: 1 }}
-                  onClick={() => setOpenWith({ id: p.customer_id, name: p.customer_name || "Customer", postId: p.id })}
-                >
-                  Message
-                </button>
-              )}
-            </div>
           )}
         </div>
         );

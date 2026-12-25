@@ -367,7 +367,12 @@ function OpenWork({
   // The agent's key on the work he passes down: it is his until the incharge accepts
   // it, and only then can the incharge lock the work as his own.
   const [jobKeys, setJobKeys] = useState<Record<string, { accepted: boolean }>>({});
+  // Until the keys are read, the card says nothing about them: it must not say
+  // "waiting for the agent's key" over a key that is already there.
+  const [keysLoaded, setKeysLoaded] = useState(false);
   const [threadWith, setThreadWith] = useState<{ id: string; name: string } | null>(null);
+  // Every work card is small by default; a tap opens the rest of it.
+  const [openCard, setOpenCard] = useState<string | null>(null);
 
   const districtName = (id: number | null) => districts.find((d) => d.id === id)?.name ?? "";
 
@@ -458,6 +463,7 @@ function OpenWork({
       kmap[r.job_id] = { accepted: r.accepted_at !== null };
     });
     setJobKeys(kmap);
+    setKeysLoaded(true);
     const { data: f } = await supabase.rpc("job_fill");
     const fmap: Record<string, { confirmed: number; voted: number; needed: number }> = {};
     ((f as { job_id: string; confirmed: number; voted: number; needed: number }[]) ?? []).forEach((r) => {
@@ -617,13 +623,24 @@ function OpenWork({
           const mine = myApps[j.id];
           // Agent work is for looking at: no creator's profile and no buttons.
           const agentDoor = isWorkerRole && door === "agent";
+          const opened = openCard === j.id;
           return (
             <div className={j.id === focusJob ? "item focus-item" : "item"} key={j.id}>
-              <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
-              <h3 style={{ marginTop: 4 }}>{j.work}</h3>
+              {/* Small by default: the day, the work and who runs it. The rest opens on
+                  a tap, the same on every card in the app. */}
+              <div onClick={() => setOpenCard(opened ? null : j.id)} style={{ cursor: "pointer" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                  <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1 }}>
+                    {prettyDate(j.work_date)}
+                  </div>
+                  <span className="tag" style={{ color: "var(--muted)" }}>{opened ? "\u2303" : "\u2304"}</span>
+                </div>
+                <h3 style={{ marginTop: 4 }}>{j.work}</h3>
+                <div className="meta">{who} \u00b7 {j.people_needed} people needed</div>
+              </div>
               {/* Who put this point up: his photo, his name and the role he made it in.
                   Agent work carries no agent profile: the worker only sees the work. */}
-              {!agentDoor && (
+              {opened && !agentDoor && (
               <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 {creators[j.id]?.avatar ? (
                   <img className="avatar" style={{ width: 28, height: 28 }} src={creators[j.id].avatar ?? ""} alt="" />
@@ -654,14 +671,14 @@ function OpenWork({
                   ? "No bus fare"
                   : `Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
               </div>
-              {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
-              {!agentDoor && f && (
+              {opened && j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
+              {opened && !agentDoor && f && (
                 <div className="meta" style={{ marginTop: 4 }}>
                   {`${f.confirmed} of ${f.needed} confirmed`}
                   {f.voted > f.confirmed ? ` · ${f.voted} said they will come` : ""}
                 </div>
               )}
-              {!agentDoor && full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
+              {opened && !agentDoor && full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
               {!agentDoor && isIncharge && !isPast(j.work_date) && (
                 j.claimed_by === profile.id ? (
                   <p className="ok" style={{ margin: "8px 0 0" }}>
@@ -679,8 +696,10 @@ function OpenWork({
                   <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void claim(j)}>
                     🔒 Lock this work
                   </button>
-                ) : (
+                ) : keysLoaded ? (
                   <p className="meta" style={{ margin: "8px 0 0" }}>Waiting for the agent&apos;s key</p>
+                ) : (
+                  <></>
                 )
               )}
               {/* The incharge can talk to the agent about the work he passed down. */}
