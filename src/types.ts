@@ -87,6 +87,9 @@ export type Job = {
   // The incharge who took this work. Nobody else is offered it until the work date.
   claimed_by?: string | null;
   claimed_at?: string | null;
+  // Which role made the point: an agent's work or an incharge's. A worker picks his
+  // work from the incharge's, and only looks at the agent's.
+  created_by_role?: string | null;
   // Set when the agent gave the point to one named incharge instead of leaving it open.
   assigned_by?: string | null;
   assigned_at?: string | null;

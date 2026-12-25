@@ -346,6 +346,10 @@ function OpenWork({
 }) {
   const preview = false;
   const isIncharge = profile.role === "incharge";
+  // A worker gets two doors: the points an incharge made for him to take, and the
+  // work the agents handed down, which he can look at but not take from here.
+  const isWorkerRole = profile.role === "worker";
+  const [door, setDoor] = useState<"work" | "agent">("work");
   const [open, setOpen] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [myApps, setMyApps] = useState<Record<string, string>>({});
@@ -481,6 +485,10 @@ function OpenWork({
 
   // A worker's home is the work itself: what is coming up, and who runs it. Nothing
   // here creates a service point; only an incharge does that.
+  const shown = isWorkerRole
+    ? open.filter((j) => (door === "agent" ? j.created_by_role === "owner" : j.created_by_role !== "owner"))
+    : open;
+
   return (
     <div>
       {(err || saved) && (
@@ -490,20 +498,53 @@ function OpenWork({
         </div>
       )}
 
+      {isWorkerRole && (
+        <div className="card">
+          <h2>{door === "agent" ? "Agent work" : "Work"}</h2>
+          <></>
+          <div style={{ marginTop: 10 }}>
+            <button
+              className={"chip" + (door === "work" ? " on" : "")}
+              style={{ width: "auto" }}
+              onClick={() => setDoor("work")}
+            >
+              Work
+            </button>
+            <button
+              className={"chip" + (door === "agent" ? " on" : "")}
+              style={{ width: "auto" }}
+              onClick={() => setDoor("agent")}
+            >
+              Agent
+            </button>
+          </div>
+        </div>
+      )}
+
       {loading && <></>}
-      {!loading && open.length === 0 && <p className="empty">No service point is up right now.</p>}
+      {!loading && shown.length === 0 && (
+        <p className="empty">
+          {isWorkerRole && door === "agent"
+            ? "No agent work is up right now."
+            : "No service point is up right now."}
+        </p>
+      )}
 
       <div className="list">
-        {(focusJob ? [...open].sort((a, b) => (a.id === focusJob ? -1 : b.id === focusJob ? 1 : 0)) : open).map((j) => {
+        {(focusJob ? [...shown].sort((a, b) => (a.id === focusJob ? -1 : b.id === focusJob ? 1 : 0)) : shown).map((j) => {
           const who = [j.area, districtName(j.district_id)].filter(Boolean).join(", ");
           const f = fill[j.id];
           const full = f ? f.confirmed >= f.needed : false;
           const mine = myApps[j.id];
+          // Agent work is for looking at: no creator's profile and no buttons.
+          const agentDoor = isWorkerRole && door === "agent";
           return (
             <div className={j.id === focusJob ? "item focus-item" : "item"} key={j.id}>
               <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15 }}>{prettyDate(j.work_date)}</div>
               <h3 style={{ marginTop: 4 }}>{j.work}</h3>
-              {/* Who put this point up: his photo, his name and the role he made it in. */}
+              {/* Who put this point up: his photo, his name and the role he made it in.
+                  Agent work carries no agent profile: the worker only sees the work. */}
+              {!agentDoor && (
               <div className="meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 {creators[j.id]?.avatar ? (
                   <img className="avatar" style={{ width: 28, height: 28 }} src={creators[j.id].avatar ?? ""} alt="" />
@@ -515,6 +556,7 @@ function OpenWork({
                 <span>{creators[j.id]?.name || "heartyhands"}</span>
                 <span className="tag">{ROLE_LABEL[(creators[j.id]?.role ?? "incharge") as Role]}</span>
               </div>
+              )}
               <div className="meta">{who} · {j.people_needed} people needed</div>
               {addresses[j.id] && (
                 <div className="meta" style={{ marginTop: 2 }}>
@@ -534,14 +576,14 @@ function OpenWork({
                   : `Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
               </div>
               {j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}
-              {f && (
+              {!agentDoor && f && (
                 <div className="meta" style={{ marginTop: 4 }}>
                   {`${f.confirmed} of ${f.needed} confirmed`}
                   {f.voted > f.confirmed ? ` · ${f.voted} said they will come` : ""}
                 </div>
               )}
-              {full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
-              {isIncharge && !isPast(j.work_date) && (
+              {!agentDoor && full && <p className="ok" style={{ margin: "6px 0 0" }}>Catering full</p>}
+              {!agentDoor && isIncharge && !isPast(j.work_date) && (
                 j.claimed_by === profile.id ? (
                   <p className="ok" style={{ margin: "8px 0 0" }}>
                     {j.assigned_by ? "Given to you by the agent · yours to run" : "Yours · taken on this account"}
@@ -556,7 +598,9 @@ function OpenWork({
                   </button>
                 )
               )}
-              {isPast(j.work_date) ? (
+              {agentDoor ? (
+                <></>
+              ) : isPast(j.work_date) ? (
                 <></>
               ) : mine === "accepted" ? (
                 <p className="ok" style={{ margin: "8px 0 0" }}>You are in the group for this event.</p>
