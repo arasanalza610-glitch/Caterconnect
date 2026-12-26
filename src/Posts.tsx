@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { Thread } from "./Messages";
@@ -132,6 +132,28 @@ export function PostsScreen({
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [askBulk, setAskBulk] = useState(false);
+  // A long press on one of his own posts starts the selection: no button to find.
+  const pressTimer = useRef<number | null>(null);
+  const longFired = useRef(false);
+  const canPick = profile.role === "customer" && !!ownList;
+  const stopPress = () => {
+    if (pressTimer.current !== null) {
+      clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+  };
+  const startPress = (id: string) => {
+    if (!canPick || picking) return;
+    longFired.current = false;
+    stopPress();
+    pressTimer.current = window.setTimeout(() => {
+      pressTimer.current = null;
+      longFired.current = true;
+      setPicking(true);
+      setPicked([id]);
+      setOpenPost(null);
+    }, 450);
+  };
   const [editing, setEditing] = useState("");
   // A customer post is for the agents, and a customer keeps his own posts on his Work
   // page: an agent reads every post, a customer reads only his.
@@ -441,10 +463,30 @@ export function PostsScreen({
     <button
       key={p.id}
       className="item claimed-row"
-      onClick={() => setDetail(p)}
+      onPointerDown={() => startPress(p.id)}
+      onPointerUp={stopPress}
+      onPointerLeave={stopPress}
+      onPointerCancel={stopPress}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => {
+        if (longFired.current) {
+          longFired.current = false;
+          return;
+        }
+        if (picking) {
+          setPicked((was) => (was.includes(p.id) ? was.filter((x) => x !== p.id) : [...was, p.id]));
+          return;
+        }
+        setDetail(p);
+      }}
       style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 12px" }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {picking && (
+          <span style={{ color: picked.includes(p.id) ? "var(--brand)" : "var(--muted)" }}>
+            {picked.includes(p.id) ? "\u2611" : "\u2610"}
+          </span>
+        )}
         <span className="post-no">{postNo(p)}</span>
         <span style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {p.event}
@@ -582,25 +624,14 @@ export function PostsScreen({
         </button>
       )}
       {/* His own posts, taken away a few at a time: the per-post Delete is still there. */}
-      {profile.role === "customer" && ownList && shown.length > 0 && (
+      {canPick && picking && (
         <div className="row" style={{ marginBottom: 10 }}>
-          {!picking ? (
-            <button className="ghost" onClick={() => { setPicking(true); setPicked([]); }}>
-              Select posts
-            </button>
-          ) : (
-            <>
-              <button
-                disabled={picked.length === 0}
-                onClick={() => setAskBulk(true)}
-              >
-                {picked.length === 0 ? "Delete" : `Delete ${picked.length}`}
-              </button>
-              <button className="ghost" onClick={() => { setPicking(false); setPicked([]); }}>
-                Cancel
-              </button>
-            </>
-          )}
+          <button disabled={picked.length === 0} onClick={() => setAskBulk(true)}>
+            {picked.length === 0 ? "Delete" : `Delete ${picked.length}`}
+          </button>
+          <button className="ghost" onClick={() => { setPicking(false); setPicked([]); }}>
+            Cancel
+          </button>
         </div>
       )}
       {err && <p className="err">{err}</p>}
@@ -637,7 +668,16 @@ export function PostsScreen({
           {/* Small by default: the number, the work and the day. The rest of the card
               opens on a tap. */}
           <div
+            onPointerDown={() => startPress(p.id)}
+            onPointerUp={stopPress}
+            onPointerLeave={stopPress}
+            onPointerCancel={stopPress}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={() => {
+              if (longFired.current) {
+                longFired.current = false;
+                return;
+              }
               if (picking) {
                 setPicked((was) => (was.includes(p.id) ? was.filter((x) => x !== p.id) : [...was, p.id]));
                 return;
