@@ -321,6 +321,7 @@ export function ServicePoints({
   const [menu, setMenu] = useState<Job | null>(null);
   const [editing, setEditing] = useState<Job | null>(null);
   const [askDelete, setAskDelete] = useState<Job | null>(null);
+  const [askReopen, setAskReopen] = useState<Job | null>(null);
   // A few of my own posts taken away together: the per-post Delete stays as it is.
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -462,7 +463,7 @@ export function ServicePoints({
     if (voting.length > 0) {
       const { data: ap } = await supabase
         .from("job_applications")
-        .select("id,job_id,worker_id,message,status,created_at,profiles(full_name,area,phone,skills,experience,age)")
+        .select("id,job_id,worker_id,message,status,created_at,profiles(full_name,area,phone,skills,experience,age,avatar_url)")
         .in("job_id", voting)
         .in("status", ["applied", "accepted"]);
       const filled = await withProfiles((ap as unknown as Application[]) ?? []);
@@ -638,19 +639,23 @@ export function ServicePoints({
     void load();
   };
 
-  const closeJob = async (job: Job) => {
+  // Closing is not the end of it: the same card can put the work back up, open and
+  // visible again to the people it was visible to.
+  const setOpen = async (job: Job, open: boolean) => {
     setErr("");
     setSaved("");
     setBusy(true);
-    const { error } = await supabase
-      .from("jobs")
-      .update({ status: "closed", closed_at: new Date().toISOString() })
-      .eq("id", job.id);
+    const { data, error } = await supabase.rpc("set_job_open", { p_job: job.id, p_open: open });
     setBusy(false);
     if (error) return setErr(error.message);
-    setSaved("Closed. It is off the workers' list, and you still have the record.");
+    if (data === "denied") return setErr("Only the incharge of this post can change it.");
+    if (data !== "ok") return setErr("That post could not be changed.");
+    setSaved(open ? "Open again. It is back on the list it was on." : "Closed. It is off the workers' list, and you still have the record.");
+    setAskReopen(null);
     void load();
   };
+  const closeJob = (job: Job) => setOpen(job, false);
+  const reopenJob = (job: Job) => setOpen(job, true);
 
   // The applicant's card: name, age, area, skills and number. Read through the
   // narrow view that only returns people who applied to a point this person holds,
@@ -660,11 +665,11 @@ export function ServicePoints({
     if (missing.length === 0) return rows;
     const { data: cards } = await supabase
       .from("applicant_cards")
-      .select("id,full_name,area,phone,skills,experience,age")
+      .select("id,full_name,area,phone,skills,experience,age,avatar_url")
       .in("id", missing);
     const map: Record<string, Application["profiles"]> = {};
     ((cards as
-      | { id: string; full_name: string | null; area: string | null; phone: string | null; skills: string | null; experience: string | null; age: number | null }[]
+      | { id: string; full_name: string | null; area: string | null; phone: string | null; skills: string | null; experience: string | null; age: number | null; avatar_url: string | null }[]
       | null) ?? []).forEach((c) => {
       map[c.id] = {
         full_name: c.full_name,
@@ -673,6 +678,7 @@ export function ServicePoints({
         skills: c.skills,
         experience: c.experience,
         age: c.age,
+        avatar_url: c.avatar_url,
       };
     });
     return rows.map((a) => (a.profiles ? a : { ...a, profiles: map[a.worker_id] ?? null }));
@@ -998,9 +1004,19 @@ export function ServicePoints({
                   <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
                     {(apps[j.id] ?? [])
                       .filter((a) => a.status === "applied" || a.status === "accepted")
-                      .map((a) => (
+                      .map((a, idx) => (
                         <div key={a.id} className="row" style={{ marginTop: 6, alignItems: "center" }}>
-                          <span style={{ flex: 1, fontSize: 14 }}>{a.profiles?.full_name || "Worker"}</span>
+                          <span style={{ flex: 1, fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
+                            <span className="meta" style={{ width: 16 }}>{`${idx + 1}.`}</span>
+                            {a.profiles?.avatar_url ? (
+                              <img className="avatar" style={{ width: 30, height: 30 }} src={a.profiles.avatar_url} alt="" />
+                            ) : (
+                              <span className="avatar empty-avatar" style={{ width: 30, height: 30, fontSize: 12 }}>
+                                {initials(a.profiles?.full_name || "?")}
+                              </span>
+                            )}
+                            <span style={{ minWidth: 0 }}>{a.profiles?.full_name || "Worker"}</span>
+                          </span>
                           {a.status === "accepted" ? (
                             <button
                               className="ghost small"
@@ -1048,6 +1064,11 @@ export function ServicePoints({
                 {!closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => void closeJob(j)}>
                     Close this post
+                  </button>
+                )}
+                {j.status === "closed" && (
+                  <button className="ghost" disabled={busy || preview} onClick={() => setAskReopen(j)}>
+                    Reopen this post
                   </button>
                 )}
               </div>
@@ -1151,6 +1172,23 @@ export function ServicePoints({
             </button>
             <button className="ghost" onClick={() => setAskBulk(false)}>
               Keep them
+            </button>
+          </div>
+        </div>
+      )}
+
+      {askReopen && (
+        <div className="sheet" onClick={() => setAskReopen(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Reopen this post?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              It goes back on the list, open, with the same date and pay.
+            </p>
+            <button disabled={busy} onClick={() => void reopenJob(askReopen)}>
+              Reopen
+            </button>
+            <button className="ghost" onClick={() => setAskReopen(null)}>
+              Keep it closed
             </button>
           </div>
         </div>

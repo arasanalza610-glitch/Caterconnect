@@ -118,6 +118,7 @@ export type Application = {
     skills: string | null;
     experience: string | null;
     age: number | null;
+    avatar_url?: string | null;
   } | null;
 };
 
