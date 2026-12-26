@@ -991,7 +991,9 @@ export function ServicePoints({
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>
                   {j.status === "closed" ? "Closed" : isPast(j.work_date) ? "Date passed" : "Open"}
                 </span>
-                {f && (
+                {/* The head count and the people in it are the incharge's side of the
+                    work. The agent's own card carries the work itself, not the crew. */}
+                {f && profile.role === "incharge" && (
                   <span className="tag">
                     {f.confirmed + " of " + f.needed + " confirmed"}
                     {f.voted > f.confirmed ? " · " + f.voted + " said they will come" : ""}
@@ -1003,13 +1005,13 @@ export function ServicePoints({
                   </span>
                 )}
               </div>
-              {j.claimed_by && (
+              {j.claimed_by && profile.role === "incharge" && (
                 <p className="meta" style={{ margin: "6px 0 0" }}>
                   {(j.assigned_by ? "Given to " : "Taken by ") + (names[j.claimed_by] || "an incharge")}
                 </p>
               )}
               {/* One tap to confirm, right on the card: the men who said they will come. */}
-              {(apps[j.id] ?? []).filter((a) => a.status === "applied" || a.status === "accepted").length > 0 && (
+              {profile.role === "incharge" && (apps[j.id] ?? []).filter((a) => a.status === "applied" || a.status === "accepted").length > 0 && (
                   <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
                     {(apps[j.id] ?? [])
                       .filter((a) => a.status === "applied" || a.status === "accepted")
