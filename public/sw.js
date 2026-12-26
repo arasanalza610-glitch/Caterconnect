@@ -3,7 +3,7 @@
 // the app able to open when the phone is offline. The shell is network-first, so a
 // new build is picked up on the next load; hashed assets are cache-first, which is
 // safe because their name changes with their content.
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = "heartyhands-" + VERSION;
 
 self.addEventListener("install", (event) => {
@@ -48,7 +48,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       (async () => {
         try {
-          const fresh = await fetch(req);
+          // The page is asked for with no-store: the host's own HTTP cache (GitHub
+          // Pages holds a page for minutes) would otherwise hand back the old build
+          // under a new service worker, which is exactly how a fix goes missing.
+          const fresh = await fetch(new Request(req.url, { cache: "no-store", credentials: "same-origin" }));
           const cache = await caches.open(CACHE);
           cache.put("./", fresh.clone()).catch(() => {});
           return fresh;
