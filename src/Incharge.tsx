@@ -850,7 +850,9 @@ export function ServicePoints({
                 <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
                   {opened ? "\u2303" : "\u2304"}
                 </span>
-                {mineByRole(j, profile) && (
+                {/* Work this account put up carries its three dots whatever role he is
+                    reading it from: the record is his to remove, the same as a post. */}
+                {(mineByRole(j, profile) || j.owner_id === profile.id) && (
                   <button
                     className="link tiny"
                     style={{ width: "auto", margin: 0 }}
