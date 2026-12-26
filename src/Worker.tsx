@@ -11,6 +11,7 @@ import type { District, Job, Profile, Role } from "./types";
 import { Thread } from "./Messages";
 import { addressFor, currentSpot, type Spot } from "./Locate";
 import { SpotMap } from "./SpotMap";
+import { SpotPicker } from "./SpotPicker";
 
 
 export function WorkerHome({
@@ -88,6 +89,9 @@ function WorkerProfile({
     profile.lat != null && profile.lng != null ? { lat: Number(profile.lat), lng: Number(profile.lng) } : null
   );
   const [pendingSpot, setPendingSpot] = useState<Spot | null>(null);
+  // The last place read out in full: a failed retry keeps it on screen.
+  const [lastSpot, setLastSpot] = useState<Spot | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locErr, setLocErr] = useState<"" | "off" | "denied" | "timeout" | "unknown" | "noaddress">("");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -164,12 +168,16 @@ function WorkerProfile({
   const locate = async () => {
     setLocating(true);
     setLocErr("");
-    setPendingSpot(null);
     const out = await currentSpot();
     setLocating(false);
-    if (!out.ok) return setLocErr(out.reason);
+    if (!out.ok) {
+      // Try again keeps the address it already had.
+      setPendingSpot(lastSpot);
+      return setLocErr(out.reason);
+    }
     if (!out.spot.text) setLocErr("noaddress");
     setPendingSpot(out.spot);
+    setLastSpot(out.spot);
   };
 
   // A pin he moved by hand is the truth: the address is read again from there.
@@ -177,13 +185,24 @@ function WorkerProfile({
     setPendingSpot({ lat, lng, text: "" });
     const text = await addressFor(lat, lng);
     setPendingSpot({ lat, lng, text });
+    if (text) setLastSpot({ lat, lng, text });
   };
 
   const keepSpot = () => {
     if (!pendingSpot) return;
     if (pendingSpot.text) setAddress(pendingSpot.text);
     setCoords({ lat: pendingSpot.lat, lng: pendingSpot.lng });
+    setLastSpot(pendingSpot);
     setPendingSpot(null);
+    setLocErr("");
+  };
+
+  // Not this place, and not the phone's place either: the location goes, what he
+  // typed stays.
+  const dropSpot = () => {
+    setCoords(null);
+    setPendingSpot(null);
+    setLastSpot(null);
     setLocErr("");
   };
 
@@ -399,27 +418,35 @@ function WorkerProfile({
               <div style={{ marginTop: 6 }}>{pendingSpot.text || "Reading the place…"}</div>
               <SpotMap lat={pendingSpot.lat} lng={pendingSpot.lng} onMove={(la, ln) => void movePin(la, ln)} />
               <div className="sub" style={{ margin: "6px 0 0", fontSize: 12 }}>
-                Drag the pin to the exact spot if it is not right.
+                Drag the pin, or tap the map, to move it to the exact spot.
               </div>
               <div className="row" style={{ marginTop: 10 }}>
-                <button type="button" className="ghost" disabled={locating} onClick={() => void locate()}>
-                  Try again
-                </button>
                 <button type="button" disabled={locating} onClick={keepSpot}>
-                  Yes, this is it
+                  Use this address
+                </button>
+                <button type="button" className="ghost" disabled={locating} onClick={dropSpot}>
+                  Don't use location
                 </button>
               </div>
+              <button
+                type="button"
+                className="link tiny"
+                style={{ display: "block", marginTop: 8 }}
+                disabled={locating}
+                onClick={() => void locate()}
+              >
+                {locating ? "Finding your place…" : "Try again"}
+              </button>
             </div>
           ) : (
-            <button
-              type="button"
-              className="ghost"
-              style={{ marginTop: 8 }}
-              disabled={locating}
-              onClick={() => void locate()}
-            >
-              {locating ? "Finding your place…" : coords ? "Set location again" : "Use my current location"}
-            </button>
+            <div className="row" style={{ marginTop: 8 }}>
+              <button type="button" className="ghost" disabled={locating} onClick={() => void locate()}>
+                {locating ? "Finding your place…" : coords ? "Set location again" : "Use my current location"}
+              </button>
+              <button type="button" className="ghost" disabled={locating} onClick={() => setPickerOpen(true)}>
+                Pick on the map
+              </button>
+            </div>
           )}
           {locErr && (
             <p className="sub" style={{ margin: "8px 0 0", color: "#fca5a5" }}>
@@ -439,6 +466,17 @@ function WorkerProfile({
           <label>Experience</label>
           <textarea value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="3 years of wedding catering work" />
           {err && <p className="err">{err}</p>}
+          {pickerOpen && (
+            <SpotPicker
+              start={pendingSpot ? { lat: pendingSpot.lat, lng: pendingSpot.lng } : coords}
+              onCancel={() => setPickerOpen(false)}
+              onUse={(spot) => {
+                setPendingSpot(spot);
+                setLastSpot(spot);
+                setPickerOpen(false);
+              }}
+            />
+          )}
           {preview && (
             <></>
           )}
