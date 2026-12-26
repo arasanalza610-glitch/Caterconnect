@@ -141,7 +141,8 @@ export function PostsScreen({
   // agent who takes the post, never to the incharge.
   // A customer's post is for the agents alone: the incharge gets his work from an
   // agent, never from the customer. Everyone still sees his own post.
-  const canRead = profile.role === "owner" || mine;
+  // Every role reads the posts: the feed on Home is the same list for all of them.
+  const canRead = true;
 
   const [event, setEvent] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -444,7 +445,8 @@ export function PostsScreen({
   }
 
   // Only the districts this person picked.
-  const forMe = profile.role === "owner" ? posts : posts.filter((p) => p.customer_id === profile.id);
+  // My posts is his own list; every other list is the whole feed, whoever he is.
+  const forMe = ownList ? posts.filter((p) => p.customer_id === profile.id) : posts;
   const shown = onlyDistricts && onlyDistricts.length > 0
     ? forMe.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
     : forMe;
@@ -654,12 +656,12 @@ export function PostsScreen({
         // man can be the customer who posted and the agent who works it. His own
         // post keeps its Contact and Message for the agent view, and once a post is
         // taken only the agent holding its key keeps them.
-        const asAgent = profile.role === "owner";
-        const holds = p.locked_by === profile.id;
         // The number and the Message are the agent's alone. An incharge never has
         // them, taken post or not, and the database hands him the row with the number
         // already blank, so there is nothing on the phone to reveal.
-        const seeContact = asAgent && (!p.locked_by || holds);
+        // The number, Call and Message follow the row itself: the database hands the
+        // number only to the post's own customer and to the agent holding its key.
+        const seeContact = !!p.contact_phone;
         const opened = openPost === p.id;
         // A post whose day is over is closed: it stays in his own list so he can
         // delete it, and it is never offered to anyone as work.
