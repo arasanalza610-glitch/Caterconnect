@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { Thread } from "./Messages";
-import { initials, istToday, prettyDate, ROLE_LABEL, TIME_SLOTS, type District, type Profile, type Role } from "./types";
+import { initials, istToday, prettyDate, ROLE_LABEL, shortDate, TIME_SLOTS, type District, type Profile, type Role } from "./types";
 
 // A customer's post: an event, the people needed, the food and the guest count,
 // with the customer's own profile on it, up until the event day.
@@ -502,7 +502,7 @@ export function PostsScreen({
         <span className="tag" style={{ color: "var(--muted)" }}>Already claimed</span>
       </div>
       <div className="meta" style={{ marginTop: 2 }}>
-        {[p.event_date ? prettyDate(p.event_date) : "", p.time_slot ?? "", p.area].filter(Boolean).join(" · ")}
+        {[p.event_date ? shortDate(p.event_date) : "", p.time_slot ?? "", p.area].filter(Boolean).join(" · ")}
       </div>
     </button>
   );
@@ -719,7 +719,7 @@ export function PostsScreen({
               )}
             </div>
             <div className="meta">
-              {[p.event_date ? prettyDate(p.event_date) : "", p.time_slot ?? "", p.area].filter(Boolean).join(" \u00b7 ")}
+              {[p.event_date ? shortDate(p.event_date) : "", p.time_slot ?? "", p.area].filter(Boolean).join(" \u00b7 ")}
               {closed && <span className="tag" style={{ marginLeft: 6, color: "var(--muted)" }}>Closed</span>}
             </div>
             <div className="meta" style={{ marginTop: 2 }}>

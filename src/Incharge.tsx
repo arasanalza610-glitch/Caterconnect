@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { clearForm, draftKey, getForm, setForm } from "./drafts";
 import { inDistricts, viewDistricts } from "./Districts";
-import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS } from "./types";
+import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS , shortDate } from "./types";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
 
 
@@ -845,7 +845,7 @@ export function ServicePoints({
                   onClick={() => setOpenCard(opened ? null : j.id)}
                   style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1, cursor: "pointer" }}
                 >
-                  {[prettyDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
+                  {[shortDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
                 </div>
                 <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
                   {opened ? "\u2303" : "\u2304"}

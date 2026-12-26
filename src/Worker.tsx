@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
-import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
+import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto , shortDate } from "./types";
 import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
 import { ROLE_LABEL } from "./types";
@@ -614,7 +614,7 @@ function OpenWork({
               <div onClick={() => setOpenCard(opened ? null : j.id)} style={{ cursor: "pointer" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                   <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1 }}>
-                    {[prettyDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
+                    {[shortDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
                   </div>
                   <span className="tag" style={{ color: "var(--muted)" }}>{opened ? "\u2303" : "\u2304"}</span>
                 </div>

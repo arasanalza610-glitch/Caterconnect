@@ -162,6 +162,21 @@ export function prettyDate(iso: string) {
   return base;
 }
 
+// The card header is one line: the day, the date and the month, short enough that the
+// time of day fits beside it. The full date stays on the card that opens.
+export function shortDate(iso: string) {
+  const base = new Date(iso + "T12:00:00+05:30").toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  });
+  const t = istToday();
+  if (iso === t) return base + " · today";
+  if (iso === addDays(t, 1)) return base + " · tomorrow";
+  return base;
+}
+
 export function isPast(iso: string) {
   return iso < istToday();
 }
