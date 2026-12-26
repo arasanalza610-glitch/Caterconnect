@@ -949,6 +949,15 @@ export function ServicePoints({
                     : `Travel fare ₹${Number(j.travel_fare).toLocaleString("en-IN")} per person`}
                 </div>
               )}
+              {/* The key line sits right under the work details, and the people who said
+                  they will come each get their own line below it. */}
+              {keys[j.id] && (
+                <p className="meta" style={{ margin: "6px 0 0" }}>
+                  {keys[j.id].accepted_at
+                    ? "🔑 Key accepted by " + (names[keys[j.id].incharge_id] || "the incharge") + " · he can lock it now"
+                    : "🔑 Key given to " + (names[keys[j.id].incharge_id] || "the incharge") + " · waiting for him to accept"}
+                </p>
+              )}
               <div>
                 <span className="tag" style={closed ? { color: "#fca5a5" } : { color: "var(--ok)" }}>
                   {j.status === "closed" ? "Closed" : isPast(j.work_date) ? "Date passed" : "Open"}
@@ -989,13 +998,6 @@ export function ServicePoints({
                       ))}
                   </div>
                 )}
-              {keys[j.id] && (
-                <p className="meta" style={{ margin: "6px 0 0" }}>
-                  {keys[j.id].accepted_at
-                    ? "🔑 Key accepted by " + (names[keys[j.id].incharge_id] || "the incharge") + " · he can lock it now"
-                    : "🔑 Key given to " + (names[keys[j.id].incharge_id] || "the incharge") + " · waiting for him to accept"}
-                </p>
-              )}
               <a
                 className="ghost small"
                 style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}
