@@ -22,6 +22,16 @@ function withTimeout(url: string, ms: number): Promise<Response> {
   );
 }
 
+// "Ramanathapuram" as a place name inside the town it is in says nothing, and a
+// pincode on its own is not a place either: those are dropped, not repeated.
+function generic(part: string, town: string, postcode: string) {
+  const low = part.toLowerCase().trim();
+  if (!low) return true;
+  if (low === town.toLowerCase() || low === postcode.toLowerCase()) return true;
+  if (/^\d{5,6}$/.test(low)) return true;
+  return false;
+}
+
 // A part already said inside an earlier part ("Rasi Clinic, Ramanathapuram" then
 // "Ramanathapuram") is not said again: the line has to read like one address.
 function joinTight(parts: (string | null | undefined)[]) {
@@ -93,15 +103,31 @@ type PhotonFeature = {
 async function fromPhoton(lat: number, lng: number): Promise<string> {
   const url =
     "https://photon.komoot.io/reverse?lang=en" +
-    `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&limit=1`;
+    `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&limit=4`;
   const res = await withTimeout(url, 9000);
   if (!res.ok) return "";
   const body = (await res.json()) as { features?: PhotonFeature[] };
-  const p = body.features?.[0]?.properties;
-  if (!p) return "";
-  const street = [p.housenumber, p.street].filter(Boolean).join(" ");
-  // A road name alone ("NH 49") says less than the place sitting on it.
-  return joinTight([p.name, street, p.locality ?? p.district, p.city ?? p.county, p.postcode]);
+  // The nearest feature that carries a name or a street is the one used: the very
+  // nearest can be the town itself, which tells nobody where the door is.
+  for (const f of body.features ?? []) {
+    const p = f.properties;
+    if (!p) continue;
+    const town = (p.city ?? p.county ?? p.district ?? "").trim();
+    const postcode = (p.postcode ?? "").trim();
+    const name = (p.name ?? "").trim();
+    const street = [p.housenumber, p.street].filter(Boolean).join(" ").trim();
+    if (!name && !street) continue;
+    if (name && generic(name, town, postcode) && !street) continue;
+    const line = joinTight([
+      name && !generic(name, town, postcode) ? name : "",
+      street,
+      p.locality ?? p.district,
+      town,
+      postcode,
+    ]);
+    if (line) return line;
+  }
+  return "";
 }
 
 type BigData = {

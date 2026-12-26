@@ -8,7 +8,8 @@ import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, districtNames, viewDistricts } from "./Districts";
-import { currentSpot, type Spot } from "./Locate";
+import { addressFor, currentSpot, type Spot } from "./Locate";
+import { SpotMap } from "./SpotMap";
 import type { Business, District, Profile, Role } from "./types";
 
 
@@ -177,6 +178,13 @@ export function MyProfile({
     setPending(out.spot);
   };
 
+  // A pin he moved by hand is the truth: the address is read again from there.
+  const movePin = async (lat: number, lng: number) => {
+    setPending({ lat, lng, text: "" });
+    const text = await addressFor(lat, lng);
+    setPending({ lat, lng, text });
+  };
+
   const keepSpot = () => {
     if (!pending) return;
     if (pending.text) setAddress(pending.text);
@@ -319,7 +327,11 @@ export function MyProfile({
         {pending ? (
           <div className="card" style={{ background: "var(--card)", padding: 12, marginTop: 8 }}>
             <div style={{ fontWeight: 700 }}>Is this the right place?</div>
-            <div style={{ marginTop: 6 }}>{pending.text || "The map could not name this place."}</div>
+            <div style={{ marginTop: 6 }}>{pending.text || "Reading the place…"}</div>
+            <SpotMap lat={pending.lat} lng={pending.lng} onMove={(la, ln) => void movePin(la, ln)} />
+            <div className="sub" style={{ margin: "6px 0 0", fontSize: 12 }}>
+              Drag the pin to the exact spot if it is not right.
+            </div>
             <div className="row" style={{ marginTop: 10 }}>
               <button type="button" className="ghost" disabled={locating} onClick={() => void locate()}>
                 Try again

@@ -317,3 +317,21 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 /* The Delete / Cancel bar while posts are being picked: it stays under the header,
    so the count and the button are always on the screen he is ticking on. */
 .pickbar{position:sticky;top:58px;z-index:25;background:var(--bg);padding:8px 0;margin-bottom:10px;border-bottom:1px solid var(--line)}
+
+/* The place on a map: a pin he can drag, and nothing else in the way. */
+.spotmap {
+  height: 190px;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+}
+.spotpin-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
