@@ -254,8 +254,16 @@ export function PostsScreen({
     setAskDelete(null);
     setMenu(null);
     setErr("");
-    const { error } = await supabase.from("customer_posts").delete().eq("id", post.id).eq("customer_id", profile.id);
+    const { data: gone, error } = await supabase
+      .from("customer_posts")
+      .delete()
+      .eq("id", post.id)
+      .eq("customer_id", profile.id)
+      .select("id");
     if (error) return setErr(error.message);
+    if (((gone as { id: string }[]) ?? []).length === 0) {
+      return setErr("That post could not be deleted. It can only be removed by the person who posted it, in the role they posted it from.");
+    }
     await load();
   };
 
@@ -264,14 +272,24 @@ export function PostsScreen({
     if (picked.length === 0) return;
     setBusy(true);
     setErr("");
-    const { error } = await supabase
+    // The rows the database actually took away come back: a delete the rules refuse
+    // removes nothing and says nothing, so the count is what tells him it worked.
+    const { data: gone, error } = await supabase
       .from("customer_posts")
       .delete()
       .in("id", picked)
-      .eq("customer_id", profile.id);
+      .eq("customer_id", profile.id)
+      .select("id");
     setBusy(false);
     setAskBulk(false);
     if (error) return setErr(error.message);
+    const done = ((gone as { id: string }[]) ?? []).length;
+    if (done === 0) {
+      return setErr("That post could not be deleted. It can only be removed by the person who posted it, in the role they posted it from.");
+    }
+    if (done < picked.length) {
+      setErr("Some posts could not be deleted: only the person who posted them, in the role they posted from, can remove them.");
+    }
     setPicking(false);
     setPicked([]);
     await load();
@@ -443,10 +461,22 @@ export function PostsScreen({
     <button
       key={p.id}
       className="item claimed-row"
-      onClick={() => setDetail(p)}
+      onClick={() => {
+        // A taken post is still his own row: while he is choosing, a tap ticks it.
+        if (picking) {
+          setPicked((was) => (was.includes(p.id) ? was.filter((x) => x !== p.id) : [...was, p.id]));
+          return;
+        }
+        setDetail(p);
+      }}
       style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 12px" }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {picking && (
+          <span style={{ color: picked.includes(p.id) ? "var(--brand)" : "var(--muted)" }}>
+            {picked.includes(p.id) ? "\u2611" : "\u2610"}
+          </span>
+        )}
         <span className="post-no">{postNo(p)}</span>
         <span style={{ fontWeight: 700, fontSize: 14, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {p.event}
