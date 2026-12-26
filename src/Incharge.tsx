@@ -321,6 +321,10 @@ export function ServicePoints({
   const [menu, setMenu] = useState<Job | null>(null);
   const [editing, setEditing] = useState<Job | null>(null);
   const [askDelete, setAskDelete] = useState<Job | null>(null);
+  // A few of my own posts taken away together: the per-post Delete stays as it is.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [askBulk, setAskBulk] = useState(false);
 
   const [workDate, setWorkDate] = useState(addDays(istToday(), 1));
   // Morning, Afternoon, Evening or Night: one choice, never free text.
@@ -584,6 +588,33 @@ export function ServicePoints({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // One tap for the whole selection: every row goes through the same delete rule as
+  // the single one, so a row that is not his is left where it is.
+  const removeMany = async () => {
+    if (picked.length === 0) return;
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    let done = 0;
+    for (const id of picked) {
+      const { data, error } = await supabase.rpc("delete_my_job", { p_job: id });
+      if (error) {
+        setBusy(false);
+        setAskBulk(false);
+        return setErr(error.message);
+      }
+      if (data === "deleted") done += 1;
+    }
+    setBusy(false);
+    setAskBulk(false);
+    setPicking(false);
+    setPicked([]);
+    if (done === 0) return setErr("That post could not be deleted. It can only be removed by the account that put it up.");
+    setSaved(done === 1 ? "Deleted." : `Deleted ${done} posts.`);
+    if (done < picked.length) setErr("Some posts could not be deleted: only the account that put them up can remove them.");
+    void load();
+  };
+
   const removeJob = async (j: Job) => {
     setBusy(true);
     setErr("");
@@ -828,6 +859,25 @@ export function ServicePoints({
           + Create post
         </button>
       )}
+      {/* My posts taken away a few at a time: the three dots still hold one at a time. */}
+      {!writing && !editing && mine.length > 0 && (
+        <div className="row" style={{ marginBottom: 10 }}>
+          {!picking ? (
+            <button className="ghost" onClick={() => { setPicking(true); setPicked([]); }}>
+              Select posts
+            </button>
+          ) : (
+            <>
+              <button disabled={picked.length === 0} onClick={() => setAskBulk(true)}>
+                {picked.length === 0 ? "Delete" : `Delete ${picked.length}`}
+              </button>
+              <button className="ghost" onClick={() => { setPicking(false); setPicked([]); }}>
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {loading && <></>}
       <div className="list">
         {mine.map((j) => {
@@ -840,9 +890,20 @@ export function ServicePoints({
             <div className="item" key={j.id}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                 <div
-                  onClick={() => setOpenCard(opened ? null : j.id)}
+                  onClick={() => {
+                    if (picking) {
+                      setPicked((was) => (was.includes(j.id) ? was.filter((x) => x !== j.id) : [...was, j.id]));
+                      return;
+                    }
+                    setOpenCard(opened ? null : j.id);
+                  }}
                   style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1, cursor: "pointer" }}
                 >
+                  {picking && (
+                    <span style={{ color: picked.includes(j.id) ? "var(--brand)" : "var(--muted)" }}>
+                      {picked.includes(j.id) ? "\u2611" : "\u2610"}{" "}
+                    </span>
+                  )}
                   {[shortDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
                 </div>
                 <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
@@ -850,7 +911,7 @@ export function ServicePoints({
                 </span>
                 {/* Work this account put up carries its three dots whatever role he is
                     reading it from: the record is his to remove, the same as a post. */}
-                {(mineByRole(j, profile) || j.owner_id === profile.id) && (
+                {!picking && (mineByRole(j, profile) || j.owner_id === profile.id) && (
                   <button
                     className="link tiny"
                     style={{ width: "auto", margin: 0 }}
@@ -1043,6 +1104,23 @@ export function ServicePoints({
             </button>
             <button className="ghost" onClick={() => setMenu(null)}>
               Not now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {askBulk && (
+        <div className="sheet" onClick={() => setAskBulk(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Delete {picked.length} post{picked.length === 1 ? "" : "s"}?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              The workers in them lose them too. This cannot be undone.
+            </p>
+            <button disabled={busy} onClick={() => void removeMany()}>
+              Delete
+            </button>
+            <button className="ghost" onClick={() => setAskBulk(false)}>
+              Keep them
             </button>
           </div>
         </div>
