@@ -411,8 +411,13 @@ export function MyProfile({
           start={pending ? { lat: pending.lat, lng: pending.lng } : coords}
           onCancel={() => setPickerOpen(false)}
           onUse={(spot) => {
-            setPending(spot);
+            // The point he chose is the answer: it goes straight into the address
+            // box, with no second question.
+            if (spot.text) setAddress(spot.text);
+            setCoords({ lat: spot.lat, lng: spot.lng });
             setLastSpot(spot);
+            setPending(null);
+            setLocErr("");
             setPickerOpen(false);
           }}
         />

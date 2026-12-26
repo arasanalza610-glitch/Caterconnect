@@ -471,8 +471,13 @@ function WorkerProfile({
               start={pendingSpot ? { lat: pendingSpot.lat, lng: pendingSpot.lng } : coords}
               onCancel={() => setPickerOpen(false)}
               onUse={(spot) => {
-                setPendingSpot(spot);
+                // The point he chose is the answer: it goes straight into the address
+                // box, with no second question.
+                if (spot.text) setAddress(spot.text);
+                setCoords({ lat: spot.lat, lng: spot.lng });
                 setLastSpot(spot);
+                setPendingSpot(null);
+                setLocErr("");
                 setPickerOpen(false);
               }}
             />
