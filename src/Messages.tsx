@@ -429,13 +429,18 @@ export function Thread({
               (m.from_role === role || (m.from_id === profile.id && !m.from_role) ? "bubble mine" : "bubble") +
               (m.kind === "key" ? " bubble-key" : "")
             }
+            onClick={(e) => {
+              // The line that handed the key over is the line that takes it back, and
+              // only the side that gave it. The sheet opens on the next tick, so the
+              // very click that opened it cannot land on the sheet and close it.
+              if (m.kind !== "key") return;
+              if (!(m.from_id === profile.id && m.from_role === role && m.payload?.post_id)) return;
+              e.stopPropagation();
+              const picked = m;
+              window.setTimeout(() => setAskBack(picked), 0);
+            }}
             onPointerDown={() => {
-              if (m.kind === "key") {
-                // The line that handed the key over is the line that takes it back.
-                // Only the side that gave the key asks for it back.
-                if (m.from_id === profile.id && m.from_role === role && m.payload?.post_id) setAskBack(m);
-                return;
-              }
+              if (m.kind === "key") return;
               if (bubblePress.current !== null) window.clearTimeout(bubblePress.current);
               bubblePress.current = window.setTimeout(() => setMsgMenu(m), 500);
             }}

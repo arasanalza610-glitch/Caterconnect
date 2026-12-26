@@ -922,7 +922,14 @@ export function ServicePoints({
                   </button>
                 )}
                 {j.owner_id === profile.id && keys[j.id] && (
-                  <button className="small" disabled={busy || preview} onClick={() => setKeyBack(j)}>
+                  <button
+                    className="small"
+                    disabled={busy || preview}
+                    onClick={() => {
+                      const picked = j;
+                      window.setTimeout(() => setKeyBack(picked), 0);
+                    }}
+                  >
                     🔑 Return key
                   </button>
                 )}
