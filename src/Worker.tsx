@@ -627,6 +627,34 @@ function OpenWork({
           // Agent work is for looking at: no creator's profile and no buttons.
           const agentDoor = isWorkerRole && door === "agent";
           const opened = openCard === j.id;
+          // Work this incharge has locked is his: it goes small and says so, and the
+          // talk with the agent stays one tap away.
+          const lockedMine = isIncharge && j.claimed_by === profile.id && !isPast(j.work_date);
+          if (lockedMine && !opened) {
+            return (
+              <div className={j.id === focusJob ? "item focus-item" : "item"} key={j.id}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div
+                    onClick={() => setOpenCard(j.id)}
+                    style={{ flex: 1, minWidth: 0, cursor: "pointer" }}
+                  >
+                    <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 13 }}>
+                      {[shortDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
+                    </div>
+                    <h3 style={{ margin: "2px 0 0", fontSize: 15 }}>\ud83d\udd12 {j.work}</h3>
+                    <div className="meta">Locked \u00b7 yours</div>
+                  </div>
+                  <button
+                    className="ghost small"
+                    style={{ width: "auto" }}
+                    onClick={() => setThreadWith({ id: j.owner_id, name: creators[j.id]?.name || "Agent" })}
+                  >
+                    Message
+                  </button>
+                </div>
+              </div>
+            );
+          }
           return (
             <div className={j.id === focusJob ? "item focus-item" : "item"} key={j.id}>
               {/* Small by default: the day, the work and who runs it. The rest opens on
