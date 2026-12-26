@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
 import { ROLE_LABEL, istToday, prettyDate } from "./types";
 import { clearText as clearDraft, draftKey, getText as getDraft, setText as saveDraft } from "./drafts";
-import type { ChatMessage, Profile, Role } from "./types";
+import type { ChatMessage, Job, Profile, Role } from "./types";
 
 
 function timeShort(iso: string) {
@@ -104,6 +104,8 @@ export function Thread({
   // hands a post key to an agent: the key lives in the talk, never on a card.
   const [myJobs, setMyJobs] = useState<{ id: string; work: string | null; work_date: string }[]>([]);
   const [askJobKey, setAskJobKey] = useState(false);
+  // The key never goes on one tap: the tap asks first, and it goes only on a yes.
+  const [askGiveKey, setAskGiveKey] = useState<Job | null>(null);
   // The incharge takes the key in the chat it arrived in; the card only says so.
   const [jobKeyState, setJobKeyState] = useState<Record<string, boolean>>({});
   // The same for a customer's post key, which the agent takes in this chat.
@@ -693,7 +695,7 @@ export function Thread({
                 setErr("No work of yours is free for a key right now.");
                 return;
               }
-              if (myJobs.length === 1) void giveJobKey(myJobs[0]);
+              if (myJobs.length === 1) setAskGiveKey(myJobs[0]);
               else setAskJobKey(true);
             }}
           >
@@ -750,13 +752,49 @@ export function Thread({
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>Which work gets the key?</h3>
             {myJobs.map((j) => (
-              <button key={j.id} disabled={busy} onClick={() => void giveJobKey(j)}>
+              <button
+                key={j.id}
+                disabled={busy}
+                onClick={() => {
+                  setAskJobKey(false);
+                  setAskGiveKey(j);
+                }}
+              >
                 {j.work || "Work"} · {prettyDate(j.work_date)}
               </button>
             ))}
             <button className="link" onClick={() => setAskJobKey(false)}>
               Not now
             </button>
+          </div>
+        </div>
+      )}
+
+      {askGiveKey && (
+        <div className="sheet" onClick={() => setAskGiveKey(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{`Give the key to ${otherName || "this incharge"}?`}</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              {`${askGiveKey.work || "Work"} · ${prettyDate(askGiveKey.work_date)}`}
+            </p>
+            <p className="sub" style={{ marginTop: 4 }}>
+              He accepts it in this chat, then the work is his to lock.
+            </p>
+            <div className="row" style={{ marginTop: 12 }}>
+              <button className="ghost" onClick={() => setAskGiveKey(null)}>
+                Cancel
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  const j = askGiveKey;
+                  setAskGiveKey(null);
+                  void giveJobKey(j);
+                }}
+              >
+                {busy ? "Sending…" : "Give the key"}
+              </button>
+            </div>
           </div>
         </div>
       )}
