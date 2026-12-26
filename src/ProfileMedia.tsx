@@ -188,9 +188,7 @@ export function ProfileMedia({ profile, isAgent }: { profile: Profile; isAgent: 
       </div>
 
       {items.filter((i) => i.kind === tab).length === 0 ? (
-        <p className="sub" style={{ margin: "10px 0 0" }}>
-          {tab === "post" ? "No posts yet. Tap + to add one." : "No videos yet. Tap + to add one."}
-        </p>
+        <></>
       ) : (
         <div className="mediagrid">
           {items

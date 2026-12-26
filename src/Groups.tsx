@@ -194,7 +194,6 @@ function GroupThread({
         )}
 
         <div className="thread-body" style={{ marginTop: 10, maxHeight: 380, overflowY: "auto" }}>
-          {rows.length === 0 && <p className="sub" style={{ margin: 0 }}>No messages yet.</p>}
           {rows.map((m) => (
             <div
               key={m.id}

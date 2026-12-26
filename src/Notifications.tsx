@@ -90,7 +90,6 @@ export function NotificationsScreen({
     <div>
       {err && <p className="err">{err}</p>}
       {loading && <></>}
-      {!loading && rows.length === 0 && <p className="empty">Nothing yet.</p>}
       <div className="list">
         {rows.map((n) => {
           // A notification opens what it is about: a message opens that chat, a

@@ -205,7 +205,6 @@ export function HomeScreen({
 
       {section === "incharges" && (
         <>
-          {!loading && incharges.length === 0 && <p className="empty">No incharge is listed in this district yet.</p>}
           {incharges.length > 0 && (
             <div className="card">
               {incharges.map((i) => (

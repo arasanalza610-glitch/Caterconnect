@@ -183,7 +183,6 @@ export function InchargeWorkers({
         )}
       </div>
 
-      {!loading && rows.length === 0 && <p className="empty">No workers in this district yet.</p>}
 
       <div className="list" style={{ paddingBottom: 96 }}>
         {rows

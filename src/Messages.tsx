@@ -1149,7 +1149,6 @@ export function MessagesScreen({
           aria-label="Search a person"
         />
       </div>
-      {!loading && shown.length === 0 && <p className="empty">No messages yet.</p>}
       {!loading && shown.length > 0 && listed.length === 0 && <p className="empty">No one by that name.</p>}
       <div className="list">
         {listed.map((r) => (

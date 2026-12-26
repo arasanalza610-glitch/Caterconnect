@@ -186,7 +186,6 @@ export function ContractorsList({
         <button className="ghost" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh list"}</button>
       </div>
 
-      {!loading && rows.length === 0 && <p className="empty">No contractor listed in this district yet.</p>}
 
       <div className="list">
         {named(rows, search, (b) => b.name || "").map((b) => (
