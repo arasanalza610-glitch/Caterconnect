@@ -100,6 +100,10 @@ export function Thread({
   const [msgMenu, setMsgMenu] = useState<ChatMessage | null>(null);
   // A key given in this chat can be asked back from the same line it was handed over.
   const [askBack, setAskBack] = useState<ChatMessage | null>(null);
+  // An agent hands a work key to an incharge in this chat, the same way a customer
+  // hands a post key to an agent: the key lives in the talk, never on a card.
+  const [myJobs, setMyJobs] = useState<{ id: string; work: string | null; work_date: string }[]>([]);
+  const [askJobKey, setAskJobKey] = useState(false);
   const [askBackBusy, setAskBackBusy] = useState(false);
   const [msgEdit, setMsgEdit] = useState<ChatMessage | null>(null);
   const [editText, setEditText] = useState("");
@@ -126,12 +130,13 @@ export function Thread({
   const askKeyBack = async () => {
     if (!askBack) return;
     const postId = askBack.payload?.post_id;
-    if (!postId) return setErr("This key line does not name its post.");
+    const jobId = askBack.payload?.job_id;
+    if (!postId && !jobId) return setErr("This key line does not name its work.");
     setAskBackBusy(true);
     setErr("");
     const { data, error } = await supabase.rpc("ask_key_back", {
-      p_level: "post",
-      p_target: postId,
+      p_level: jobId ? "job" : "post",
+      p_target: (jobId ?? postId) as string,
       p_holder: askBack.to_id,
     });
     setAskBackBusy(false);
@@ -140,6 +145,73 @@ export function Thread({
     const out = String(data ?? "");
     if (out === "not-giver") return setErr("Only the person who gave the key can ask for it back.");
     if (out === "pending") return setErr("A request for this key is already waiting.");
+    await load();
+  };
+
+  useEffect(() => {
+    if (!(role === "owner" && otherRole === "incharge")) return;
+    let alive = true;
+    void supabase
+      .from("jobs")
+      .select("id,work,work_date,status")
+      .eq("owner_id", profile.id)
+      .eq("status", "open")
+      .then(async ({ data }) => {
+        if (!alive) return;
+        const rows = (data as { id: string; work: string | null; work_date: string }[]) ?? [];
+        const { data: held } = await supabase.from("job_keys").select("job_id");
+        if (!alive) return;
+        const keyed = new Set(((held as { job_id: string }[]) ?? []).map((r) => r.job_id));
+        setMyJobs(rows.filter((j) => !keyed.has(j.id)));
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, otherRole, profile.id]);
+
+  // The key for a work goes to the incharge in this chat, and the line that hands it
+  // over is the line that takes it back.
+  const giveJobKey = async (job: { id: string; work: string | null; work_date: string }) => {
+    setAskJobKey(false);
+    setBusy(true);
+    setErr("");
+    const { data, error } = await supabase.rpc("give_job_key", { p_job: job.id, p_incharge: other });
+    if (error) {
+      setBusy(false);
+      return setErr(error.message);
+    }
+    if (data === "not-owner") {
+      setBusy(false);
+      return setErr("Only the one who put this work up can give its key.");
+    }
+    if (data === "taken") {
+      setBusy(false);
+      return setErr("Someone already holds this work.");
+    }
+    if (data === "closed") {
+      setBusy(false);
+      return setErr("This work is closed.");
+    }
+    if (data === "not_incharge") {
+      setBusy(false);
+      return setErr("That person is not an incharge.");
+    }
+    if (data === "exists") {
+      setBusy(false);
+      return setErr("This work already carries a key.");
+    }
+    await supabase.from("messages").insert({
+      from_id: profile.id,
+      to_id: other,
+      from_role: role,
+      to_role: otherRole,
+      body: `Key given · Work · ${prettyDate(job.work_date)}`,
+      kind: "key",
+      payload: { job_id: job.id },
+    });
+    setBusy(false);
+    setMyJobs((was) => was.filter((j) => j.id !== job.id));
     await load();
   };
 
@@ -434,7 +506,7 @@ export function Thread({
               // only the side that gave it. The sheet opens on the next tick, so the
               // very click that opened it cannot land on the sheet and close it.
               if (m.kind !== "key") return;
-              if (!(m.from_id === profile.id && m.from_role === role && m.payload?.post_id)) return;
+              if (!(m.from_id === profile.id && m.from_role === role && (m.payload?.post_id || m.payload?.job_id))) return;
               e.stopPropagation();
               const picked = m;
               window.setTimeout(() => setAskBack(picked), 0);
@@ -463,7 +535,7 @@ export function Thread({
               : m.kind === "key"
               ? `🔑 ${m.body && m.body.trim() ? m.body : "Key given"}`
               : m.body}
-            {m.kind === "key" && m.from_id === profile.id && m.from_role === role && m.payload?.post_id && (
+            {m.kind === "key" && m.from_id === profile.id && m.from_role === role && (m.payload?.post_id || m.payload?.job_id) && (
               <span style={{ display: "block", fontSize: 11, color: "#93c5fd", fontWeight: 700, marginTop: 3 }}>
                 Tap to return this key
               </span>
@@ -513,6 +585,23 @@ export function Thread({
             is free to give it for, the tap says so instead of the button vanishing. */}
         {/* A key only ever goes from a customer to an agent: an agent's side of the
             chat has no key button, so no "Key given" line can come from there. */}
+        {role === "owner" && otherRole === "incharge" && (
+          <button
+            className="key-btn"
+            disabled={busy || preview}
+            title="Give the key"
+            onClick={() => {
+              if (myJobs.length === 0) {
+                setErr("No work of yours is free for a key right now.");
+                return;
+              }
+              if (myJobs.length === 1) void giveJobKey(myJobs[0]);
+              else setAskJobKey(true);
+            }}
+          >
+            🔑
+          </button>
+        )}
         {otherIsAgent && role === "customer" && (rows.length > 0 || keyGiven || postsLoaded) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
@@ -557,6 +646,22 @@ export function Thread({
             No open work, so there is no key to give yet.
           </p>
         )}
+
+      {askJobKey && (
+        <div className="sheet" onClick={() => setAskJobKey(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Which work gets the key?</h3>
+            {myJobs.map((j) => (
+              <button key={j.id} disabled={busy} onClick={() => void giveJobKey(j)}>
+                {j.work || "Work"} · {prettyDate(j.work_date)}
+              </button>
+            ))}
+            <button className="link" onClick={() => setAskJobKey(false)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
 
       {askBack && (
         <div className="sheet" onClick={() => setAskBack(null)}>

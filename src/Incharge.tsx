@@ -916,23 +916,6 @@ export function ServicePoints({
                 Share on WhatsApp
               </a>
               <div className="row" style={{ marginTop: 8 }}>
-                {j.owner_id === profile.id && !j.claimed_by && !closed && !keys[j.id] && (
-                  <button className="small" disabled={busy || preview} onClick={() => setKeyFor(j)}>
-                    🔑 Give the key
-                  </button>
-                )}
-                {j.owner_id === profile.id && keys[j.id] && (
-                  <button
-                    className="small"
-                    disabled={busy || preview}
-                    onClick={() => {
-                      const picked = j;
-                      window.setTimeout(() => setKeyBack(picked), 0);
-                    }}
-                  >
-                    🔑 Return key
-                  </button>
-                )}
                 {j.owner_id === profile.id && profile.role === "owner" && !j.claimed_by && !closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => setAssignFor(j)}>
                     Give to an incharge
