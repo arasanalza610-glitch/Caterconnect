@@ -20,7 +20,6 @@ import { tabsForRole } from "./preview";
 import type { TabIconName } from "./preview";
 import { NotificationsScreen } from "./Notifications";
 import { PostsScreen } from "./Posts";
-import { viewDistricts } from "./Districts";
 import { HomeScreen } from "./Home";
 import { SettingsScreen } from "./Settings";
 import { RoleHome } from "./RoleHome";
@@ -878,14 +877,8 @@ export default function App() {
               startWriting={createIntent === "post"}
               onStartDone={() => setCreateIntent(null)}
             />
-            {/* The customers' posts sit under his own points as well as on Home: the
-                agents are the only ones who read them. */}
-            {effectiveRole === "owner" && (
-              <div style={{ marginTop: 18 }}>
-                <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Customer posts</h2>
-                <PostsScreen profile={profile} districts={districts} embedded onlyDistricts={viewDistricts(profile)} />
-              </div>
-            )}
+            {/* My posts is his own posts only: other people's posts are in the Home
+                feed, never here. */}
           </>
         )
       ) : activeTab === "business" ? (
