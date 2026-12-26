@@ -104,6 +104,8 @@ export function Thread({
   // hands a post key to an agent: the key lives in the talk, never on a card.
   const [myJobs, setMyJobs] = useState<{ id: string; work: string | null; work_date: string }[]>([]);
   const [askJobKey, setAskJobKey] = useState(false);
+  // The incharge takes the key in the chat it arrived in; the card only says so.
+  const [jobKeyState, setJobKeyState] = useState<Record<string, boolean>>({});
   const [askBackBusy, setAskBackBusy] = useState(false);
   const [msgEdit, setMsgEdit] = useState<ChatMessage | null>(null);
   const [editText, setEditText] = useState("");
@@ -169,6 +171,37 @@ export function Thread({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, otherRole, profile.id]);
+
+  useEffect(() => {
+    if (role !== "incharge") return;
+    let alive = true;
+    void supabase
+      .from("job_keys")
+      .select("job_id,accepted_at")
+      .eq("incharge_id", profile.id)
+      .then(({ data }) => {
+        if (!alive) return;
+        const m: Record<string, boolean> = {};
+        ((data as { job_id: string; accepted_at: string | null }[]) ?? []).forEach((r) => {
+          m[r.job_id] = !!r.accepted_at;
+        });
+        setJobKeyState(m);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [role, profile.id]);
+
+  const acceptJobKey = async (jobId: string) => {
+    setBusy(true);
+    setErr("");
+    const { data, error } = await supabase.rpc("accept_job_key", { p_job: jobId });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "no-key") return setErr("This work carries no key for you.");
+    setJobKeyState((was) => ({ ...was, [jobId]: true }));
+    await load();
+  };
 
   // The key for a work goes to the incharge in this chat, and the line that hands it
   // over is the line that takes it back.
@@ -539,6 +572,22 @@ export function Thread({
               <span style={{ display: "block", fontSize: 11, color: "#93c5fd", fontWeight: 700, marginTop: 3 }}>
                 Tap to return this key
               </span>
+            )}
+            {m.kind === "key" && m.payload?.job_id && m.to_id === profile.id && role === "incharge" && (
+              jobKeyState[m.payload.job_id] ? (
+                <span style={{ display: "block", fontSize: 11, color: "#93c5fd", fontWeight: 700, marginTop: 3 }}>
+                  Key accepted · you can lock this work now
+                </span>
+              ) : (
+                <button
+                  className="small"
+                  style={{ marginTop: 6 }}
+                  disabled={busy}
+                  onClick={() => void acceptJobKey(m.payload!.job_id as string)}
+                >
+                  Accept this key
+                </button>
+              )
             )}
             {m.kind === "key_return_ask" && m.to_id === profile.id && !m.payload?.request_id?.startsWith("done:") && (
               <div style={{ display: "flex", gap: 8, marginTop: 8 }}>

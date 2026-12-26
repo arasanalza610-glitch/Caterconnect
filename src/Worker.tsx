@@ -558,24 +558,6 @@ function OpenWork({
     void load();
   };
 
-  // The incharge takes the key the agent offered him, then the work is his to lock.
-  const acceptJobKey = async (job: Job) => {
-    setErr("");
-    setSaved("");
-    setBusy(true);
-    const { data, error } = await supabase.rpc("accept_job_key", { p_job: job.id });
-    setBusy(false);
-    if (error) return setErr(error.message);
-    if (data === "no-key") return setErr("This work carries no key for you.");
-    if (data === "already") {
-      setSaved("You already hold this key. Lock the work to take it.");
-      void load();
-      return;
-    }
-    setSaved("Key accepted. Lock the work to take it.");
-    void load();
-  };
-
   const unvote = async (job: Job) => {
     setErr("");
     setSaved("");
@@ -693,9 +675,10 @@ function OpenWork({
                 ) : j.owner_id === profile.id ? (
                   <p className="meta" style={{ margin: "8px 0 0" }}>Your own work</p>
                 ) : jobKeys[j.id] && !jobKeys[j.id].accepted ? (
-                  <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void acceptJobKey(j)}>
-                    🔑 Accept the key for this work
-                  </button>
+                  // The key is taken in the chat it arrived in, never on a card.
+                  <p className="meta" style={{ margin: "8px 0 0" }}>
+                    🔑 The agent sent you the key. Accept it in your chat with him.
+                  </p>
                 ) : jobKeys[j.id] && jobKeys[j.id].accepted ? (
                   <button style={{ marginTop: 10 }} disabled={busy || preview} onClick={() => void claim(j)}>
                     🔒 Lock this work
