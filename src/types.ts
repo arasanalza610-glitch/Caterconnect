@@ -164,6 +164,18 @@ export function prettyDate(iso: string) {
 
 // The card header is one line: the day, the date and the month, short enough that the
 // time of day fits beside it. The full date stays on the card that opens.
+// A role is its own person: a post or a work is "mine" only when this same account
+// made it in this same role. The agent and the incharge on one account are two people.
+export function mineByRole(
+  row: { owner_id?: string | null; customer_id?: string | null; created_by_role?: string | null; created_role?: string | null },
+  me: { id: string; role: string }
+) {
+  const owner = row.owner_id ?? row.customer_id ?? null;
+  if (owner !== me.id) return false;
+  const made = row.created_by_role ?? row.created_role ?? "customer";
+  return made === me.role;
+}
+
 export function shortDate(iso: string) {
   const base = new Date(iso + "T12:00:00+05:30").toLocaleDateString("en-IN", {
     weekday: "short",

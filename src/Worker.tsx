@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
-import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto , shortDate } from "./types";
+import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto , shortDate , mineByRole } from "./types";
 import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
 import { ROLE_LABEL } from "./types";
@@ -21,10 +21,14 @@ export function WorkerHome({
   onOpenProfile,
   onOpenSettings,
   focusJob,
+  homeFeed,
 }: {
   profile: Profile;
   districts: District[];
   mode: "profile" | "work";
+  // On Home the list is the one step down the chain and never his own posts:
+  // "owner" shows an agent's posts, "incharge" shows an incharge's posts.
+  homeFeed?: "owner" | "incharge";
   joinAsWorker?: boolean;
   canVote?: boolean;
   onProfileChange: () => Promise<void>;
@@ -34,7 +38,14 @@ export function WorkerHome({
 }) {
   if (mode === "work")
     return (
-      <OpenWork profile={profile} districts={districts} canVote={canVote} onOpenProfile={onOpenProfile} focusJob={focusJob} />
+      <OpenWork
+        profile={profile}
+        districts={districts}
+        canVote={canVote}
+        onOpenProfile={onOpenProfile}
+        focusJob={focusJob}
+        homeFeed={homeFeed}
+      />
     );
 
   return (
@@ -354,9 +365,11 @@ function OpenWork({
   canVote = true,
   onOpenProfile,
   focusJob,
+  homeFeed,
 }: {
   profile: Profile;
   districts: District[];
+  homeFeed?: "owner" | "incharge";
   // Only a worker says "I will come" to a job. Everyone else reads the same list.
   canVote?: boolean;
   onOpenProfile?: () => void;
@@ -447,11 +460,18 @@ function OpenWork({
       if (error) setErr(error.message);
       rows = (data as Job[]) ?? [];
     }
+    // Home shows the one step down the chain and never his own posts: those live in
+    // My posts alone.
+    if (homeFeed) {
+      rows = rows.filter(
+        (j) => (j.created_by_role ?? "owner") === homeFeed && !mineByRole(j, profile)
+      );
+    }
     // Only the districts this person picked, the same rule the whole app follows. His
     // own points are his whatever district they are in, so they are not cut.
     const jobs =
       isAgentRole || isIncharge
-        ? rows.filter((j) => j.owner_id === profile.id || viewDistricts(profile).length === 0 || viewDistricts(profile).includes(j.district_id ?? -1))
+        ? rows.filter((j) => mineByRole(j, profile) || viewDistricts(profile).length === 0 || viewDistricts(profile).includes(j.district_id ?? -1))
         : inDistricts(rows, viewDistricts(profile), (j) => j.district_id);
     setOpen(jobs);
     if (jobs.length > 0) {
@@ -672,7 +692,7 @@ function OpenWork({
                   </p>
                 ) : j.claimed_by ? (
                   <p className="meta" style={{ margin: "8px 0 0" }}>Taken by another incharge</p>
-                ) : j.owner_id === profile.id ? (
+                ) : mineByRole(j, profile) ? (
                   <p className="meta" style={{ margin: "8px 0 0" }}>Your own work</p>
                 ) : jobKeys[j.id] && !jobKeys[j.id].accepted ? (
                   // The key is taken in the chat it arrived in, never on a card.
@@ -708,7 +728,7 @@ function OpenWork({
               </a>
               {/* The same two things the customer has with the agent: his number to
                   call, and the talk. Then the key, then the lock. */}
-              {isIncharge && j.created_by_role === "owner" && j.owner_id !== profile.id && (
+              {isIncharge && j.created_by_role === "owner" && !mineByRole(j, profile) && (
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                   {phones[j.id] && (
                     <a className="call" href={"tel:" + phones[j.id]} style={{ flex: 1 }}>

@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { clearForm, draftKey, getForm, setForm } from "./drafts";
 import { inDistricts, viewDistricts } from "./Districts";
-import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS , shortDate } from "./types";
+import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS , shortDate , mineByRole } from "./types";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
 
 
@@ -848,7 +848,7 @@ export function ServicePoints({
                 <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
                   {opened ? "\u2303" : "\u2304"}
                 </span>
-                {j.owner_id === profile.id && (!j.created_by_role || j.created_by_role === profile.role) && (
+                {mineByRole(j, profile) && (
                   <button
                     className="link tiny"
                     style={{ width: "auto", margin: 0 }}
@@ -947,7 +947,7 @@ export function ServicePoints({
                 Share on WhatsApp
               </a>
               <div className="row" style={{ marginTop: 8 }}>
-                {j.owner_id === profile.id && profile.role === "owner" && !j.claimed_by && !closed && (
+                {mineByRole(j, profile) && profile.role === "owner" && !j.claimed_by && !closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => setAssignFor(j)}>
                     Give to an incharge
                   </button>

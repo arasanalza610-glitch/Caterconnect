@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { Thread } from "./Messages";
-import { initials, istToday, prettyDate, ROLE_LABEL, shortDate, TIME_SLOTS, type District, type Profile, type Role } from "./types";
+import { initials, istToday, prettyDate, ROLE_LABEL, shortDate, TIME_SLOTS, type District, type Profile, type Role , mineByRole } from "./types";
 
 // A customer's post: an event, the people needed, the food and the guest count,
 // with the customer's own profile on it, up until the event day.
@@ -15,6 +15,9 @@ type Post = {
   event_date: string | null;
   // Morning, Afternoon, Evening or Night. Empty on the posts made before this.
   time_slot?: string | null;
+  // The role it was made in: a post belongs to that role of that account, not to the
+  // whole account.
+  created_role?: string | null;
   district_id: number | null;
   area: string | null;
   people_needed: number | null;
@@ -459,9 +462,9 @@ export function PostsScreen({
   // Only the districts this person picked.
   // My posts is his own list; the feed is other people's posts, never his own.
   const forMe = ownList
-    ? posts.filter((p) => p.customer_id === profile.id)
+    ? posts.filter((p) => mineByRole(p, profile))
     : notMine
-    ? posts.filter((p) => p.customer_id !== profile.id)
+    ? posts.filter((p) => !mineByRole(p, profile))
     : posts;
   const shown = onlyDistricts && onlyDistricts.length > 0
     ? forMe.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
@@ -705,7 +708,7 @@ export function PostsScreen({
                 <span className="post-no">{postNo(p)}</span> {p.event}
               </h2>
               <span className="tag" style={{ color: "var(--muted)" }}>{opened ? "\u2303" : "\u2304"}</span>
-              {p.customer_id === profile.id && profile.role === "customer" && (
+              {mineByRole(p, profile) && profile.role === "customer" && (
                 <button
                   className="link tiny"
                   style={{ width: "auto", margin: 0 }}
@@ -771,7 +774,7 @@ export function PostsScreen({
               )}
               {/* The customer can still reach the agent who took his post: the number and
                   the Call stay with that agent, the talk is open to both. */}
-              {p.locked_by && p.locked_by !== profile.id && p.customer_id === profile.id && (
+              {p.locked_by && p.locked_by !== profile.id && mineByRole(p, profile) && (
                 <button
                   className="small"
                   style={{ marginTop: 10 }}
@@ -789,7 +792,7 @@ export function PostsScreen({
               )}
               {/* Only the man who posted it, and only while he is in the role he
                   posted it from: a customer's post is his own to take away. */}
-              {p.customer_id === profile.id && profile.role === "customer" && (
+              {mineByRole(p, profile) && profile.role === "customer" && (
                 <button className="ghost" style={{ marginTop: 10 }} onClick={() => setMenu(p)}>
                   Delete this post
                 </button>
@@ -833,7 +836,7 @@ export function PostsScreen({
             Share on WhatsApp
           </a>
           {/* The event is over: ask the customer for the star he owes the agent. */}
-          {closed && p.customer_id === profile.id && p.locked_by && (
+          {closed && mineByRole(p, profile) && p.locked_by && (
             <button className="small" style={{ marginTop: 10 }} onClick={() => setRatePost(p)}>
               Rate this work
             </button>

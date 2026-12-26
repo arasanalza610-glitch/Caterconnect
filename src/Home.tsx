@@ -230,24 +230,18 @@ export function HomeScreen({
 
       {section === "work" &&
         (isCustomer ? (
-          // A customer's work is putting up what he needs. The posts themselves are on
-          // the Customer posts chip for the agent and the incharge, so Work here is the
-          // work going on: the points and the events.
-          <PostsScreen
-            profile={profile}
-            districts={districts}
-            embedded
-            // A customer's Work is the posts he put up himself.
-            ownList
-            onlyDistricts={viewDistricts(profile)}
-            focusPost={focus?.kind === "post" ? focus.id : null}
-          />
+          // A customer's own posts are his My posts alone; Home carries no list of them.
+          <></>
+        ) : isAgent ? (
+          // An agent's own posts are his My posts; Home carries the customer posts below.
+          <></>
         ) : (
           <WorkerHome
             profile={profile}
             districts={districts}
             mode="work"
             canVote={isWorker}
+            homeFeed={isIncharge ? "owner" : "incharge"}
             focusJob={focus?.kind === "job" ? focus.id : null}
             onProfileChange={async () => {}}
           />
@@ -266,6 +260,7 @@ export function HomeScreen({
             profile={profile}
             districts={districts}
             embedded
+            notMine
             onlyDistricts={viewDistricts(profile)}
             focusPost={focus?.kind === "post" ? focus.id : null}
           />
