@@ -303,16 +303,6 @@ export function PostsScreen({
     await load();
   };
 
-  const acceptKey = async (postId: string) => {
-    setLockBusy(postId);
-    setErr("");
-    const { data, error } = await supabase.rpc("accept_key", { p_post: postId });
-    setLockBusy("");
-    if (error) return setErr(error.message);
-    if (String(data ?? "") === "no-key") return setErr("That key is not yours to take.");
-    await load();
-  };
-
   const lockPost = async (postId: string) => {
     setLockBusy(postId);
     setErr("");
@@ -850,15 +840,12 @@ export function PostsScreen({
           )}
           {/* The key and the lock stay on the small card: that is the one thing he does
               with a post. */}
+          {/* The key is taken in the chat it arrived in, the same as the agent's work
+              key: the card only carries the lock and the two ways to reach him. */}
           {!p.locked_by && profile.role === "owner" && pendingKeys.includes(p.id) && (
-            <button
-              className="small"
-              style={{ marginTop: 10 }}
-              disabled={lockBusy === p.id}
-              onClick={() => void acceptKey(p.id)}
-            >
-              {lockBusy === p.id ? "Taking\u2026" : `\ud83d\udd11 Accept the key for ${postNo(p)}`}
-            </button>
+            <p className="meta" style={{ margin: "8px 0 0" }}>
+              🔑 The customer sent you the key. Accept it in your chat with him.
+            </p>
           )}
           {!p.locked_by && profile.role === "owner" && keyed.includes(p.id) && (
             <button

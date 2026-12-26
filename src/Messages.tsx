@@ -106,6 +106,8 @@ export function Thread({
   const [askJobKey, setAskJobKey] = useState(false);
   // The incharge takes the key in the chat it arrived in; the card only says so.
   const [jobKeyState, setJobKeyState] = useState<Record<string, boolean>>({});
+  // The same for a customer's post key, which the agent takes in this chat.
+  const [postKeyState, setPostKeyState] = useState<Record<string, boolean>>({});
   const [askBackBusy, setAskBackBusy] = useState(false);
   const [msgEdit, setMsgEdit] = useState<ChatMessage | null>(null);
   const [editText, setEditText] = useState("");
@@ -191,6 +193,37 @@ export function Thread({
       alive = false;
     };
   }, [role, profile.id]);
+
+  useEffect(() => {
+    if (role !== "owner") return;
+    let alive = true;
+    void supabase
+      .from("agent_keys")
+      .select("post_id,accepted_at")
+      .eq("agent_id", profile.id)
+      .then(({ data }) => {
+        if (!alive) return;
+        const m: Record<string, boolean> = {};
+        ((data as { post_id: string | null; accepted_at: string | null }[]) ?? []).forEach((r) => {
+          if (r.post_id) m[r.post_id] = !!r.accepted_at;
+        });
+        setPostKeyState(m);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [role, profile.id]);
+
+  const acceptPostKey = async (postId: string) => {
+    setBusy(true);
+    setErr("");
+    const { data, error } = await supabase.rpc("accept_key", { p_post: postId });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (String(data ?? "") === "no-key") return setErr("This post carries no key for you.");
+    setPostKeyState((was) => ({ ...was, [postId]: true }));
+    await load();
+  };
 
   const acceptJobKey = async (jobId: string) => {
     setBusy(true);
@@ -572,6 +605,22 @@ export function Thread({
               <span style={{ display: "block", fontSize: 11, color: "#93c5fd", fontWeight: 700, marginTop: 3 }}>
                 Tap to return this key
               </span>
+            )}
+            {m.kind === "key" && m.payload?.post_id && m.to_id === profile.id && role === "owner" && (
+              postKeyState[m.payload.post_id] ? (
+                <span style={{ display: "block", fontSize: 11, color: "#93c5fd", fontWeight: 700, marginTop: 3 }}>
+                  Key accepted · you can lock this post now
+                </span>
+              ) : (
+                <button
+                  className="small"
+                  style={{ marginTop: 6 }}
+                  disabled={busy}
+                  onClick={() => void acceptPostKey(m.payload!.post_id as string)}
+                >
+                  Accept this key
+                </button>
+              )
             )}
             {m.kind === "key" && m.payload?.job_id && m.to_id === profile.id && role === "incharge" && (
               jobKeyState[m.payload.job_id] ? (
