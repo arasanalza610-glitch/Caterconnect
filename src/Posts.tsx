@@ -141,8 +141,9 @@ export function PostsScreen({
   // agent who takes the post, never to the incharge.
   // A customer's post is for the agents alone: the incharge gets his work from an
   // agent, never from the customer. Everyone still sees his own post.
-  // Every role reads the posts: the feed on Home is the same list for all of them.
-  const canRead = true;
+  // A customer's post is for the agents alone: an agent reads every post, a customer
+  // reads only his own, and no other role reads them at all.
+  const canRead = profile.role === "owner" || ownList;
 
   const [event, setEvent] = useState("");
   const [eventDate, setEventDate] = useState("");

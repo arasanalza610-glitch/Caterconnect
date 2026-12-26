@@ -238,6 +238,7 @@ export function HomeScreen({
             districts={districts}
             embedded
             // A customer's Work is the posts he put up himself.
+            ownList
             onlyDistricts={viewDistricts(profile)}
             focusPost={focus?.kind === "post" ? focus.id : null}
           />
@@ -252,15 +253,16 @@ export function HomeScreen({
           />
         ))}
 
-      {/* Every post, for every role: the feed sits under the work list on Home. The
-          number and the Message stay with the key holder, whatever this list shows. */}
-      {section === "work" && (
+      {/* The feed is one step down the chain: a customer's post is read by the agents
+          alone, so it sits under the work list on an agent's Home. */}
+      {isAgent && (
         <div style={{ marginTop: 18 }}>
-          <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Posts</h2>
+          <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Customer posts</h2>
           <PostsScreen
             profile={profile}
             districts={districts}
             embedded
+            onlyDistricts={viewDistricts(profile)}
             focusPost={focus?.kind === "post" ? focus.id : null}
           />
         </div>
