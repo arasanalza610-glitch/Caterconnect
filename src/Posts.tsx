@@ -647,14 +647,9 @@ export function PostsScreen({
       )}
       {err && <p className="err">{err}</p>}
       {sent && !canRead && <p className="ok">Post sent to the agents.</p>}
+      {/* An empty list says nothing: the page is the posts, and a sentence about
+          not having any is noise on a Home that already shows other people's. */}
       {canRead && loading && <></>}
-      {canRead && !loading && shown.length === 0 && (
-        <p className="empty">
-          {profile.role === "customer" && !notMine
-            ? "You have not put up a post yet."
-            : "No post is up right now."}
-        </p>
-      )}
 
       {/* A taken post is not work any more: it sits in one small row in the list
           below, and the whole card opens only when he taps it. */}

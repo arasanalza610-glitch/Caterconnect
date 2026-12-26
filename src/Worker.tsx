@@ -590,13 +590,11 @@ function OpenWork({
       )}
 
       {loading && <></>}
-      {!loading && shown.length === 0 && (
+      {/* An empty list says nothing here: only a worker with no district is told why
+          nothing can reach him, because that one needs his own fix. */}
+      {!loading && shown.length === 0 && isWorkerRole && viewDistricts(profile).length === 0 && (
         <p className="empty">
-          {isWorkerRole && viewDistricts(profile).length === 0
-            ? "Your profile has no district, so no work can reach you. Add your district in your profile."
-            : isAgentRole
-            ? "You have not put up a post yet."
-            : "No work is up right now."}
+          Your profile has no district, so no work can reach you. Add your district in your profile.
         </p>
       )}
 
