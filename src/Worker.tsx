@@ -641,8 +641,8 @@ function OpenWork({
                     <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 13 }}>
                       {[shortDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
                     </div>
-                    <h3 style={{ margin: "2px 0 0", fontSize: 15 }}>\ud83d\udd12 {j.work}</h3>
-                    <div className="meta">Locked \u00b7 yours</div>
+                    <h3 style={{ margin: "2px 0 0", fontSize: 15 }}>{"\u{1F512} "}{j.work}</h3>
+                    <div className="meta">{"Locked \u00b7 yours"}</div>
                   </div>
                   <button
                     className="ghost small"
