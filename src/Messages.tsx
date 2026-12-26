@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
 import { ROLE_LABEL, istToday, prettyDate } from "./types";
 import { clearText as clearDraft, draftKey, getText as getDraft, setText as saveDraft } from "./drafts";
-import type { ChatMessage, Job, Profile, Role } from "./types";
+import type { ChatMessage, Profile, Role } from "./types";
 
 
 function timeShort(iso: string) {
@@ -105,7 +105,7 @@ export function Thread({
   const [myJobs, setMyJobs] = useState<{ id: string; work: string | null; work_date: string }[]>([]);
   const [askJobKey, setAskJobKey] = useState(false);
   // The key never goes on one tap: the tap asks first, and it goes only on a yes.
-  const [askGiveKey, setAskGiveKey] = useState<Job | null>(null);
+  const [askGiveKey, setAskGiveKey] = useState<{ id: string; work: string | null; work_date: string } | null>(null);
   // The incharge takes the key in the chat it arrived in; the card only says so.
   const [jobKeyState, setJobKeyState] = useState<Record<string, boolean>>({});
   // The same for a customer's post key, which the agent takes in this chat.
