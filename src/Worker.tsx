@@ -644,7 +644,9 @@ function OpenWork({
               )}
               {j.rate_per_person ? (
                 <div className="meta" style={{ marginTop: 4, fontWeight: 600 }}>
-                  {`Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}
+                  {j.total_amount
+                    ? `Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`
+                    : `Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}
                 </div>
               ) : null}
               {/* Same line as on Points: no fare says so instead of vanishing. */}

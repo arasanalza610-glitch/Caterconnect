@@ -759,19 +759,17 @@ export function ServicePoints({
             <label>Rate per person</label>
             <input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="400" inputMode="numeric" />
           </div>
-          {/* An incharge sets the rate; the total is worked out and saved behind the
-              scenes. An agent still sees the total as he types. */}
-          {profile.role !== "incharge" && (
-            <div>
-              <label>Total amount</label>
-              <input
-                value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
-                readOnly
-                placeholder="Fills itself"
-                style={{ opacity: 0.9 }}
-              />
-            </div>
-          )}
+          {/* The total is never typed: rate per person x head count fills it as he
+              types, for an agent and for an incharge alike. */}
+          <div>
+            <label>Total amount</label>
+            <input
+              value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
+              readOnly
+              placeholder="Fills itself"
+              style={{ opacity: 0.9 }}
+            />
+          </div>
         </div>
         {/* Travel fare is the amount one person gets for travelling. Leave it
             empty and the point carries no travel fare at all. */}
@@ -869,8 +867,8 @@ export function ServicePoints({
                   {addresses[j.id]}
                 </div>
               )}
-              {opened && j.total_amount ? (
-                <div className="meta" style={{ marginTop: 4 }}>
+              {j.total_amount ? (
+                <div className="meta" style={{ marginTop: 4, fontWeight: 600 }}>
                   {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`}
                 </div>
               ) : null}
