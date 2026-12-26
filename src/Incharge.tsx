@@ -871,7 +871,7 @@ export function ServicePoints({
       )}
       {/* My posts taken away a few at a time: the three dots still hold one at a time. */}
       {!writing && !editing && mine.length > 0 && (
-        <div className="row" style={{ marginBottom: 10 }}>
+        <div className={"row" + (picking ? " pickbar" : "")} style={{ marginBottom: 10 }}>
           {!picking ? (
             <button className="ghost" onClick={() => { setPicking(true); setPicked([]); }}>
               Select posts

@@ -637,7 +637,7 @@ export function PostsScreen({
       )}
       {/* His own posts, taken away a few at a time: the per-post Delete is still there. */}
       {profile.role === "customer" && ownList && shown.length > 0 && (
-        <div className="row" style={{ marginBottom: 10 }}>
+        <div className={"row" + (picking ? " pickbar" : "")} style={{ marginBottom: 10 }}>
           {!picking ? (
             <button className="ghost" onClick={() => { setPicking(true); setPicked([]); }}>
               Select posts
