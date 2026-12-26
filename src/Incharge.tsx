@@ -830,17 +830,19 @@ export function ServicePoints({
             <label>Rate per person</label>
             <input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="400" inputMode="numeric" />
           </div>
-          {/* The total is never typed: rate per person x head count fills it as he
-              types, for an agent and for an incharge alike. */}
-          <div>
-            <label>Total amount</label>
-            <input
-              value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
-              readOnly
-              placeholder="Fills itself"
-              style={{ opacity: 0.9 }}
-            />
-          </div>
+          {/* The incharge's form carries rate per person only: the total is the
+              agent's line, so his form does not show it. */}
+          {profile.role !== "incharge" && (
+            <div>
+              <label>Total amount</label>
+              <input
+                value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
+                readOnly
+                placeholder="Fills itself"
+                style={{ opacity: 0.9 }}
+              />
+            </div>
+          )}
         </div>
         {/* Travel fare is the amount one person gets for travelling. Leave it
             empty and the point carries no travel fare at all. */}
