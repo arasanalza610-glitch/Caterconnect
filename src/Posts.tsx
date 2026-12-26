@@ -85,6 +85,7 @@ export function PostsScreen({
   onlyDistricts,
   focusPost,
   ownList,
+  notMine,
 }: {
   profile: Profile;
   districts: District[];
@@ -93,6 +94,7 @@ export function PostsScreen({
   embedded?: boolean;
   // My posts: his own list, where a post stays after its day is over.
   ownList?: boolean;
+  notMine?: boolean;
   onlyDistricts?: number[];
   // The post a notification opened, which is shown first and ringed.
   focusPost?: string | null;
@@ -143,7 +145,7 @@ export function PostsScreen({
   // agent, never from the customer. Everyone still sees his own post.
   // A customer's post is for the agents alone: an agent reads every post, a customer
   // reads only his own, and no other role reads them at all.
-  const canRead = profile.role === "owner" || ownList;
+  const canRead = profile.role === "owner" || profile.role === "customer" || ownList;
 
   const [event, setEvent] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -446,8 +448,12 @@ export function PostsScreen({
   }
 
   // Only the districts this person picked.
-  // My posts is his own list; every other list is the whole feed, whoever he is.
-  const forMe = ownList ? posts.filter((p) => p.customer_id === profile.id) : posts;
+  // My posts is his own list; the feed is other people's posts, never his own.
+  const forMe = ownList
+    ? posts.filter((p) => p.customer_id === profile.id)
+    : notMine
+    ? posts.filter((p) => p.customer_id !== profile.id)
+    : posts;
   const shown = onlyDistricts && onlyDistricts.length > 0
     ? forMe.filter((p) => p.district_id != null && onlyDistricts.includes(p.district_id))
     : forMe;

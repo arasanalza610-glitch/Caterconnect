@@ -253,8 +253,14 @@ export function HomeScreen({
           />
         ))}
 
-      {/* The feed is one step down the chain: a customer's post is read by the agents
-          alone, so it sits under the work list on an agent's Home. */}
+      {/* A customer's feed is the other customers' posts; an agent's feed is every
+          customer's post. His own posts stay in My posts. */}
+      {isCustomer && (
+        <div style={{ marginTop: 18 }}>
+          <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Posts</h2>
+          <PostsScreen profile={profile} districts={districts} embedded notMine />
+        </div>
+      )}
       {isAgent && (
         <div style={{ marginTop: 18 }}>
           <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Customer posts</h2>
