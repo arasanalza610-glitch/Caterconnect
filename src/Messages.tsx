@@ -98,15 +98,55 @@ export function Thread({
   const [keyedPosts, setKeyedPosts] = useState<string[]>([]);
   // The three-dot menu on one of my own messages: change the words, or take it away.
   const [msgMenu, setMsgMenu] = useState<ChatMessage | null>(null);
+  // A key given in this chat can be asked back from the same line it was handed over.
+  const [askBack, setAskBack] = useState<ChatMessage | null>(null);
+  const [askBackBusy, setAskBackBusy] = useState(false);
   const [msgEdit, setMsgEdit] = useState<ChatMessage | null>(null);
   const [editText, setEditText] = useState("");
   const [msgDelete, setMsgDelete] = useState<ChatMessage | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
+  // The holder answers a key-back question in the chat itself.
+  const answerReturn = async (m: ChatMessage, ok = true) => {
+    const id = m.payload?.request_id;
+    if (!id) return setErr("This request cannot be answered here.");
+    setBusy(true);
+    setErr("");
+    const { data, error } = await supabase.rpc("answer_key_return", { p_request: id, p_ok: ok });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    const out = String(data ?? "");
+    if (out === "not-holder") return setErr("Only the person holding the key can answer this.");
+    if (out === "answered") return setErr("This request is already answered.");
+    if (out === "gone") return setErr("That key is not held any more.");
+    await load();
+  };
+
+  // Asking for a key back: the request goes to whoever holds it now.
+  const askKeyBack = async () => {
+    if (!askBack) return;
+    const postId = askBack.payload?.post_id;
+    if (!postId) return setErr("This key line does not name its post.");
+    setAskBackBusy(true);
+    setErr("");
+    const { data, error } = await supabase.rpc("ask_key_back", {
+      p_level: "post",
+      p_target: postId,
+      p_holder: askBack.to_id,
+    });
+    setAskBackBusy(false);
+    setAskBack(null);
+    if (error) return setErr(error.message);
+    const out = String(data ?? "");
+    if (out === "not-giver") return setErr("Only the person who gave the key can ask for it back.");
+    if (out === "pending") return setErr("A request for this key is already waiting.");
+    await load();
+  };
+
   const load = async () => {
     const { data, error } = await supabase
       .from("messages")
-      .select("id,from_id,to_id,from_role,to_role,body,kind,created_at,edited_at,read_at,deleted_for_all,hidden_for")
+      .select("id,from_id,to_id,from_role,to_role,body,kind,payload,created_at,edited_at,read_at,deleted_for_all,hidden_for")
       // Only this pair of roles talks in this thread.
       .or(
         `and(from_id.eq.${profile.id},to_id.eq.${other},from_role.eq.${role},to_role.eq.${otherRole}),` +
@@ -270,7 +310,15 @@ export function Thread({
       : "Key given";
     const { error: msgErr } = await supabase
       .from("messages")
-      .insert({ from_id: profile.id, to_id: other, from_role: role, to_role: otherRole, body: keyBody, kind: "key" });
+      .insert({
+        from_id: profile.id,
+        to_id: other,
+        from_role: role,
+        to_role: otherRole,
+        body: keyBody,
+        kind: "key",
+        payload: { post_id: post },
+      });
     setBusy(false);
     if (msgErr) return setErr(msgErr.message);
     setKeyGiven(true);
@@ -379,7 +427,11 @@ export function Thread({
             key={m.id}
             className={(m.from_role === role ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
             onPointerDown={() => {
-              if (m.kind === "key") return;
+              if (m.kind === "key") {
+                // The line that handed the key over is the line that takes it back.
+                if (m.from_id === profile.id && m.payload?.post_id) setAskBack(m);
+                return;
+              }
               if (bubblePress.current !== null) window.clearTimeout(bubblePress.current);
               bubblePress.current = window.setTimeout(() => setMsgMenu(m), 500);
             }}
@@ -402,6 +454,31 @@ export function Thread({
               : m.kind === "key"
               ? `🔑 ${m.body && m.body.trim() ? m.body : "Key given"}`
               : m.body}
+            {m.kind === "key" && m.from_id === profile.id && m.payload?.post_id && (
+              <span style={{ display: "block", fontSize: 11, color: "#93c5fd", fontWeight: 700, marginTop: 3 }}>
+                Tap to return this key
+              </span>
+            )}
+            {m.kind === "key_return_ask" && m.to_id === profile.id && !m.payload?.request_id?.startsWith("done:") && (
+              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                <button
+                  className="small"
+                  style={{ flex: 1 }}
+                  disabled={busy}
+                  onClick={() => void answerReturn(m)}
+                >
+                  OK
+                </button>
+                <button
+                  className="small ghost"
+                  style={{ flex: 1 }}
+                  disabled={busy}
+                  onClick={() => void answerReturn(m, false)}
+                >
+                  No
+                </button>
+              </div>
+            )}
             <span className="bubble-time">
               {timeShort(m.created_at)}
               {m.edited_at ? " · edited" : ""}
@@ -469,6 +546,21 @@ export function Thread({
             No open work, so there is no key to give yet.
           </p>
         )}
+
+      {askBack && (
+        <div className="sheet" onClick={() => setAskBack(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Ask for the key back?</h3>
+            <p className="sub">{askBack.body}</p>
+            <button disabled={askBackBusy} onClick={() => void askKeyBack()}>
+              {askBackBusy ? "Sending…" : "Ask for the key"}
+            </button>
+            <button className="ghost" onClick={() => setAskBack(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
 
       {msgMenu && (
         <div className="sheet" onClick={() => setMsgMenu(null)}>

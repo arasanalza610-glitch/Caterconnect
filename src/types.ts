@@ -348,6 +348,9 @@ export type ChatMessage = {
   // A plain message, or the key a customer hands to an agent so that agent can
   // take the customer's post.
   kind: string;
+  // Extra facts a bubble needs: the post a key was given for, or the request a
+  // "key back" question belongs to.
+  payload?: { post_id?: string; job_id?: string; request_id?: string; level?: string } | null;
   // The role on the other side of this thread. A conversation belongs to a pair
   // of roles, so the same two people can hold more than one thread.
   to_role?: string | null;

@@ -293,6 +293,8 @@ export function ServicePoints({
   // The key: the agent offers the work to one incharge, who accepts it and then locks
   // it as his own. Same handover the customer makes with the agent.
   const [keyFor, setKeyFor] = useState<Job | null>(null);
+  // The key the agent handed to an incharge can be asked back from the same card.
+  const [keyBack, setKeyBack] = useState<Job | null>(null);
   // Whether a point already carries a key, and whether the incharge accepted it,
   // so the card says what happened instead of offering the key again.
   const [keys, setKeys] = useState<Record<string, { incharge_id: string; accepted_at: string | null }>>({});
@@ -654,6 +656,27 @@ export function ServicePoints({
     void load();
   };
 
+  const askKeyBack = async (job: Job) => {
+    const held = keys[job.id];
+    if (!held) return setErr("This work carries no key.");
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    const { data, error } = await supabase.rpc("ask_key_back", {
+      p_level: "job",
+      p_target: job.id,
+      p_holder: held.incharge_id,
+    });
+    setBusy(false);
+    setKeyBack(null);
+    if (error) return setErr(error.message);
+    const out = String(data ?? "");
+    if (out === "not-giver") return setErr("Only the one who gave this key can ask for it back.");
+    if (out === "pending") return setErr("A request for this key is already waiting.");
+    setSaved("Asked the incharge for the key back. He answers in the chat.");
+    void load();
+  };
+
   const addWorker = async (job: Job, workerId: string) => {
     setBusy(true);
     setErr("");
@@ -898,6 +921,11 @@ export function ServicePoints({
                     🔑 Give the key
                   </button>
                 )}
+                {j.owner_id === profile.id && keys[j.id] && (
+                  <button className="small" disabled={busy || preview} onClick={() => setKeyBack(j)}>
+                    🔑 Return key
+                  </button>
+                )}
                 {j.owner_id === profile.id && profile.role === "owner" && !j.claimed_by && !closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => setAssignFor(j)}>
                     Give to an incharge
@@ -933,6 +961,23 @@ export function ServicePoints({
             {incharges.filter((i) => !assignFor.district_id || i.district_id === assignFor.district_id)
               .length === 0 && <p className="sub">No incharge in this district yet.</p>}
             <button className="ghost" onClick={() => setAssignFor(null)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {keyBack && (
+        <div className="sheet" onClick={() => setKeyBack(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Ask for the key back?</h3>
+            <p className="sub">
+              {keyBack.work} · {prettyDate(keyBack.work_date)}
+            </p>
+            <button disabled={busy} onClick={() => void askKeyBack(keyBack)}>
+              {busy ? "Sending…" : "Ask for the key"}
+            </button>
+            <button className="ghost" onClick={() => setKeyBack(null)}>
               Not now
             </button>
           </div>
