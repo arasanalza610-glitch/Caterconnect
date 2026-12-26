@@ -425,11 +425,15 @@ export function Thread({
           )}
           <div
             key={m.id}
-            className={(m.from_role === role ? "bubble mine" : "bubble") + (m.kind === "key" ? " bubble-key" : "")}
+            className={
+              (m.from_role === role || (m.from_id === profile.id && !m.from_role) ? "bubble mine" : "bubble") +
+              (m.kind === "key" ? " bubble-key" : "")
+            }
             onPointerDown={() => {
               if (m.kind === "key") {
                 // The line that handed the key over is the line that takes it back.
-                if (m.from_id === profile.id && m.payload?.post_id) setAskBack(m);
+                // Only the side that gave the key asks for it back.
+                if (m.from_id === profile.id && m.from_role === role && m.payload?.post_id) setAskBack(m);
                 return;
               }
               if (bubblePress.current !== null) window.clearTimeout(bubblePress.current);
@@ -454,7 +458,7 @@ export function Thread({
               : m.kind === "key"
               ? `🔑 ${m.body && m.body.trim() ? m.body : "Key given"}`
               : m.body}
-            {m.kind === "key" && m.from_id === profile.id && m.payload?.post_id && (
+            {m.kind === "key" && m.from_id === profile.id && m.from_role === role && m.payload?.post_id && (
               <span style={{ display: "block", fontSize: 11, color: "#93c5fd", fontWeight: 700, marginTop: 3 }}>
                 Tap to return this key
               </span>
