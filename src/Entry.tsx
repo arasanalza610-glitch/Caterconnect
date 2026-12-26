@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useBackHandler } from "./back";
 import { ROLE_LABEL } from "./types";
 import { supabase } from "./supabase";
+import { canInstall, isIosDevice, promptInstall } from "./install";
 import { CropSheet } from "./Crop";
 import { PhotoInput } from "./PhotoInput";
 import { SERVICE_TYPES, uploadPhoto, uploadWorkerPhoto } from "./types";
@@ -140,6 +141,27 @@ export function AuthScreen({
             onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(""); setNote(""); }}
           >
             {mode === "in" ? "New here? Create an account" : "Already have an account? Log in"}
+          </button>
+        )}
+        {/* A first visitor on a phone gets the install offer here, before signing up:
+            the app on the home screen is what he came for. */}
+        {!recovery && (
+          <button
+            type="button"
+            className="ghost"
+            onClick={async () => {
+              const out = await promptInstall();
+              setErr("");
+              setNote(
+                out === "ok"
+                  ? ""
+                  : isIosDevice()
+                  ? "On an iPhone: tap the Share button at the bottom, then Add to Home Screen."
+                  : "Open the browser menu (three dots) and tap Install app or Add to Home screen."
+              );
+            }}
+          >
+            {canInstall() ? "Install the app" : "How to install"}
           </button>
         )}
       </form>
