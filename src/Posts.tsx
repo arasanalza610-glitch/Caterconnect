@@ -616,8 +616,9 @@ export function PostsScreen({
       )}
 
 
-      {/* The list is what he opens: the form comes from this button, never by itself. */}
-      {profile.role === "customer" && !picking && (
+      {/* The list is what he opens: the form comes from this button, never by itself,
+          and only once: the feed below it never carries a second one. */}
+      {profile.role === "customer" && !picking && !notMine && (
         <button style={{ marginBottom: 10 }} onClick={() => setWriting(true)}>
           + Create post
         </button>
@@ -649,7 +650,9 @@ export function PostsScreen({
       {canRead && loading && <></>}
       {canRead && !loading && shown.length === 0 && (
         <p className="empty">
-          {profile.role === "customer" ? "You have not put up a post yet." : "No post is up right now."}
+          {profile.role === "customer" && !notMine
+            ? "You have not put up a post yet."
+            : "No post is up right now."}
         </p>
       )}
 
