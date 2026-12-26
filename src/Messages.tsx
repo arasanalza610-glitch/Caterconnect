@@ -506,7 +506,9 @@ export function Thread({
             has actually written to the customer. */}
         {/* The key is always there once the customer is talking to an agent: if nothing
             is free to give it for, the tap says so instead of the button vanishing. */}
-        {otherIsAgent && (rows.length > 0 || keyGiven || postsLoaded) && (
+        {/* A key only ever goes from a customer to an agent: an agent's side of the
+            chat has no key button, so no "Key given" line can come from there. */}
+        {otherIsAgent && role === "customer" && (rows.length > 0 || keyGiven || postsLoaded) && (
           <button
             className={"key-btn" + (keyGiven ? " given" : "")}
             disabled={busy || preview || keyGiven}
