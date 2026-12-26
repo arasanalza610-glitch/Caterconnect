@@ -615,6 +615,16 @@ export function ServicePoints({
     void load();
   };
 
+  // While picking, a tap on the card ticks it: the same finger that opens a card
+  // otherwise takes it into the selection.
+  const tap = (id: string) => {
+    if (picking) {
+      setPicked((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]));
+      return;
+    }
+    setOpenCard((was) => (was === id ? null : id));
+  };
+
   const removeJob = async (j: Job) => {
     setBusy(true);
     setErr("");
@@ -890,13 +900,7 @@ export function ServicePoints({
             <div className="item" key={j.id}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                 <div
-                  onClick={() => {
-                    if (picking) {
-                      setPicked((was) => (was.includes(j.id) ? was.filter((x) => x !== j.id) : [...was, j.id]));
-                      return;
-                    }
-                    setOpenCard(opened ? null : j.id);
-                  }}
+                  onClick={() => tap(j.id)}
                   style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1, cursor: "pointer" }}
                 >
                   {picking && (
@@ -906,7 +910,7 @@ export function ServicePoints({
                   )}
                   {[shortDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
                 </div>
-                <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
+                <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => tap(j.id)}>
                   {opened ? "\u2303" : "\u2304"}
                 </span>
                 {/* Work this account put up carries its three dots whatever role he is
@@ -922,7 +926,7 @@ export function ServicePoints({
                   </button>
                 )}
               </div>
-              <h3 style={{ marginTop: 4, cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>{j.work}</h3>
+              <h3 style={{ marginTop: 4, cursor: "pointer" }} onClick={() => tap(j.id)}>{j.work}</h3>
               <div className="meta">{who} · {j.people_needed} people needed</div>
               {opened && addresses[j.id] && (
                 <div className="meta" style={{ marginTop: 2 }}>
