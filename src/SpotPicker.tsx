@@ -10,7 +10,7 @@ import { SpotMap } from "./SpotMap";
 
 export function SpotPicker({
   start,
-  near,
+  near: areaName,
   onCancel,
   onUse,
 }: {
@@ -26,6 +26,7 @@ export function SpotPicker({
   // A service that says nothing is not a dead end: the point itself is the answer,
   // with the area he is in beside it, and he can type the rest.
   const [named, setNamed] = useState(true);
+  const [near, setNear] = useState<{ lanes: string[]; places: string[] }>({ lanes: [], places: [] });
   const seq = useRef(0);
 
   // No point to start from: the phone's own place is the best first look, and a
@@ -47,11 +48,12 @@ export function SpotPicker({
       const found = await addressForDetailed(pos.lat, pos.lng);
       if (seq.current !== id) return;
       setNamed(!!found.text);
-      setText(found.text || fallbackAddress(pos.lat, pos.lng, near ?? ""));
+      setNear(found.near ?? { lanes: [], places: [] });
+      setText(found.text || fallbackAddress(pos.lat, pos.lng, areaName ?? ""));
       setReading(false);
     }, 550);
     return () => clearTimeout(timer);
-  }, [pos, near]);
+  }, [pos, areaName]);
 
   return (
     <div className="picksheet" role="dialog" aria-label="Choose the exact spot">
@@ -63,10 +65,15 @@ export function SpotPicker({
           </button>
         </div>
         <div className="picksheet-map">
-          <SpotMap lat={pos.lat} lng={pos.lng} onMove={(la, ln) => setPos({ lat: la, lng: ln })} />
+          <SpotMap lat={pos.lat} lng={pos.lng} zoom={18} onMove={(la, ln) => setPos({ lat: la, lng: ln })} />
         </div>
         <div className="picksheet-addr">
           {reading ? "Reading the place…" : text}
+          {!reading && (near.places.length > 0 || near.lanes.length > 0) && (
+            <div className="sub" style={{ marginTop: 4, fontSize: 12 }}>
+              Near: {[...near.places.slice(0, 2), ...near.lanes].join(", ")}
+            </div>
+          )}
           {!reading && !named && (
             <div className="sub" style={{ marginTop: 4, fontSize: 12 }}>
               The map service did not name this point. The pin's own position is kept — type the place above it if you want it named.
@@ -76,7 +83,7 @@ export function SpotPicker({
         <button
           type="button"
           disabled={reading}
-          onClick={() => onUse({ lat: pos.lat, lng: pos.lng, text: text || fallbackAddress(pos.lat, pos.lng, near ?? "") })}
+          onClick={() => onUse({ lat: pos.lat, lng: pos.lng, text: text || fallbackAddress(pos.lat, pos.lng, areaName ?? "") })}
         >
           Use this point
         </button>

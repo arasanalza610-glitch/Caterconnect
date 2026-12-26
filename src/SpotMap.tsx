@@ -11,10 +11,12 @@ import "leaflet/dist/leaflet.css";
 export function SpotMap({
   lat,
   lng,
+  zoom = 17,
   onMove,
 }: {
   lat: number;
   lng: number;
+  zoom?: number;
   onMove: (lat: number, lng: number) => void;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
@@ -27,7 +29,7 @@ export function SpotMap({
     if (!box.current || map.current) return;
     const m = L.map(box.current, {
       center: [lat, lng],
-      zoom: 17,
+      zoom,
       zoomControl: true,
       attributionControl: true,
     });

@@ -14,12 +14,11 @@ export type Spot = {
   text: string;
 };
 
-function withTimeout(url: string, ms: number): Promise<Response> {
+function withTimeout(url: string, ms: number, init?: RequestInit): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
-  return fetch(url, { signal: ctl.signal, headers: { Accept: "application/json" } }).finally(() =>
-    clearTimeout(timer)
-  );
+  const headers = { Accept: "application/json", ...(init?.headers ?? {}) };
+  return fetch(url, { ...init, headers, signal: ctl.signal }).finally(() => clearTimeout(timer));
 }
 
 // "Ramanathapuram" as a place name inside the town it is in says nothing, and a
@@ -147,11 +146,69 @@ async function fromBigDataCloud(lat: number, lng: number): Promise<string> {
   return join([body.locality, body.city, body.postcode]);
 }
 
+// What is actually around the point, by name: the lanes, the small streets and the
+// named places OSM knows. This is what a single reverse-geocode answer leaves out,
+// and in a small town it is often the only local detail there is.
+type OverpassNode = { type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
+
+function metres(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const dLat = (lat2 - lat1) * 111320;
+  const dLng = (lng2 - lng1) * 111320 * Math.cos((lat1 * Math.PI) / 180);
+  return Math.sqrt(dLat * dLat + dLng * dLng);
+}
+
+export async function nearbyNames(lat: number, lng: number): Promise<{ lanes: string[]; places: string[] }> {
+  const query =
+    "[out:json][timeout:6];(" +
+    `way(around:150,${lat},${lng})[highway][name];` +
+    `node(around:150,${lat},${lng})[name][amenity];` +
+    `node(around:150,${lat},${lng})[name][shop];` +
+    `node(around:150,${lat},${lng})[name][place];` +
+    ");out tags center 40;";
+  const res = await withTimeout("https://overpass-api.de/api/interpreter", 8000, {
+    method: "POST",
+    body: "data=" + encodeURIComponent(query),
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const body = (await res.json()) as { elements?: OverpassNode[] };
+  const rows = (body.elements ?? [])
+    .map((e) => {
+      const name = (e.tags?.name ?? "").trim();
+      const la = e.lat ?? e.center?.lat;
+      const ln = e.lon ?? e.center?.lon;
+      if (!name || la == null || ln == null) return null;
+      return { name, kind: e.tags?.highway ? "lane" : "place", d: metres(lat, lng, la, ln) };
+    })
+    .filter((r): r is { name: string; kind: string; d: number } => !!r)
+    .sort((a, b) => a.d - b.d);
+  const lanes: string[] = [];
+  const places: string[] = [];
+  for (const r of rows) {
+    const bucket = r.kind === "lane" ? lanes : places;
+    if (bucket.length >= 3) continue;
+    if (bucket.some((n) => n.toLowerCase() === r.name.toLowerCase())) continue;
+    bucket.push(r.name);
+  }
+  return { lanes, places };
+}
+
 // What each service said, so a screen that got nothing can say why and still go on.
-export type AddressResult = { text: string; source: "photon" | "nominatim" | "bigdata" | "none"; notes: string[] };
+export type AddressResult = {
+  text: string;
+  source: "photon" | "nominatim" | "bigdata" | "none";
+  notes: string[];
+  near?: { lanes: string[]; places: string[] };
+};
 
 export async function addressForDetailed(lat: number, lng: number): Promise<AddressResult> {
   const notes: string[] = [];
+  let near: { lanes: string[]; places: string[] } = { lanes: [], places: [] };
+  try {
+    near = await nearbyNames(lat, lng);
+  } catch (e) {
+    notes.push("overpass: " + (e instanceof Error ? e.message : "failed"));
+  }
   const sources: [AddressResult["source"], (la: number, ln: number) => Promise<string>][] = [
     ["photon", fromPhoton],
     ["nominatim", fromNominatim],
@@ -160,7 +217,12 @@ export async function addressForDetailed(lat: number, lng: number): Promise<Addr
   for (const [name, ask] of sources) {
     try {
       const text = await ask(lat, lng);
-      if (text) return { text, source: name, notes };
+      if (text) {
+        // The named lanes around the point go in front of the town: they are the
+        // part a person recognises, and the part the geocoder alone never says.
+        const withLanes = near.lanes.length ? joinTight([text.split(", ")[0], ...near.lanes.slice(0, 2), text]) : text;
+        return { text: withLanes, near, source: name, notes };
+      }
       notes.push(name + ": no name for this point");
     } catch (e) {
       const why = e instanceof Error ? e.message : "failed";
@@ -170,7 +232,7 @@ export async function addressForDetailed(lat: number, lng: number): Promise<Addr
       console.warn("[locate] " + name + " failed for " + lat + "," + lng + " — " + why);
     }
   }
-  return { text: "", source: "none", notes };
+  return { text: "", near, source: "none", notes };
 }
 
 // The address as the map services name it, or "" when none could say.
