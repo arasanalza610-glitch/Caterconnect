@@ -830,19 +830,8 @@ export function ServicePoints({
             <label>Rate per person</label>
             <input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="400" inputMode="numeric" />
           </div>
-          {/* The incharge's form carries rate per person only: the total is the
-              agent's line, so his form does not show it. */}
-          {profile.role !== "incharge" && (
-            <div>
-              <label>Total amount</label>
-              <input
-                value={totalNum === null ? "" : "₹" + totalNum.toLocaleString("en-IN")}
-                readOnly
-                placeholder="Fills itself"
-                style={{ opacity: 0.9 }}
-              />
-            </div>
-          )}
+          {/* No total anywhere on the form: the rate per person is the number he
+              agrees, and the sum of it is nobody's business on the post. */}
         </div>
         {/* Travel fare is the amount one person gets for travelling. Leave it
             empty and the point carries no travel fare at all. */}
@@ -965,9 +954,9 @@ export function ServicePoints({
                   {addresses[j.id]}
                 </div>
               )}
-              {j.total_amount ? (
+              {j.rate_per_person ? (
                 <div className="meta" style={{ marginTop: 4, fontWeight: 600 }}>
-                  {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`}
+                  {`₹${Number(j.rate_per_person).toLocaleString("en-IN")} per person`}
                 </div>
               ) : null}
               {opened && j.pay_note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>{j.pay_note}</p>}

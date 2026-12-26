@@ -1,12 +1,17 @@
 // Where the work is.
 //
-// The phone knows its own place; the map services know what that place is
-// called. Both are free and need no key. Three are asked, best first: Photon
-// (OpenStreetMap's search index) names the street and the nearest place, Nominatim
-// gives the street and the area, and BigDataCloud is the last resort when both are
-// busy. A town, a district and a pincode alone are not a place somebody can be
-// found at, so the line always carries a street or a landmark when one exists. The
-// screen always shows the address back to the person before it is kept.
+// The phone knows its own place; the map services know what that place is called.
+// All of them are free and need no key. OpenStreetMap is the source behind all of
+// it: Photon reads its search index, Nominatim its addresses, and Overpass lists
+// what is actually named around the point — the lanes, the small streets, the
+// clinics and the shops. Google's map has far more detail in rural Tamil Nadu, but
+// its geocoding is a paid service, so this is what can be had for nothing.
+//
+// A town, a district and a pincode alone are not a place somebody can be found at,
+// so the line carries the house number, the street, the lane and the area whenever
+// OSM has them, and the nearest named place is shown beside it. When no service
+// answers, the point itself and the area he is in are kept, and he can type the
+// rest: the address is always editable.
 
 export type Spot = {
   lat: number;
@@ -21,18 +26,8 @@ function withTimeout(url: string, ms: number, init?: RequestInit): Promise<Respo
   return fetch(url, { ...init, headers, signal: ctl.signal }).finally(() => clearTimeout(timer));
 }
 
-// "Ramanathapuram" as a place name inside the town it is in says nothing, and a
-// pincode on its own is not a place either: those are dropped, not repeated.
-function generic(part: string, town: string, postcode: string) {
-  const low = part.toLowerCase().trim();
-  if (!low) return true;
-  if (low === town.toLowerCase() || low === postcode.toLowerCase()) return true;
-  if (/^\d{5,6}$/.test(low)) return true;
-  return false;
-}
-
-// A part already said inside an earlier part ("Rasi Clinic, Ramanathapuram" then
-// "Ramanathapuram") is not said again: the line has to read like one address.
+// A part already said inside an earlier part ("Anantham Silks" then "Anantham
+// silks, Ramanathapuram") is not said again: the line has to read like one address.
 function joinTight(parts: (string | null | undefined)[]) {
   const kept: string[] = [];
   parts
@@ -46,41 +41,19 @@ function joinTight(parts: (string | null | undefined)[]) {
   return kept.join(", ");
 }
 
-function join(parts: (string | null | undefined)[]) {
-  return parts
-    .map((p) => (p ?? "").trim())
-    .filter(Boolean)
-    .filter((p, i, all) => all.indexOf(p) === i)
-    .join(", ");
+// "Ramanathapuram" as a place name inside the town it is in says nothing, and a
+// pincode on its own is not a place either: those are dropped, not repeated.
+function generic(part: string, town: string, postcode: string) {
+  const low = part.toLowerCase().trim();
+  if (!low) return true;
+  if (low === town.toLowerCase() || low === postcode.toLowerCase()) return true;
+  if (/^\d{5,6}$/.test(low)) return true;
+  return false;
 }
 
-type Nominatim = {
-  display_name?: string;
-  address?: Record<string, string>;
-};
-
-async function fromNominatim(lat: number, lng: number): Promise<string> {
-  const url =
-    "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1" +
-    `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
-  const res = await withTimeout(url, 7000);
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const body = (await res.json()) as Nominatim;
-  const a = body.address ?? {};
-  // The nearest named place wins over a bare road: "Schwartz School, NH 49" is
-  // where a person is, "NH 49" alone is not.
-  const line = join([
-    a.amenity ?? a.shop ?? a.tourism ?? a.leisure ?? a.building,
-    a.house_number,
-    a.road ?? a.pedestrian ?? a.footway ?? a.residential,
-    a.neighbourhood ?? a.quarter,
-    a.suburb ?? a.village ?? a.hamlet,
-    a.town ?? a.city,
-    a.postcode,
-  ]);
-  if (line) return line;
-  return (body.display_name ?? "").trim();
-}
+// One service's answer: the address parts, narrow to wide, and the nearest named
+// place it knows, kept apart so it can be shown on its own line.
+type Found = { parts: string[]; place: string };
 
 type PhotonFeature = {
   properties?: {
@@ -92,22 +65,16 @@ type PhotonFeature = {
     city?: string;
     county?: string;
     postcode?: string;
-    osm_key?: string;
-    osm_value?: string;
   };
 };
 
-// Photon reads the same OpenStreetMap data but answers with the nearest named
-// thing and its street, which is exactly the level a delivery or a worker needs.
-async function fromPhoton(lat: number, lng: number): Promise<string> {
+async function fromPhoton(lat: number, lng: number): Promise<Found> {
   const url =
     "https://photon.komoot.io/reverse?lang=en" +
     `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&limit=4`;
   const res = await withTimeout(url, 7000);
   if (!res.ok) throw new Error("HTTP " + res.status);
   const body = (await res.json()) as { features?: PhotonFeature[] };
-  // The nearest feature that carries a name or a street is the one used: the very
-  // nearest can be the town itself, which tells nobody where the door is.
   for (const f of body.features ?? []) {
     const p = f.properties;
     if (!p) continue;
@@ -116,17 +83,53 @@ async function fromPhoton(lat: number, lng: number): Promise<string> {
     const name = (p.name ?? "").trim();
     const street = [p.housenumber, p.street].filter(Boolean).join(" ").trim();
     if (!name && !street) continue;
-    if (name && generic(name, town, postcode) && !street) continue;
-    const line = joinTight([
-      name && !generic(name, town, postcode) ? name : "",
-      street,
-      p.locality ?? p.district,
-      town,
-      postcode,
-    ]);
-    if (line) return line;
+    const parts = joinTight([street, p.locality ?? p.district, town, postcode])
+      .split(", ")
+      .filter(Boolean);
+    const place = name && !generic(name, town, postcode) ? name : "";
+    if (parts.length === 0 && !place) continue;
+    return { parts, place };
   }
-  return "";
+  return { parts: [], place: "" };
+}
+
+type Nominatim = {
+  display_name?: string;
+  name?: string;
+  address?: Record<string, string>;
+};
+
+async function fromNominatim(lat: number, lng: number): Promise<Found> {
+  const url =
+    "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&layer=address,poi" +
+    `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+  const res = await withTimeout(url, 7000);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const body = (await res.json()) as Nominatim;
+  const a = body.address ?? {};
+  const town = (a.town ?? a.city ?? a.village ?? a.municipality ?? "").trim();
+  const postcode = (a.postcode ?? "").trim();
+  const street = [a.house_number, a.road ?? a.pedestrian ?? a.footway ?? a.residential ?? a.path]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const parts = joinTight([
+    street,
+    a.neighbourhood ?? a.quarter,
+    a.suburb,
+    a.village ?? a.hamlet,
+    town,
+    postcode,
+  ])
+    .split(", ")
+    .filter(Boolean);
+  const named = (a.amenity ?? a.shop ?? a.tourism ?? a.leisure ?? a.building ?? body.name ?? "").trim();
+  const place = named && !generic(named, town, postcode) ? named : "";
+  if (parts.length === 0 && !place) {
+    const fallback = (body.display_name ?? "").trim();
+    if (fallback) return { parts: [fallback], place: "" };
+  }
+  return { parts, place };
 }
 
 type BigData = {
@@ -136,20 +139,29 @@ type BigData = {
   postcode?: string;
 };
 
-async function fromBigDataCloud(lat: number, lng: number): Promise<string> {
+async function fromBigDataCloud(lat: number, lng: number): Promise<Found> {
   const url =
     "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en" +
     `&latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}`;
   const res = await withTimeout(url, 7000);
   if (!res.ok) throw new Error("HTTP " + res.status);
   const body = (await res.json()) as BigData;
-  return join([body.locality, body.city, body.postcode]);
+  const parts = joinTight([body.locality, body.city, body.postcode])
+    .split(", ")
+    .filter(Boolean);
+  return { parts, place: "" };
 }
 
 // What is actually around the point, by name: the lanes, the small streets and the
-// named places OSM knows. This is what a single reverse-geocode answer leaves out,
+// named places OSM knows. A single reverse-geocode answer leaves all of this out,
 // and in a small town it is often the only local detail there is.
-type OverpassNode = { type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
+type OverpassNode = {
+  type: string;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+};
 
 function metres(lat1: number, lng1: number, lat2: number, lng2: number) {
   const dLat = (lat2 - lat1) * 111320;
@@ -198,7 +210,7 @@ export type AddressResult = {
   text: string;
   source: "photon" | "nominatim" | "bigdata" | "none";
   notes: string[];
-  near?: { lanes: string[]; places: string[] };
+  near: { lanes: string[]; places: string[] };
 };
 
 export async function addressForDetailed(lat: number, lng: number): Promise<AddressResult> {
@@ -207,22 +219,29 @@ export async function addressForDetailed(lat: number, lng: number): Promise<Addr
   try {
     near = await nearbyNames(lat, lng);
   } catch (e) {
-    notes.push("overpass: " + (e instanceof Error ? e.message : "failed"));
+    const why = e instanceof Error ? e.message : "failed";
+    notes.push("overpass: " + why);
+    console.warn("[locate] overpass failed for " + lat + "," + lng + " — " + why);
   }
-  const sources: [AddressResult["source"], (la: number, ln: number) => Promise<string>][] = [
+
+  const sources: [AddressResult["source"], (la: number, ln: number) => Promise<Found>][] = [
     ["photon", fromPhoton],
     ["nominatim", fromNominatim],
     ["bigdata", fromBigDataCloud],
   ];
+
   for (const [name, ask] of sources) {
     try {
-      const text = await ask(lat, lng);
-      if (text) {
-        // The named lanes around the point go in front of the town: they are the
-        // part a person recognises, and the part the geocoder alone never says.
-        const withLanes = near.lanes.length ? joinTight([text.split(", ")[0], ...near.lanes.slice(0, 2), text]) : text;
-        return { text: withLanes, near, source: name, notes };
-      }
+      const found = await ask(lat, lng);
+      const places = [found.place, ...near.places]
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .filter((p, i, all) => all.findIndex((x) => x.toLowerCase() === p.toLowerCase()) === i)
+        .slice(0, 3);
+      // The named lane he is standing on belongs in the line, right after the house
+      // number and the road: that is the part he reads and recognises.
+      const text = joinTight([found.parts[0], ...near.lanes.slice(0, 2), ...found.parts.slice(1)]);
+      if (text) return { text, near: { lanes: near.lanes, places }, source: name, notes };
       notes.push(name + ": no name for this point");
     } catch (e) {
       const why = e instanceof Error ? e.message : "failed";
@@ -240,8 +259,8 @@ export async function addressFor(lat: number, lng: number): Promise<string> {
   return (await addressForDetailed(lat, lng)).text;
 }
 
-// The line a person can still use when no service answers: the exact point and
-// the area he already told us he is in.
+// The line a person can still use when no service answers: the exact point and the
+// area he already told us he is in.
 export function fallbackAddress(lat: number, lng: number, near: string) {
   const point = lat.toFixed(5) + ", " + lng.toFixed(5);
   return near ? point + " · " + near : point;
@@ -249,8 +268,8 @@ export function fallbackAddress(lat: number, lng: number, near: string) {
 
 export type LocateError = "off" | "denied" | "timeout" | "unknown";
 
-// The phone's own place, once. A refusal comes back as a reason the screen can
-// put into words, never as a thrown error.
+// The phone's own place, once. A refusal comes back as a reason the screen can put
+// into words, never as a thrown error.
 export function currentSpot(): Promise<{ ok: true; spot: Spot } | { ok: false; reason: LocateError }> {
   return new Promise((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {

@@ -314,11 +314,23 @@ function WorkerProfile({
             <p className="sub" style={{ margin: "2px 0 0" }}>Still needed: {missing.join(", ")}.</p>
           </div>
         )}
-        <button className="ghost" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit my profile"}</button>
       </div>
 
-      {onOpenSettings && (
-        <div className="prof-actions">
+      {/* Edit and Settings are the same kind of action, so they are the same kind of
+          icon, the same size, side by side — here and on every other profile. */}
+      <div className="prof-actions">
+        <button
+          className="prof-act"
+          aria-label={editing ? "Close" : "Edit my profile"}
+          onClick={() => setEditing(!editing)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16z" />
+            <path d="M13.5 6.5l4 4" />
+          </svg>
+          <span>{editing ? "Close" : "Edit my profile"}</span>
+        </button>
+        {onOpenSettings && (
           <button className="prof-act" aria-label="Settings" onClick={onOpenSettings}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="3.2" />
@@ -326,8 +338,8 @@ function WorkerProfile({
             </svg>
             <span>Settings</span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {pendingMain && (
         <CropSheet
@@ -833,9 +845,7 @@ function OpenWork({
               )}
               {j.rate_per_person ? (
                 <div className="meta" style={{ marginTop: 4, fontWeight: 600 }}>
-                  {j.total_amount
-                    ? `Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people · Total ₹${Number(j.total_amount).toLocaleString("en-IN")}`
-                    : `Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}
+                  {`Your pay ₹${Number(j.rate_per_person).toLocaleString("en-IN")} · ${j.people_needed} people for this event`}
                 </div>
               ) : null}
               {/* Same line as on Points: no fare says so instead of vanishing. */}
