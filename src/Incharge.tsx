@@ -322,6 +322,9 @@ export function ServicePoints({
   const [editing, setEditing] = useState<Job | null>(null);
   const [askDelete, setAskDelete] = useState<Job | null>(null);
   const [askReopen, setAskReopen] = useState<Job | null>(null);
+  // The key never leaves on one tap: the tap opens the question, and the key goes
+  // only when he says yes.
+  const [askKeyGive, setAskKeyGive] = useState<{ job: Job; inch: InchargeCard } | null>(null);
   // A few of my own posts taken away together: the per-post Delete stays as it is.
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -719,6 +722,7 @@ export function ServicePoints({
     if (data === "not_incharge") return setErr("That person is not an incharge.");
     if (data === "exists") return setErr("This work already carries a key.");
     setKeyFor(null);
+    setAskKeyGive(null);
     setSaved("Key given to " + (inch.full_name || "the incharge") + ". He accepts it, then the work is his.");
     void load();
   };
@@ -1129,7 +1133,15 @@ export function ServicePoints({
             {incharges
               .filter((i) => !keyFor.district_id || i.district_id === keyFor.district_id)
               .map((i) => (
-                <button key={i.id} disabled={busy} onClick={() => void giveKey(keyFor, i)}>
+                <button
+                  key={i.id}
+                  disabled={busy}
+                  onClick={() => {
+                    const job = keyFor;
+                    setKeyFor(null);
+                    setAskKeyGive({ job, inch: i });
+                  }}
+                >
                   {(i.full_name || "Incharge") +
                     (i.area ? " · " + i.area : "") +
                     (i.stars > 0 ? " ★" + i.stars : "")}
@@ -1172,6 +1184,23 @@ export function ServicePoints({
             </button>
             <button className="ghost" onClick={() => setAskBulk(false)}>
               Keep them
+            </button>
+          </div>
+        </div>
+      )}
+
+      {askKeyGive && (
+        <div className="sheet" onClick={() => setAskKeyGive(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>{`Give the key to ${askKeyGive.inch.full_name || "this incharge"}?`}</h3>
+            <p className="sub" style={{ marginTop: 4 }}>
+              {`${askKeyGive.job.work} · ${prettyDate(askKeyGive.job.work_date)}`}
+            </p>
+            <button disabled={busy} onClick={() => void giveKey(askKeyGive.job, askKeyGive.inch)}>
+              {busy ? "Sending…" : "Give the key"}
+            </button>
+            <button className="ghost" onClick={() => setAskKeyGive(null)}>
+              Cancel
             </button>
           </div>
         </div>
