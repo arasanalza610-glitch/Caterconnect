@@ -16,7 +16,9 @@ export function AuthScreen({
   recovery?: boolean;
   onRecoveryDone?: () => void;
 } = {}) {
-  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
+  // A brand-new person opens on the sign-up form; someone who already has an account
+  // is one tap away on "Already have an account? Log in".
+  const [mode, setMode] = useState<"in" | "up" | "reset">(recovery ? "in" : "up");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
