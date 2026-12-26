@@ -91,6 +91,7 @@ export function PostsScreen({
   focusPost,
   ownList,
   notMine,
+  allCustomers,
 }: {
   profile: Profile;
   districts: District[];
@@ -100,6 +101,8 @@ export function PostsScreen({
   // My posts: his own list, where a post stays after its day is over.
   ownList?: boolean;
   notMine?: boolean;
+  // A customer's Home: every customer's posts together, his own among them.
+  allCustomers?: boolean;
   onlyDistricts?: number[];
   // The post a notification opened, which is shown first and ringed.
   focusPost?: string | null;
@@ -142,7 +145,7 @@ export function PostsScreen({
   const [editing, setEditing] = useState("");
   // A customer post is for the agents, and a customer keeps his own posts on his Work
   // page: an agent reads every post, a customer reads only his.
-  const mine = profile.role === "customer";
+  const mine = profile.role === "customer" && !allCustomers;
   // An incharge reads the customers' posts to see what work is coming, and he reads
   // them without a number and without a Message: the customer's contact belongs to the
   // agent who takes the post, never to the incharge.
@@ -630,7 +633,7 @@ export function PostsScreen({
 
       {/* The list is what he opens: the form comes from this button, never by itself,
           and only once: the feed below it never carries a second one. */}
-      {profile.role === "customer" && !picking && !notMine && (
+      {profile.role === "customer" && !picking && !notMine && !allCustomers && (
         <button style={{ marginBottom: 10 }} onClick={() => setWriting(true)}>
           + Create post
         </button>
