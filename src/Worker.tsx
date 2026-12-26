@@ -363,7 +363,6 @@ function OpenWork({
   profile,
   districts,
   canVote = true,
-  onOpenProfile,
   focusJob,
   homeFeed,
 }: {
@@ -817,19 +816,6 @@ function OpenWork({
         </div>
       )}
 
-      {onOpenProfile && canVote && (
-        <div className="card" style={{ marginTop: 14 }}>
-          <h2>Your worker profile</h2>
-          <p className="sub" style={{ marginBottom: 8 }}>
-            {profile.age && profile.area && profile.avatar_url
-              ? "Your worker profile is ready. Your name, photo, place and work show here and to the incharge."
-              : "You do not have a worker profile yet. Create it once and it is your own profile, the same one everywhere."}
-          </p>
-          <button className="small" onClick={onOpenProfile}>
-            {profile.age && profile.area ? "Edit my worker profile" : "Create my worker profile"}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
