@@ -411,7 +411,9 @@ export function ServicePoints({
       .or(`owner_id.eq.${profile.id},claimed_by.eq.${profile.id}`)
       .order("work_date", { ascending: false })
       .limit(100);
-    setMine((data as Job[]) ?? []);
+    // My posts is the work this role made, plus the work this person took: another
+    // role of the same account made its own posts and keeps them in its own My posts.
+    setMine(((data as Job[]) ?? []).filter((j) => mineByRole(j, profile) || j.claimed_by === profile.id));
     // The event address of each point, for the points this person runs.
     const ids = ((data as Job[]) ?? []).map((j) => j.id);
     if (ids.length > 0) {
