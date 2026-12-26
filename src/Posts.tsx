@@ -741,7 +741,9 @@ export function PostsScreen({
                   Message the agent
                 </button>
               )}
-              {p.customer_id === profile.id && (
+              {/* Only the man who posted it, and only while he is in the role he
+                  posted it from: a customer's post is his own to take away. */}
+              {p.customer_id === profile.id && profile.role === "customer" && (
                 <button className="ghost" style={{ marginTop: 10 }} onClick={() => setMenu(p)}>
                   Delete this post
                 </button>

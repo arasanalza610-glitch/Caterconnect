@@ -794,7 +794,7 @@ export function ServicePoints({
                 <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
                   {opened ? "\u2303" : "\u2304"}
                 </span>
-                {j.owner_id === profile.id && (
+                {j.owner_id === profile.id && (!j.created_by_role || j.created_by_role === profile.role) && (
                   <button
                     className="link tiny"
                     style={{ width: "auto", margin: 0 }}
