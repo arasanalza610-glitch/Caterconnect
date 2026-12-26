@@ -9,6 +9,7 @@ import { CropSheet } from "./Crop";
 import { ROLE_LABEL } from "./types";
 import type { District, Job, Profile, Role } from "./types";
 import { Thread } from "./Messages";
+import { currentSpot, type Spot } from "./Locate";
 
 
 export function WorkerHome({
@@ -77,6 +78,17 @@ function WorkerProfile({
   const [age, setAge] = useState(profile.age ? String(profile.age) : "");
   const [districtIds, setDistrictIds] = useState<number[]>(viewDistricts(profile));
   const [area, setArea] = useState(profile.area ?? "");
+  // One address box, the same as every other role has: door number, street and
+  // landmark in a line, filled by the phone's own place when he taps for it.
+  const [address, setAddress] = useState(
+    [profile.address_door, profile.address_text, profile.address_landmark].filter(Boolean).join(", ")
+  );
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
+    profile.lat != null && profile.lng != null ? { lat: Number(profile.lat), lng: Number(profile.lng) } : null
+  );
+  const [pendingSpot, setPendingSpot] = useState<Spot | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locErr, setLocErr] = useState<"" | "off" | "denied" | "timeout" | "unknown" | "noaddress">("");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [skills, setSkills] = useState(profile.skills ?? "");
   const [experience, setExperience] = useState(profile.experience ?? "");
@@ -148,6 +160,25 @@ function WorkerProfile({
     }
   };
 
+  const locate = async () => {
+    setLocating(true);
+    setLocErr("");
+    setPendingSpot(null);
+    const out = await currentSpot();
+    setLocating(false);
+    if (!out.ok) return setLocErr(out.reason);
+    if (!out.spot.text) setLocErr("noaddress");
+    setPendingSpot(out.spot);
+  };
+
+  const keepSpot = () => {
+    if (!pendingSpot) return;
+    if (pendingSpot.text) setAddress(pendingSpot.text);
+    setCoords({ lat: pendingSpot.lat, lng: pendingSpot.lng });
+    setPendingSpot(null);
+    setLocErr("");
+  };
+
   const save = async () => {
     setErr("");
     setSaved("");
@@ -166,6 +197,11 @@ function WorkerProfile({
       phone: string | null;
       skills: string | null;
       experience: string | null;
+      address_text: string | null;
+      address_door: string | null;
+      address_landmark: string | null;
+      lat: number | null;
+      lng: number | null;
       avatar_url: string;
       photo_ok: boolean;
       role?: string;
@@ -178,6 +214,11 @@ function WorkerProfile({
       phone: phone.trim() || null,
       skills: skills.trim() || null,
       experience: experience.trim() || null,
+      address_text: address.trim() || null,
+      address_door: null,
+      address_landmark: null,
+      lat: coords?.lat ?? null,
+      lng: coords?.lng ?? null,
       avatar_url: avatar,
       photo_ok: photoOk,
     };
@@ -338,6 +379,49 @@ function WorkerProfile({
           <DistrictPicker districts={districts} value={districtIds} onChange={setDistrictIds} />
           <label>Area or town</label>
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Area" />
+          <label>Address</label>
+          <textarea
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Door number, street, area, landmark"
+          />
+          {pendingSpot ? (
+            <div className="card" style={{ background: "var(--card)", padding: 12, marginTop: 8 }}>
+              <div style={{ fontWeight: 700 }}>Is this the right place?</div>
+              <div style={{ marginTop: 6 }}>{pendingSpot.text || "The map could not name this place."}</div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button type="button" className="ghost" disabled={locating} onClick={() => void locate()}>
+                  Try again
+                </button>
+                <button type="button" disabled={locating} onClick={keepSpot}>
+                  Yes, this is it
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="ghost"
+              style={{ marginTop: 8 }}
+              disabled={locating}
+              onClick={() => void locate()}
+            >
+              {locating ? "Finding your place…" : coords ? "Set location again" : "Use my current location"}
+            </button>
+          )}
+          {locErr && (
+            <p className="sub" style={{ margin: "8px 0 0", color: "#fca5a5" }}>
+              {locErr === "denied"
+                ? "Location is not allowed for this app. Turn it on for the browser, or type the address above."
+                : locErr === "off"
+                  ? "This phone has no location. Type the address above."
+                  : locErr === "timeout"
+                    ? "The phone took too long to find the place. Try again, or type the address above."
+                    : locErr === "noaddress"
+                      ? "The map could not name this place. Type the street above, or try again."
+                      : "The place could not be read. Try again, or type the address above."}
+            </p>
+          )}
           <label>What work you do</label>
           <input value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="Serving, kitchen help, vessel washing" />
           <label>Experience</label>
