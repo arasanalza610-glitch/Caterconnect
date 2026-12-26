@@ -9,7 +9,7 @@ import { CropSheet } from "./Crop";
 import { ROLE_LABEL } from "./types";
 import type { District, Job, Profile, Role } from "./types";
 import { Thread } from "./Messages";
-import { addressFor, currentSpot, type Spot } from "./Locate";
+import { addressFor, currentSpot, fallbackAddress, type Spot } from "./Locate";
 import { SpotMap } from "./SpotMap";
 import { SpotPicker } from "./SpotPicker";
 
@@ -190,7 +190,7 @@ function WorkerProfile({
 
   const keepSpot = () => {
     if (!pendingSpot) return;
-    if (pendingSpot.text) setAddress(pendingSpot.text);
+    setAddress(pendingSpot.text || fallbackAddress(pendingSpot.lat, pendingSpot.lng, [area, districts.find((d) => d.id === (districtIds[0] ?? -1))?.name].filter(Boolean).join(", ")));
     setCoords({ lat: pendingSpot.lat, lng: pendingSpot.lng });
     setLastSpot(pendingSpot);
     setPendingSpot(null);
@@ -415,7 +415,9 @@ function WorkerProfile({
           {pendingSpot ? (
             <div className="card" style={{ background: "var(--card)", padding: 12, marginTop: 8 }}>
               <div style={{ fontWeight: 700 }}>Is this the right place?</div>
-              <div style={{ marginTop: 6 }}>{pendingSpot.text || "Reading the place…"}</div>
+              <div style={{ marginTop: 6 }}>
+                {pendingSpot.text || fallbackAddress(pendingSpot.lat, pendingSpot.lng, [area, districts.find((d) => d.id === (districtIds[0] ?? -1))?.name].filter(Boolean).join(", "))}
+              </div>
               <SpotMap lat={pendingSpot.lat} lng={pendingSpot.lng} onMove={(la, ln) => void movePin(la, ln)} />
               <div className="sub" style={{ margin: "6px 0 0", fontSize: 12 }}>
                 Drag the pin, or tap the map, to move it to the exact spot.
@@ -468,6 +470,7 @@ function WorkerProfile({
           {err && <p className="err">{err}</p>}
           {pickerOpen && (
             <SpotPicker
+              near={[area, districts.find((d) => d.id === (districtIds[0] ?? -1))?.name].filter(Boolean).join(", ")}
               start={pendingSpot ? { lat: pendingSpot.lat, lng: pendingSpot.lng } : coords}
               onCancel={() => setPickerOpen(false)}
               onUse={(spot) => {

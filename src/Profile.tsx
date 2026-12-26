@@ -8,7 +8,7 @@ import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { ROLE_LABEL, initials, starText, uploadPlainPhoto, uploadWorkerPhoto } from "./types";
 import { DistrictPicker, districtNames, viewDistricts } from "./Districts";
-import { addressFor, currentSpot, type Spot } from "./Locate";
+import { addressFor, currentSpot, fallbackAddress, type Spot } from "./Locate";
 import { SpotMap } from "./SpotMap";
 import { SpotPicker } from "./SpotPicker";
 import type { Business, District, Profile, Role } from "./types";
@@ -198,7 +198,7 @@ export function MyProfile({
 
   const keepSpot = () => {
     if (!pending) return;
-    if (pending.text) setAddress(pending.text);
+    setAddress(pending.text || fallbackAddress(pending.lat, pending.lng, [area, districtNames(districts, districtIds)].filter(Boolean).join(", ")));
     setCoords({ lat: pending.lat, lng: pending.lng });
     setLastSpot(pending);
     setPending(null);
@@ -348,7 +348,9 @@ export function MyProfile({
         {pending ? (
           <div className="card" style={{ background: "var(--card)", padding: 12, marginTop: 8 }}>
             <div style={{ fontWeight: 700 }}>Is this the right place?</div>
-            <div style={{ marginTop: 6 }}>{pending.text || "Reading the place…"}</div>
+            <div style={{ marginTop: 6 }}>
+              {pending.text || fallbackAddress(pending.lat, pending.lng, [area, districtNames(districts, districtIds)].filter(Boolean).join(", "))}
+            </div>
             <SpotMap lat={pending.lat} lng={pending.lng} onMove={(la, ln) => void movePin(la, ln)} />
             <div className="sub" style={{ margin: "6px 0 0", fontSize: 12 }}>
               Drag the pin, or tap the map, to move it to the exact spot.
@@ -408,6 +410,7 @@ export function MyProfile({
       {saved && <p className="ok">{saved}</p>}
       {pickerOpen && (
         <SpotPicker
+          near={[area, districtNames(districts, districtIds)].filter(Boolean).join(", ")}
           start={pending ? { lat: pending.lat, lng: pending.lng } : coords}
           onCancel={() => setPickerOpen(false)}
           onUse={(spot) => {

@@ -5,21 +5,27 @@
 // He taps or drags the pin, the address under it is read again for that point, and
 // "Use this point" keeps it.
 import { useEffect, useRef, useState } from "react";
-import { addressFor, type Spot } from "./Locate";
+import { addressForDetailed, fallbackAddress, type Spot } from "./Locate";
 import { SpotMap } from "./SpotMap";
 
 export function SpotPicker({
   start,
+  near,
   onCancel,
   onUse,
 }: {
   start: { lat: number; lng: number } | null;
+  // The area he is already in, so a point with no name still reads as a place.
+  near?: string;
   onCancel: () => void;
   onUse: (spot: Spot) => void;
 }) {
   const [pos, setPos] = useState<{ lat: number; lng: number }>(start ?? { lat: 13.0827, lng: 80.2707 });
   const [text, setText] = useState("");
   const [reading, setReading] = useState(true);
+  // A service that says nothing is not a dead end: the point itself is the answer,
+  // with the area he is in beside it, and he can type the rest.
+  const [named, setNamed] = useState(true);
   const seq = useRef(0);
 
   // No point to start from: the phone's own place is the best first look, and a
@@ -38,13 +44,14 @@ export function SpotPicker({
     const id = ++seq.current;
     setReading(true);
     const timer = setTimeout(async () => {
-      const found = await addressFor(pos.lat, pos.lng);
+      const found = await addressForDetailed(pos.lat, pos.lng);
       if (seq.current !== id) return;
-      setText(found);
+      setNamed(!!found.text);
+      setText(found.text || fallbackAddress(pos.lat, pos.lng, near ?? ""));
       setReading(false);
     }, 550);
     return () => clearTimeout(timer);
-  }, [pos]);
+  }, [pos, near]);
 
   return (
     <div className="picksheet" role="dialog" aria-label="Choose the exact spot">
@@ -58,8 +65,19 @@ export function SpotPicker({
         <div className="picksheet-map">
           <SpotMap lat={pos.lat} lng={pos.lng} onMove={(la, ln) => setPos({ lat: la, lng: ln })} />
         </div>
-        <div className="picksheet-addr">{reading ? "Reading the place…" : text || "The map could not name this place. Move the pin a little."}</div>
-        <button type="button" disabled={reading || !text} onClick={() => onUse({ lat: pos.lat, lng: pos.lng, text })}>
+        <div className="picksheet-addr">
+          {reading ? "Reading the place…" : text}
+          {!reading && !named && (
+            <div className="sub" style={{ marginTop: 4, fontSize: 12 }}>
+              The map service did not name this point. The pin's own position is kept — type the place above it if you want it named.
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          disabled={reading}
+          onClick={() => onUse({ lat: pos.lat, lng: pos.lng, text: text || fallbackAddress(pos.lat, pos.lng, near ?? "") })}
+        >
           Use this point
         </button>
       </div>

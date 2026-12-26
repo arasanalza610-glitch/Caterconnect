@@ -64,8 +64,8 @@ async function fromNominatim(lat: number, lng: number): Promise<string> {
   const url =
     "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1" +
     `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
-  const res = await withTimeout(url, 9000);
-  if (!res.ok) return "";
+  const res = await withTimeout(url, 7000);
+  if (!res.ok) throw new Error("HTTP " + res.status);
   const body = (await res.json()) as Nominatim;
   const a = body.address ?? {};
   // The nearest named place wins over a bare road: "Schwartz School, NH 49" is
@@ -104,8 +104,8 @@ async function fromPhoton(lat: number, lng: number): Promise<string> {
   const url =
     "https://photon.komoot.io/reverse?lang=en" +
     `&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&limit=4`;
-  const res = await withTimeout(url, 9000);
-  if (!res.ok) return "";
+  const res = await withTimeout(url, 7000);
+  if (!res.ok) throw new Error("HTTP " + res.status);
   const body = (await res.json()) as { features?: PhotonFeature[] };
   // The nearest feature that carries a name or a street is the one used: the very
   // nearest can be the town itself, which tells nobody where the door is.
@@ -141,23 +141,48 @@ async function fromBigDataCloud(lat: number, lng: number): Promise<string> {
   const url =
     "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en" +
     `&latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}`;
-  const res = await withTimeout(url, 9000);
-  if (!res.ok) return "";
+  const res = await withTimeout(url, 7000);
+  if (!res.ok) throw new Error("HTTP " + res.status);
   const body = (await res.json()) as BigData;
   return join([body.locality, body.city, body.postcode]);
 }
 
-// The address as the map services name it, or "" when neither could say.
-export async function addressFor(lat: number, lng: number): Promise<string> {
-  for (const ask of [fromPhoton, fromNominatim, fromBigDataCloud]) {
+// What each service said, so a screen that got nothing can say why and still go on.
+export type AddressResult = { text: string; source: "photon" | "nominatim" | "bigdata" | "none"; notes: string[] };
+
+export async function addressForDetailed(lat: number, lng: number): Promise<AddressResult> {
+  const notes: string[] = [];
+  const sources: [AddressResult["source"], (la: number, ln: number) => Promise<string>][] = [
+    ["photon", fromPhoton],
+    ["nominatim", fromNominatim],
+    ["bigdata", fromBigDataCloud],
+  ];
+  for (const [name, ask] of sources) {
     try {
       const text = await ask(lat, lng);
-      if (text) return text;
-    } catch {
-      // try the next one
+      if (text) return { text, source: name, notes };
+      notes.push(name + ": no name for this point");
+    } catch (e) {
+      const why = e instanceof Error ? e.message : "failed";
+      notes.push(name + ": " + why);
+      // A quiet line in the console: when a phone gets no place name, this says
+      // which service dropped it and why.
+      console.warn("[locate] " + name + " failed for " + lat + "," + lng + " — " + why);
     }
   }
-  return "";
+  return { text: "", source: "none", notes };
+}
+
+// The address as the map services name it, or "" when none could say.
+export async function addressFor(lat: number, lng: number): Promise<string> {
+  return (await addressForDetailed(lat, lng)).text;
+}
+
+// The line a person can still use when no service answers: the exact point and
+// the area he already told us he is in.
+export function fallbackAddress(lat: number, lng: number, near: string) {
+  const point = lat.toFixed(5) + ", " + lng.toFixed(5);
+  return near ? point + " · " + near : point;
 }
 
 export type LocateError = "off" | "denied" | "timeout" | "unknown";
