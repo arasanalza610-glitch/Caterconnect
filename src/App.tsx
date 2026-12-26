@@ -842,8 +842,9 @@ export default function App() {
           profile={profile}
           districts={districts}
           onMessage={(id, name, role) => {
-            setThreadWith({ id, name, role: role ?? "worker" });
+            // goTab clears the pending chat, so the chat is named after the tab is set.
             goTab("messages");
+            setThreadWith({ id, name, role: role ?? "worker" });
           }}
         />
       ) : activeTab === "points" ? (
