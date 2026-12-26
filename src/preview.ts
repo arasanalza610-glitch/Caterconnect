@@ -54,6 +54,8 @@ export function tabsForRole(role: Role): RoleTab[] {
   }
   return [
     { id: "home", label: "Home", icon: "home" },
+    // The people he deals with sit right after Home, the same slot every role has.
+    { id: "workers", label: "Team", icon: "users" },
     { id: "search", label: "Find caterers", hidden: true },
     // A customer writes a post for the agents; the list itself is theirs only.
     { id: "posts", label: "Posts", hidden: true },

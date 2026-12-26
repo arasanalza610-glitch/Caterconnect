@@ -853,6 +853,7 @@ export default function App() {
             districts={districts}
             startWriting={createIntent === "post"}
             embedded
+            ownList
             onStartDone={() => setCreateIntent(null)}
           />
         ) : workerPoints ? (

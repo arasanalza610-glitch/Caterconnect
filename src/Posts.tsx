@@ -84,12 +84,15 @@ export function PostsScreen({
   onStartDone,
   onlyDistricts,
   focusPost,
+  ownList,
 }: {
   profile: Profile;
   districts: District[];
   startWriting?: boolean;
   onStartDone?: () => void;
   embedded?: boolean;
+  // My posts: his own list, where a post stays after its day is over.
+  ownList?: boolean;
   onlyDistricts?: number[];
   // The post a notification opened, which is shown first and ringed.
   focusPost?: string | null;
@@ -125,6 +128,10 @@ export function PostsScreen({
   // His own post: the three dots open Edit and Delete.
   const [menu, setMenu] = useState<Post | null>(null);
   const [askDelete, setAskDelete] = useState<Post | null>(null);
+  // Select a few of his own posts and take them all away in one go.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [askBulk, setAskBulk] = useState(false);
   const [editing, setEditing] = useState("");
   // A customer post is for the agents, and a customer keeps his own posts on his Work
   // page: an agent reads every post, a customer reads only his.
@@ -171,15 +178,18 @@ export function PostsScreen({
     // Work whose day is over leaves every list, the customer's own included: the
     // post is not deleted, it simply stops being offered.
     await supabase.rpc("close_past_posts");
+    // A post whose day is over leaves every list except the one it belongs to: it
+    // stays in his own My posts so he can delete it, and nowhere else.
+    const live = base
+      .gt("expires_at", new Date().toISOString())
+      .eq("status", "open")
+      // Work whose day is over is done, whatever its expiry says.
+      .gte("event_date", istToday());
     const { data, error } = await (mine
-      ? // His own posts stay in his list after the day is over, so an old one can be
-        // deleted when he wants. They are marked Closed.
-        base.eq("customer_id", profile.id)
-      : base
-          .gt("expires_at", new Date().toISOString())
-          .eq("status", "open")
-          // Work whose day is over is done, whatever its expiry says.
-          .gte("event_date", istToday())
+      ? ownList
+        ? base.eq("customer_id", profile.id)
+        : live.eq("customer_id", profile.id)
+      : live
     )
       .order("created_at", { ascending: false })
       .limit(100);
@@ -244,6 +254,24 @@ export function PostsScreen({
     setErr("");
     const { error } = await supabase.from("customer_posts").delete().eq("id", post.id).eq("customer_id", profile.id);
     if (error) return setErr(error.message);
+    await load();
+  };
+
+  // One tap for the whole selection: the same rows the per-post Delete takes away.
+  const removeMany = async () => {
+    if (picked.length === 0) return;
+    setBusy(true);
+    setErr("");
+    const { error } = await supabase
+      .from("customer_posts")
+      .delete()
+      .in("id", picked)
+      .eq("customer_id", profile.id);
+    setBusy(false);
+    setAskBulk(false);
+    if (error) return setErr(error.message);
+    setPicking(false);
+    setPicked([]);
     await load();
   };
 
@@ -522,6 +550,17 @@ export function PostsScreen({
         </div>
       )}
 
+      {askBulk && (
+        <div className="sheet" onClick={() => setAskBulk(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Delete {picked.length} post{picked.length === 1 ? "" : "s"}?</h3>
+            <p className="sub" style={{ marginTop: 4 }}>The agents will not see them any more. This cannot be undone.</p>
+            <button disabled={busy} onClick={() => void removeMany()}>Delete</button>
+            <button className="ghost" onClick={() => setAskBulk(false)}>Keep them</button>
+          </div>
+        </div>
+      )}
+
       {askDelete && (
         <div className="sheet" onClick={() => setAskDelete(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
@@ -537,10 +576,32 @@ export function PostsScreen({
 
 
       {/* The list is what he opens: the form comes from this button, never by itself. */}
-      {profile.role === "customer" && (
+      {profile.role === "customer" && !picking && (
         <button style={{ marginBottom: 10 }} onClick={() => setWriting(true)}>
           + Create post
         </button>
+      )}
+      {/* His own posts, taken away a few at a time: the per-post Delete is still there. */}
+      {profile.role === "customer" && ownList && shown.length > 0 && (
+        <div className="row" style={{ marginBottom: 10 }}>
+          {!picking ? (
+            <button className="ghost" onClick={() => { setPicking(true); setPicked([]); }}>
+              Select posts
+            </button>
+          ) : (
+            <>
+              <button
+                disabled={picked.length === 0}
+                onClick={() => setAskBulk(true)}
+              >
+                {picked.length === 0 ? "Delete" : `Delete ${picked.length}`}
+              </button>
+              <button className="ghost" onClick={() => { setPicking(false); setPicked([]); }}>
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
       )}
       {err && <p className="err">{err}</p>}
       {sent && !canRead && <p className="ok">Post sent to the agents.</p>}
@@ -575,9 +636,23 @@ export function PostsScreen({
         <div className={p.id === focusPost ? "card focus-card" : "card"} key={p.id}>
           {/* Small by default: the number, the work and the day. The rest of the card
               opens on a tap. */}
-          <div onClick={() => setOpenPost(opened ? null : p.id)} style={{ cursor: "pointer" }}>
+          <div
+            onClick={() => {
+              if (picking) {
+                setPicked((was) => (was.includes(p.id) ? was.filter((x) => x !== p.id) : [...was, p.id]));
+                return;
+              }
+              setOpenPost(opened ? null : p.id);
+            }}
+            style={{ cursor: "pointer" }}
+          >
             <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
               <h2 style={{ marginBottom: 2, flex: 1 }}>
+                {picking && (
+                  <span style={{ color: picked.includes(p.id) ? "var(--brand)" : "var(--muted)" }}>
+                    {picked.includes(p.id) ? "\u2611" : "\u2610"}{" "}
+                  </span>
+                )}
                 <LockIcon shut={!!p.locked_by} />{" "}
                 <span className="post-no">{postNo(p)}</span> {p.event}
               </h2>
