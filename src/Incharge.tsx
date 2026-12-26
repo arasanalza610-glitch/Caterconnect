@@ -923,7 +923,7 @@ export function ServicePoints({
                 )}
                 {!closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => void closeJob(j)}>
-                    Close this point
+                    Close this post
                   </button>
                 )}
               </div>

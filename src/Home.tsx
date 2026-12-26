@@ -257,13 +257,11 @@ export function HomeScreen({
           customer's post. His own posts stay in My posts. */}
       {isCustomer && (
         <div style={{ marginTop: 18 }}>
-          <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Posts</h2>
           <PostsScreen profile={profile} districts={districts} embedded notMine />
         </div>
       )}
       {isAgent && (
         <div style={{ marginTop: 18 }}>
-          <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Customer posts</h2>
           <PostsScreen
             profile={profile}
             districts={districts}

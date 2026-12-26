@@ -552,7 +552,7 @@ function OpenWork({
     if (data === "closed") return setErr("This work is closed.");
     // Only the work an agent passes down carries that key: another incharge's own point
     // is not his to take.
-    if (data === "not-agent-work") return setErr("Only the work an agent passes down can be taken. This point was written by an incharge.");
+    if (data === "not-agent-work") return setErr("Only the work an agent passes down can be taken. This post was written by an incharge.");
     if (data === "not-accepted") return setErr("Accept the agent's key first, then the work is yours to lock.");
     setSaved("This work is yours now. Other incharges still see it, marked taken, and cannot take it from you.");
     void load();
@@ -595,7 +595,7 @@ function OpenWork({
           {isWorkerRole && viewDistricts(profile).length === 0
             ? "Your profile has no district, so no work can reach you. Add your district in your profile."
             : isAgentRole
-            ? "You have not put up a point yet."
+            ? "You have not put up a post yet."
             : "No work is up right now."}
         </p>
       )}
