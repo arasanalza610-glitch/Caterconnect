@@ -16,18 +16,9 @@ export function Team({
   districts: District[];
   onMessage: (id: string, name: string) => void;
 }) {
-  // A customer deals with the agents: the workers' and the incharges' lists are not his.
-  const onlyAgents = profile.role === "customer";
-  const [pick, setPick] = useState<Pick>(onlyAgents ? "agents" : "workers");
+  // Every role sees the same three lists: the workers, the incharges and the agents.
+  const [pick, setPick] = useState<Pick>("workers");
   const label: Record<Pick, string> = { workers: "Workers", incharges: "Incharge", agents: "Agents" };
-  if (onlyAgents) {
-    return (
-      <div>
-        <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>Agents</h2>
-        <ContractorsList profile={profile} districts={districts} />
-      </div>
-    );
-  }
   return (
     <div>
       <div className="card" style={{ paddingTop: 10, paddingBottom: 10 }}>
