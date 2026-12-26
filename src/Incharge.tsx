@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { clearForm, draftKey, getForm, setForm } from "./drafts";
 import { inDistricts, viewDistricts } from "./Districts";
-import { addDays, initials, isPast, istToday, prettyDate, starText } from "./types";
+import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS } from "./types";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
 
 
@@ -11,11 +11,13 @@ export function InchargeWorkers({
   profile,
   districts,
   onMessage,
+  search = "",
 }: {
   profile: Profile;
   districts: District[];
   // The chat is its own screen: this opens Messages on that person.
   onMessage: (id: string, name: string) => void;
+  search?: string;
 }) {
   const preview = false;
   const [rows, setRows] = useState<WorkerCard[]>([]);
@@ -184,7 +186,12 @@ export function InchargeWorkers({
       {!loading && rows.length === 0 && <p className="empty">No workers in this district yet.</p>}
 
       <div className="list" style={{ paddingBottom: 96 }}>
-        {rows.map((w) => (
+        {rows
+          .filter((w) => {
+            const q = search.trim().toLowerCase();
+            return !q || (w.full_name || "").toLowerCase().includes(q);
+          })
+          .map((w) => (
           <div
             className="item worker"
             key={w.id}
@@ -317,6 +324,8 @@ export function ServicePoints({
   const [askDelete, setAskDelete] = useState<Job | null>(null);
 
   const [workDate, setWorkDate] = useState(addDays(istToday(), 1));
+  // Morning, Afternoon, Evening or Night: one choice, never free text.
+  const [timeSlot, setTimeSlot] = useState("");
   const [people, setPeople] = useState("");
   const [area, setArea] = useState(profile.area ?? "");
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
@@ -490,6 +499,7 @@ export function ServicePoints({
     setBusy(true);
     const fields = {
       work_date: workDate,
+      time_slot: timeSlot || null,
       people_needed: Number(people),
       district_id: districtForSave,
       area: area.trim() || null,
@@ -552,6 +562,7 @@ export function ServicePoints({
     setSaved("");
     setEditing(j);
     setWorkDate(j.work_date);
+    setTimeSlot(j.time_slot ?? "");
     setPeople(String(j.people_needed));
     setArea(j.area);
     setEventAddress(addresses[j.id] ?? "");
@@ -706,6 +717,20 @@ export function ServicePoints({
         <></>
         <label>Work date</label>
         <input type="date" value={workDate} min={istToday()} onChange={(e) => setWorkDate(e.target.value)} />
+        <label>Time</label>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          {TIME_SLOTS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={"chip" + (timeSlot === t ? " on" : "")}
+              style={{ width: "auto" }}
+              onClick={() => setTimeSlot(timeSlot === t ? "" : t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
         <div className="row">
           <div>
             <label>Head count, workers needed</label>
@@ -812,7 +837,7 @@ export function ServicePoints({
                   onClick={() => setOpenCard(opened ? null : j.id)}
                   style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1, cursor: "pointer" }}
                 >
-                  {prettyDate(j.work_date)}
+                  {[prettyDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
                 </div>
                 <span className="tag" style={{ color: "var(--muted)", cursor: "pointer" }} onClick={() => setOpenCard(opened ? null : j.id)}>
                   {opened ? "\u2303" : "\u2304"}
@@ -903,7 +928,7 @@ export function ServicePoints({
                 style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}
                 href={whatsappShare([
                   `heartyhands · ${j.work}`,
-                  prettyDate(j.work_date),
+                  [prettyDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · "),
                   [j.area, districtName(j.district_id)].filter(Boolean).join(", "),
                   addresses[j.id] ? `Place: ${addresses[j.id]}` : "",
                   `${j.people_needed} people`,

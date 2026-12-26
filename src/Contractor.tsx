@@ -4,11 +4,18 @@ import { SERVICE_TYPES, initials, starText, uploadPhoto } from "./types";
 import { inDistricts, viewDistricts } from "./Districts";
 import type { Business, District, InchargeCard, Profile } from "./types";
 import { Thread } from "./Messages";
-import { openBusiness } from "./App";
 import { CoinPhoto } from "./CoinPhoto";
 
 
-export function InchargesBrowse({ profile, districts }: { profile: Profile; districts: District[] }) {
+// The Team search box: a name typed in filters the list to the people whose name
+// carries it. An empty box changes nothing.
+const named = <T,>(list: T[], search: string, name: (x: T) => string) => {
+  const q = search.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((x) => (name(x) || "").toLowerCase().includes(q));
+};
+
+export function InchargesBrowse({ profile, districts, search = "" }: { profile: Profile; districts: District[]; search?: string }) {
   const [rows, setRows] = useState<InchargeCard[]>([]);
   const [open, setOpen] = useState<InchargeCard | null>(null);
   const [showing, setShowing] = useState<InchargeCard | null>(null);
@@ -45,7 +52,7 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
       {!loading && rows.length === 0 && <p className="empty">No incharge in this district yet.</p>}
 
       <div className="list">
-        {rows.map((i) => (
+        {named(rows, search, (i) => i.full_name || "").map((i) => (
           <div className="item" key={i.id}>
             <button className="person-row" onClick={() => setShowing(i)} aria-label={"Open " + (i.full_name || "Incharge")}>
               {i.avatar_url ? (
@@ -128,7 +135,18 @@ export function InchargesBrowse({ profile, districts }: { profile: Profile; dist
 }
 
 // Every contractor on the platform, approved and open, with their page behind a tap.
-export function ContractorsList({ profile, districts }: { profile: Profile; districts: District[] }) {
+export function ContractorsList({
+  profile,
+  districts,
+  search = "",
+  onMessage,
+}: {
+  profile: Profile;
+  districts: District[];
+  search?: string;
+  // The chat is its own screen: this opens Messages on that person.
+  onMessage?: (id: string, name: string) => void;
+}) {
   const [rows, setRows] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -171,28 +189,35 @@ export function ContractorsList({ profile, districts }: { profile: Profile; dist
       {!loading && rows.length === 0 && <p className="empty">No contractor listed in this district yet.</p>}
 
       <div className="list">
-        {rows.map((b) => (
+        {named(rows, search, (b) => b.name || "").map((b) => (
+          // The same compact row the workers and the incharges get: the name, the
+          // place, and the two things he came to do, Call and Message.
           <div className="item" key={b.id}>
             {b.photos && b.photos.length > 0 && (
-              <div className="gallery">
-                {b.photos.slice(0, 3).map((ph) => (
-                  <img key={ph} src={ph} alt="" />
-                ))}
-              </div>
+              <img className="thumb" src={b.photos[0]} alt="" />
             )}
-            {b.is_platform && <span className="tag platform">heartyhands team</span>}
-            <h3>{b.name}</h3>
-            <div className="meta">
-              {[b.area, districts.find((d) => d.id === b.district_id)?.name].filter(Boolean).join(" · ")}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</b>
+                {b.is_platform && <span className="tag platform">heartyhands team</span>}
+              </div>
+              <div className="meta">
+                {[b.area, districts.find((d) => d.id === b.district_id)?.name].filter(Boolean).join(" · ")}
+              </div>
             </div>
-            <div>
-              {b.service_types?.map((t) => (
-                <span className="tag" key={t}>{t}</span>
-              ))}
-            </div>
-            <div className="row" style={{ marginTop: 8 }}>
-              {b.phone ? <a className="call" href={"tel:" + b.phone} style={{ flex: 1 }}>Call {b.phone}</a> : null}
-              <button className="ghost" onClick={() => openBusiness(b.id)}>Open page</button>
+            <div className="row" style={{ width: "auto", margin: 0 }}>
+              {b.phone ? (
+                <a className="call small" href={"tel:" + b.phone} style={{ width: "auto" }}>
+                  Call
+                </a>
+              ) : null}
+              <button
+                className="small"
+                style={{ width: "auto" }}
+                onClick={() => onMessage?.(b.owner_id, b.name)}
+              >
+                Message
+              </button>
             </div>
           </div>
         ))}

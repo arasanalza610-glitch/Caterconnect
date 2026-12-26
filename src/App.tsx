@@ -841,8 +841,8 @@ export default function App() {
         <Team
           profile={profile}
           districts={districts}
-          onMessage={(id, name) => {
-            setThreadWith({ id, name, role: "worker" });
+          onMessage={(id, name, role) => {
+            setThreadWith({ id, name, role: role ?? "worker" });
             goTab("messages");
           }}
         />

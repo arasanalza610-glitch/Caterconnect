@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { Thread } from "./Messages";
-import { initials, istToday, prettyDate, ROLE_LABEL, type District, type Profile, type Role } from "./types";
+import { initials, istToday, prettyDate, ROLE_LABEL, TIME_SLOTS, type District, type Profile, type Role } from "./types";
 
 // A customer's post: an event, the people needed, the food and the guest count,
 // with the customer's own profile on it, up until the event day.
@@ -13,6 +13,8 @@ type Post = {
   customer_id: string;
   event: string;
   event_date: string | null;
+  // Morning, Afternoon, Evening or Night. Empty on the posts made before this.
+  time_slot?: string | null;
   district_id: number | null;
   area: string | null;
   people_needed: number | null;
@@ -148,6 +150,7 @@ export function PostsScreen({
   const canRead = profile.role === "owner" || profile.role === "customer" || ownList;
 
   const [event, setEvent] = useState("");
+  const [timeSlot, setTimeSlot] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [area, setArea] = useState(profile.area ?? "");
@@ -235,6 +238,7 @@ export function PostsScreen({
     setEditing(post.id);
     setEvent(post.event);
     setEventDate(post.event_date ?? "");
+    setTimeSlot(post.time_slot ?? "");
     setDistrictId(post.district_id ? String(post.district_id) : "");
     setArea(post.area ?? "");
     setPeople(post.people_needed ? String(post.people_needed) : "");
@@ -349,6 +353,7 @@ export function PostsScreen({
     const row = {
       event: event.trim(),
       event_date: eventDate,
+      time_slot: timeSlot || null,
       district_id: Number(districtId),
       area: area.trim(),
       people_needed: people.trim() ? Number(people) : null,
@@ -400,6 +405,20 @@ export function PostsScreen({
           <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Wedding function" />
           <label>Event date</label>
           <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+          <label>Time</label>
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            {TIME_SLOTS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={"chip" + (timeSlot === t ? " on" : "")}
+                style={{ width: "auto" }}
+                onClick={() => setTimeSlot(timeSlot === t ? "" : t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
           <label>District</label>
           <select value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
             <option value="">Choose district</option>
@@ -493,7 +512,7 @@ export function PostsScreen({
         <span className="tag" style={{ color: "var(--muted)" }}>Already claimed</span>
       </div>
       <div className="meta" style={{ marginTop: 2 }}>
-        {[p.event_date ? prettyDate(p.event_date) : "", p.area].filter(Boolean).join(" · ")}
+        {[p.event_date ? prettyDate(p.event_date) : "", p.time_slot ?? "", p.area].filter(Boolean).join(" · ")}
       </div>
     </button>
   );
@@ -565,7 +584,7 @@ export function PostsScreen({
               <span className="post-no">{postNo(detail)}</span> {detail.event}
             </h3>
             <p className="sub" style={{ marginTop: 4 }}>
-              {[detail.event_date ? prettyDate(detail.event_date) : "", detail.area, districts.find((d) => d.id === detail.district_id)?.name]
+              {[detail.event_date ? prettyDate(detail.event_date) : "", detail.time_slot ?? "", detail.area, districts.find((d) => d.id === detail.district_id)?.name]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -710,7 +729,7 @@ export function PostsScreen({
               )}
             </div>
             <div className="meta">
-              {[p.event_date ? prettyDate(p.event_date) : "", p.area].filter(Boolean).join(" \u00b7 ")}
+              {[p.event_date ? prettyDate(p.event_date) : "", p.time_slot ?? "", p.area].filter(Boolean).join(" \u00b7 ")}
               {closed && <span className="tag" style={{ marginLeft: 6, color: "var(--muted)" }}>Closed</span>}
             </div>
             <div className="meta" style={{ marginTop: 2 }}>
@@ -811,7 +830,7 @@ export function PostsScreen({
             style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}
             href={whatsappShare([
               `heartyhands · ${postNo(p)} ${p.event}`,
-              p.event_date ? prettyDate(p.event_date) : "",
+              [p.event_date ? prettyDate(p.event_date) : "", p.time_slot ?? ""].filter(Boolean).join(" · "),
               [p.area, districts.find((d) => d.id === p.district_id)?.name].filter(Boolean).join(", "),
               p.address_text ? `Place: ${p.address_text}` : "",
               p.people_needed ? `${p.people_needed} people` : "",

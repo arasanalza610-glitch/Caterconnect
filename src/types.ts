@@ -68,6 +68,10 @@ export type WorkerCard = {
   role?: string | null;
 };
 
+// The time of day a function is: one of four, never free text.
+export const TIME_SLOTS = ["Morning", "Afternoon", "Evening", "Night"] as const;
+export type TimeSlot = (typeof TIME_SLOTS)[number];
+
 export type Job = {
   id: string;
   owner_id: string;
@@ -84,6 +88,8 @@ export type Job = {
   // What one person gets for travelling to the work, when the point carries it.
   // Null means travel fare is off, and nothing is asked or shown.
   travel_fare?: number | null;
+  // Morning, Afternoon, Evening or Night. Empty on the posts made before this.
+  time_slot?: string | null;
   status: "open" | "closed";
   closed_at: string | null;
   // The incharge who took this work. Nobody else is offered it until the work date.

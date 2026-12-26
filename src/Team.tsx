@@ -14,13 +14,23 @@ export function Team({
 }: {
   profile: Profile;
   districts: District[];
-  onMessage: (id: string, name: string) => void;
+  // The role of the person he is opening a chat with, so the thread lands right.
+  onMessage: (id: string, name: string, role?: "owner" | "incharge" | "worker") => void;
 }) {
   // Every role sees the same three lists: the workers, the incharges and the agents.
   const [pick, setPick] = useState<Pick>("workers");
+  // One box over the three lists: a name typed in narrows whichever list he is on.
+  const [search, setSearch] = useState("");
   const label: Record<Pick, string> = { workers: "Workers", incharges: "Incharge", agents: "Agents" };
   return (
     <div>
+      <input
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search by name"
+        aria-label="Search by name"
+        style={{ marginBottom: 10 }}
+      />
       <div className="card" style={{ paddingTop: 10, paddingBottom: 10 }}>
         {(["workers", "incharges", "agents"] as Pick[]).map((p) => (
           <button
@@ -33,9 +43,18 @@ export function Team({
           </button>
         ))}
       </div>
-      {pick === "workers" && <InchargeWorkers profile={profile} districts={districts} onMessage={onMessage} />}
-      {pick === "incharges" && <InchargesBrowse profile={profile} districts={districts} />}
-      {pick === "agents" && <ContractorsList profile={profile} districts={districts} />}
+      {pick === "workers" && (
+        <InchargeWorkers profile={profile} districts={districts} onMessage={onMessage} search={search} />
+      )}
+      {pick === "incharges" && <InchargesBrowse profile={profile} districts={districts} search={search} />}
+      {pick === "agents" && (
+        <ContractorsList
+          profile={profile}
+          districts={districts}
+          search={search}
+          onMessage={(id, name) => onMessage(id, name, "owner")}
+        />
+      )}
     </div>
   );
 }
