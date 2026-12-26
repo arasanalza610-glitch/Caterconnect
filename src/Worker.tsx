@@ -188,7 +188,7 @@ function WorkerProfile({
     if (error) return setErr(error.message);
     setSaved(
       becomingWorker
-        ? "Profile saved. Your own account is a worker now, so it shows in Admin > Workers."
+        ? "Profile saved. Your worker profile shows in Admin > Workers."
         : "Profile saved."
     );
     setEditing(false);
@@ -715,7 +715,7 @@ function OpenWork({
               {!agentDoor && isIncharge && !isPast(j.work_date) && (
                 j.claimed_by === profile.id ? (
                   <p className="ok" style={{ margin: "8px 0 0" }}>
-                    {j.assigned_by ? "Given to you by the agent · yours to run" : "Yours · taken on this account"}
+                    {j.assigned_by ? "Given to you by the agent · yours to run" : "Taken by you as Incharge"}
                   </p>
                 ) : j.claimed_by ? (
                   <p className="meta" style={{ margin: "8px 0 0" }}>Taken by another incharge</p>
@@ -776,7 +776,13 @@ function OpenWork({
               ) : isPast(j.work_date) ? (
                 <></>
               ) : mine === "accepted" ? (
-                <p className="ok" style={{ margin: "8px 0 0" }}>You are in the group for this event.</p>
+                // The group is joined as the worker role. Any other role on the card
+                // says nothing about it, so one role never speaks for another.
+                profile.role === "worker" ? (
+                  <p className="ok" style={{ margin: "8px 0 0" }}>You are in the group for this event.</p>
+                ) : (
+                  <></>
+                )
               ) : mine && canVote ? (
                 <div style={{ marginTop: 10 }}>
                   <p className="ok" style={{ margin: "0 0 8px" }}>

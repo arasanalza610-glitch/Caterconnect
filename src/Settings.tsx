@@ -110,7 +110,7 @@ export function SettingsScreen({
     setBusy(false);
     if (error) return setNote("The test alert could not be sent: " + error.message);
     const n = typeof data === "number" ? data : 0;
-    if (n === 0) return setNote("No device is saved for this account, so nothing could be sent. Switch notifications off and on again.");
+    if (n === 0) return setNote("No device is saved, so nothing could be sent. Switch notifications off and on again.");
     if (n < 0) return setNote("The server has no push key, so the test could not be sent.");
     setNote(`Sent to ${n} device${n === 1 ? "" : "s"}. If nothing shows on the phone, the browser has blocked alerts for this site.`);
   };

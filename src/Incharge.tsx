@@ -609,9 +609,9 @@ export function ServicePoints({
     setAskBulk(false);
     setPicking(false);
     setPicked([]);
-    if (done === 0) return setErr("That post could not be deleted. It can only be removed by the account that put it up.");
+    if (done === 0) return setErr("That post could not be deleted.");
     setSaved(done === 1 ? "Deleted." : `Deleted ${done} posts.`);
-    if (done < picked.length) setErr("Some posts could not be deleted: only the account that put them up can remove them.");
+    if (done < picked.length) setErr("Some posts could not be deleted.");
     void load();
   };
 
@@ -753,6 +753,20 @@ export function ServicePoints({
       delete next[job.id];
       return next;
     });
+    void load();
+  };
+
+  // Taking a man off the work puts him back out of the count, and out of the group.
+  const removeWorker = async (job: Job, workerId: string) => {
+    setBusy(true);
+    setErr("");
+    setSaved("");
+    const { data, error } = await supabase.rpc("remove_worker_from_event", { p_job: job.id, p_worker: workerId });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    if (data === "denied") return setErr("Only the incharge of this event can change it.");
+    if (data === "missing") return setErr("He is not on this work.");
+    setSaved("Removed from the work.");
     void load();
   };
 
@@ -980,20 +994,30 @@ export function ServicePoints({
                 </p>
               )}
               {/* One tap to confirm, right on the card: the men who said they will come. */}
-              {(apps[j.id] ?? []).filter((a) => a.status === "applied").length > 0 && (
+              {(apps[j.id] ?? []).filter((a) => a.status === "applied" || a.status === "accepted").length > 0 && (
                   <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
                     {(apps[j.id] ?? [])
-                      .filter((a) => a.status === "applied")
+                      .filter((a) => a.status === "applied" || a.status === "accepted")
                       .map((a) => (
                         <div key={a.id} className="row" style={{ marginTop: 6, alignItems: "center" }}>
                           <span style={{ flex: 1, fontSize: 14 }}>{a.profiles?.full_name || "Worker"}</span>
-                          <button
-                            className="small"
-                            disabled={busy || full || preview}
-                            onClick={() => void addWorker(j, a.worker_id)}
-                          >
-                            Confirm
-                          </button>
+                          {a.status === "accepted" ? (
+                            <button
+                              className="ghost small"
+                              disabled={busy || preview}
+                              onClick={() => void removeWorker(j, a.worker_id)}
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <button
+                              className="small"
+                              disabled={busy || full || preview}
+                              onClick={() => void addWorker(j, a.worker_id)}
+                            >
+                              Confirm
+                            </button>
+                          )}
                         </div>
                       ))}
                   </div>
