@@ -830,7 +830,6 @@ export function ServicePoints({
         </button>
       )}
       {loading && <></>}
-      {!loading && mine.length === 0 && <p className="empty">No posts yet.</p>}
       <div className="list">
         {mine.map((j) => {
           const closed = j.status === "closed" || isPast(j.work_date);
