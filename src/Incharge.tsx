@@ -4,6 +4,7 @@ import { whatsappShare } from "./share";
 import { clearForm, draftKey, getForm, setForm } from "./drafts";
 import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS , shortDate , mineByRole } from "./types";
+import { Thread } from "./Messages";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
 
 
@@ -325,6 +326,10 @@ export function ServicePoints({
   // The key never leaves on one tap: the tap opens the question, and the key goes
   // only when he says yes.
   const [askKeyGive, setAskKeyGive] = useState<{ job: Job; inch: InchargeCard } | null>(null);
+  // The people on a work card are people: a tap opens who they are, and Message
+  // opens the talk with them.
+  const [openWorker, setOpenWorker] = useState<Application | null>(null);
+  const [chatWith, setChatWith] = useState<{ id: string; name: string } | null>(null);
   // A few of my own posts taken away together: the per-post Delete stays as it is.
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -1010,17 +1015,30 @@ export function ServicePoints({
                       .filter((a) => a.status === "applied" || a.status === "accepted")
                       .map((a, idx) => (
                         <div key={a.id} className="row" style={{ marginTop: 6, alignItems: "center" }}>
-                          <span style={{ flex: 1, fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
+                          <span style={{ flex: 1, fontSize: 14, display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                             <span className="meta" style={{ width: 16 }}>{`${idx + 1}.`}</span>
-                            {a.profiles?.avatar_url ? (
-                              <img className="avatar" style={{ width: 30, height: 30 }} src={a.profiles.avatar_url} alt="" />
-                            ) : (
-                              <span className="avatar empty-avatar" style={{ width: 30, height: 30, fontSize: 12 }}>
-                                {initials(a.profiles?.full_name || "?")}
-                              </span>
-                            )}
-                            <span style={{ minWidth: 0 }}>{a.profiles?.full_name || "Worker"}</span>
+                            <button
+                              className="ghost"
+                              style={{ display: "flex", alignItems: "center", gap: 8, padding: 0, background: "none", border: 0, minWidth: 0, textAlign: "left" }}
+                              onClick={() => setOpenWorker(a)}
+                            >
+                              {a.profiles?.avatar_url ? (
+                                <img className="avatar" style={{ width: 30, height: 30 }} src={a.profiles.avatar_url} alt="" />
+                              ) : (
+                                <span className="avatar empty-avatar" style={{ width: 30, height: 30, fontSize: 12 }}>
+                                  {initials(a.profiles?.full_name || "?")}
+                                </span>
+                              )}
+                              <span style={{ minWidth: 0 }}>{a.profiles?.full_name || "Worker"}</span>
+                            </button>
                           </span>
+                          <button
+                            className="ghost small"
+                            style={{ marginRight: 8 }}
+                            onClick={() => setChatWith({ id: a.worker_id, name: a.profiles?.full_name || "Worker" })}
+                          >
+                            Message
+                          </button>
                           {a.status === "accepted" ? (
                             <button
                               className="ghost small"
@@ -1185,6 +1203,56 @@ export function ServicePoints({
             <button className="ghost" onClick={() => setAskBulk(false)}>
               Keep them
             </button>
+          </div>
+        </div>
+      )}
+
+      {openWorker && (
+        <div className="sheet" onClick={() => setOpenWorker(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              {openWorker.profiles?.avatar_url ? (
+                <img className="avatar" style={{ width: 56, height: 56 }} src={openWorker.profiles.avatar_url} alt="" />
+              ) : (
+                <div className="avatar empty-avatar" style={{ width: 56, height: 56 }}>
+                  {initials(openWorker.profiles?.full_name || "?")}
+                </div>
+              )}
+              <div>
+                <h3 style={{ margin: 0 }}>{openWorker.profiles?.full_name || "Worker"}</h3>
+                <p className="sub" style={{ margin: "2px 0 0" }}>
+                  {[openWorker.profiles?.age ? openWorker.profiles.age + " yrs" : "", openWorker.profiles?.area ?? ""]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            </div>
+            {openWorker.profiles?.skills && <p style={{ margin: "10px 0 0", fontSize: 14 }}>{openWorker.profiles.skills}</p>}
+            {openWorker.profiles?.experience && (
+              <p className="meta" style={{ margin: "6px 0 0" }}>{openWorker.profiles.experience}</p>
+            )}
+            {openWorker.profiles?.phone && (
+              <a className="call" style={{ display: "block", marginTop: 10 }} href={"tel:" + openWorker.profiles.phone}>
+                {`Call ${openWorker.profiles.phone}`}
+              </a>
+            )}
+            <button className="ghost" style={{ marginTop: 8 }} onClick={() => setOpenWorker(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {chatWith && (
+        <div className="sheet" onClick={() => setChatWith(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <Thread
+              profile={profile}
+              other={chatWith.id}
+              otherName={chatWith.name}
+              otherRole="worker"
+              onClose={() => setChatWith(null)}
+            />
           </div>
         </div>
       )}
