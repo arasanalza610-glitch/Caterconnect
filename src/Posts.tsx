@@ -174,20 +174,22 @@ export function PostsScreen({
     // The view hands out the contact number only to the agent who holds the post's
     // key. Everyone else gets the row with the number blank, so it never leaves the
     // database in a payload they can read.
-    const base = supabase.from("customer_posts_visible").select("*");
-    // Work whose day is over leaves every list, the customer's own included: the
-    // post is not deleted, it simply stops being offered.
+    // A fresh builder each time: the filters below are written onto the builder they
+    // are called on, so one shared builder would hand its filters to every list.
+    const fromPosts = () => supabase.from("customer_posts_visible").select("*");
+    // Work whose day is over is closed, not deleted: it stays on the row so its owner
+    // still has it in his own My posts.
     await supabase.rpc("close_past_posts");
     // A post whose day is over leaves every list except the one it belongs to: it
     // stays in his own My posts so he can delete it, and nowhere else.
-    const live = base
+    const live = fromPosts()
       .gt("expires_at", new Date().toISOString())
       .eq("status", "open")
       // Work whose day is over is done, whatever its expiry says.
       .gte("event_date", istToday());
     const { data, error } = await (mine
       ? ownList
-        ? base.eq("customer_id", profile.id)
+        ? fromPosts().eq("customer_id", profile.id)
         : live.eq("customer_id", profile.id)
       : live
     )
