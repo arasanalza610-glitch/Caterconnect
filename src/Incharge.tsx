@@ -542,7 +542,15 @@ export function ServicePoints({
     }
     setBusy(false);
     if (error) return setErr(error.message);
-    setSaved(editing ? "Saved." : "Post created. Workers in your district can see it and apply.");
+    // Who sees it follows the chain: an agent's post goes to the incharges, an
+    // incharge's own post goes to the workers.
+    setSaved(
+      editing
+        ? "Saved."
+        : profile.role === "owner"
+        ? "Post created. Incharges in your district can see it and ask for its key."
+        : "Post created. Workers in your district can see it and apply."
+    );
     setWriting(false);
     setEditing(null);
     setWork("");

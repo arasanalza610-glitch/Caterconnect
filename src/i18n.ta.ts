@@ -353,6 +353,7 @@ export const TA: Record<string, string> = {
   "post open.": "வேலை இடம் திறந்திருக்கு.",
   "posts open.": "வேலை இடங்கள் திறந்திருக்கு.",
   "Post created. Workers in your district can see it and apply.": "வேலை இடம் உருவாக்கப்பட்டது. உங்க மாவட்டத்து வேலையாட்கள் பார்த்து விண்ணப்பிக்கலாம்.",
+  "Post created. Incharges in your district can see it and ask for its key.": "வேலை இடம் உருவாக்கப்பட்டது. உங்க மாவட்டத்து பொறுப்பாளர்கள் இதை பார்த்து அதன் சாவியை கேட்கலாம்.",
   "No worker in this district yet.": "இந்த மாவட்டத்தில் இன்னும் வேலையாள் இல்ல.",
   "No workers in this district yet.": "இந்த மாவட்டத்தில் இன்னும் வேலையாட்கள் இல்ல.",
   "No worker on the site yet.": "தளத்தில் இன்னும் வேலையாள் இல்ல.",

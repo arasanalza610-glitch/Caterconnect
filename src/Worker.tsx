@@ -614,7 +614,7 @@ function OpenWork({
               <div onClick={() => setOpenCard(opened ? null : j.id)} style={{ cursor: "pointer" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                   <div style={{ color: "var(--brand)", fontWeight: 700, fontSize: 15, flex: 1 }}>
-                    {prettyDate(j.work_date)}
+                    {[prettyDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · ")}
                   </div>
                   <span className="tag" style={{ color: "var(--muted)" }}>{opened ? "\u2303" : "\u2304"}</span>
                 </div>
@@ -692,7 +692,7 @@ function OpenWork({
                 style={{ display: "block", textAlign: "center", marginTop: 10, textDecoration: "none" }}
                 href={whatsappShare([
                   `heartyhands · ${j.work}`,
-                  prettyDate(j.work_date),
+                  [prettyDate(j.work_date), j.time_slot ?? ""].filter(Boolean).join(" · "),
                   [j.area, districtName(j.district_id)].filter(Boolean).join(", "),
                   addresses[j.id] ? `Place: ${addresses[j.id]}` : "",
                   `${j.people_needed} people`,
