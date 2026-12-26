@@ -941,7 +941,16 @@ export default function App() {
               key={t.id}
               className={on ? "on" : ""}
               aria-current={on ? "page" : undefined}
-              onClick={() => goTab(t.id)}
+              onClick={() => {
+                // A tap on the tab he is already in takes him back out: an inner page
+                // first walks back to the tab's own root, and the root goes Home.
+                if (on) {
+                  if (back) back.run();
+                  else if (t.id !== homeTab) goTab(homeTab);
+                  return;
+                }
+                goTab(t.id);
+              }}
             >
               <TabIcon name={t.icon} />
               <span>{t.label}</span>
@@ -953,8 +962,14 @@ export default function App() {
           className={"navme" + (activeTab === "me" || activeTab === "profile" ? " on" : "")}
           label="Profile"
           onClick={() => {
+            const meTab = tabs.some((t) => t.id === "me") ? "me" : "profile";
+            // The same rule as the tabs: a second tap on his own corner goes Home.
+            if ((activeTab === "me" || activeTab === "profile") && !back) {
+              if (activeTab !== homeTab) goTab(homeTab);
+              return;
+            }
             setMeFrom(stripTabs.some((t) => t.id === activeTab) ? activeTab : lastStrip.current ?? homeTab);
-            goTab(tabs.some((t) => t.id === "me") ? "me" : "profile");
+            goTab(meTab);
           }}
         >
           {profile.avatar_url ? (
