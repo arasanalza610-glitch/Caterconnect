@@ -857,6 +857,20 @@ export default function App() {
             onStartDone={() => setCreateIntent(null)}
           />
         ) : workerPoints ? (
+          <>
+            {/* Every role can start a post from its own My posts page: a worker's post
+                is the same one the plus in the top bar writes for him. */}
+            {effectiveRole === "worker" && (
+              <button
+                style={{ marginBottom: 10 }}
+                onClick={() => {
+                  goTab("posts");
+                  setCreateIntent("post");
+                }}
+              >
+                + Create post
+              </button>
+            )}
           <WorkerHome
             profile={profile}
             districts={districts}
@@ -866,6 +880,7 @@ export default function App() {
             onProfileChange={loadProfile}
             onOpenProfile={() => setTab("profile")}
           />
+          </>
         ) : (
           <>
             <ServicePoints

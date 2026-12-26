@@ -768,6 +768,11 @@ export function ServicePoints({
       </div>
       )}
 
+      {!writing && !editing && (
+        <button style={{ marginBottom: 10 }} onClick={() => setWriting(true)}>
+          + Create post
+        </button>
+      )}
       {loading && <></>}
       {!loading && mine.length === 0 && <p className="empty">No posts yet.</p>}
       <div className="list">
