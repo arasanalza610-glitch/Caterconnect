@@ -783,6 +783,17 @@ export default function App() {
           }}
         />
       ) : activeTab === "home" ? (
+        effectiveRole === "worker" ? (
+          // A worker's Home is his work: the same list the Work page carries.
+          <WorkerHome
+            profile={profile}
+            districts={districts}
+            mode="work"
+            canVote
+            focusJob={focus?.kind === "job" ? focus.id : null}
+            onProfileChange={loadProfile}
+          />
+        ) : (
         <>
           {/* Today is the work side's screen: a customer's home carries no such door. */}
           {effectiveRole !== "customer" && (
@@ -798,6 +809,7 @@ export default function App() {
           )}
           <HomeScreen profile={profile} districts={districts} onOpen={(t) => setTab(t as Tab)} focus={focus} />
         </>
+        )
       ) : activeTab === "today" ? (
         <Today profile={profile} districts={districts} />
       ) : activeTab === "search" ? (
