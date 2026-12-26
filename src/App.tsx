@@ -671,16 +671,19 @@ export default function App() {
             >
               Group
             </button>
-            <button
-              className="ghost"
-              onClick={() => {
-                setPlusMenu(false);
-                setCreateIntent("post");
-                goTab("posts");
-              }}
-            >
-              Post
-            </button>
+            {/* A worker writes no post anywhere, so the plus offers him no Post. */}
+            {effectiveRole !== "worker" && (
+              <button
+                className="ghost"
+                onClick={() => {
+                  setPlusMenu(false);
+                  setCreateIntent("post");
+                  goTab("posts");
+                }}
+              >
+                Post
+              </button>
+            )}
             <button className="link" onClick={() => setPlusMenu(false)}>
               Close
             </button>
