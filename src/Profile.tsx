@@ -66,6 +66,8 @@ export function MyProfile({
   const [stars, setStars] = useState(0);
   // Who gave them, so a star is a person's word and not an anonymous number.
   const [givers, setGivers] = useState<{ giver: string; giver_name: string; stars: number }[]>([]);
+  // Read fresh, so a count that just went up on the last closed event shows here.
+  const [eventsWorked, setEventsWorked] = useState(profile.events_worked ?? 0);
 
   useEffect(() => {
     let alive = true;
@@ -93,6 +95,8 @@ export function MyProfile({
       // A giver can give one, two or three stars, so the total is the sum, not a row count.
       const { data: rows } = await supabase.from(table).select("stars").eq(col, profile.id);
       if (alive) setStars(((rows as { stars: number }[]) ?? []).reduce((n, r) => n + (r.stars ?? 1), 0));
+      const { data: fresh } = await supabase.from("profiles").select("events_worked").eq("id", profile.id).maybeSingle();
+      if (alive && fresh) setEventsWorked((fresh as { events_worked: number }).events_worked ?? 0);
       const { data: given } = await supabase.rpc("stars_received", { p_user: profile.id, p_role: role });
       if (alive) setGivers((given as { giver: string; giver_name: string; stars: number }[]) ?? []);
     })();
@@ -466,7 +470,7 @@ export function MyProfile({
             </div>
             {(role === "worker" || role === "incharge" || role === "owner") && (
               <div className="meta" style={{ marginTop: 4 }}>
-                {profile.events_worked ?? 0} event{(profile.events_worked ?? 0) === 1 ? "" : "s"} worked
+                {eventsWorked} event{eventsWorked === 1 ? "" : "s"} worked
               </div>
             )}
             {(role === "worker" || role === "incharge") && <div className="stars">{starText(stars)}</div>}
