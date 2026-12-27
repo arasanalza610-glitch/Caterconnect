@@ -40,6 +40,8 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [pwOpen, setPwOpen] = useState(false);
   const [pw, setPw] = useState("");
   const [pwNote, setPwNote] = useState("");
+  // A proper reset link for someone who forgot their password: the owner shares it.
+  const [resetLink, setResetLink] = useState("");
   const [showPromotions, setShowPromotions] = useState(false);
 
   const backTo = showRequests || showPromotions ? "Back to people" : "Back";
@@ -488,6 +490,45 @@ export function AdminScreen({ districts }: { districts: District[] }) {
                 </button>
               )}
               {pwNote && <p className="ok">{pwNote}</p>}
+              <button
+                className="ghost small"
+                style={{ marginTop: 8 }}
+                disabled={busy === "link-" + open.id}
+                onClick={() => {
+                  const who = open;
+                  setBusy("link-" + who.id);
+                  setPwNote("");
+                  void supabase.rpc("owner_reset_link", { p_user: who.id }).then(({ data, error }) => {
+                    setBusy("");
+                    if (error) return setPwNote(error.message);
+                    const link = String(data ?? "");
+                    if (link.startsWith("http")) {
+                      setResetLink(link);
+                      setPwNote("Send this link to " + (who.full_name || "them") + ". It opens the app and asks for a new password.");
+                    } else if (link === "no_email") setPwNote("This person has no email on the account.");
+                    else if (link === "timeout") setPwNote("The link did not come back. Try again.");
+                    else setPwNote("Could not make a link: " + link);
+                  });
+                }}
+              >
+                {busy === "link-" + open.id ? "Making the link…" : "Password reset link"}
+              </button>
+              {resetLink && (
+                <div className="card" style={{ marginTop: 8, padding: 10, background: "#0f1728" }}>
+                  <div className="meta">Reset link</div>
+                  <div style={{ fontSize: 11, wordBreak: "break-all", marginTop: 4 }}>{resetLink}</div>
+                  <button
+                    className="ghost small"
+                    style={{ marginTop: 8 }}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(resetLink);
+                      setPwNote("Link copied.");
+                    }}
+                  >
+                    Copy the link
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="row-actions" style={{ marginTop: 14, justifyContent: "flex-start" }}>
