@@ -379,7 +379,7 @@ export function GroupChat({
     void load();
     void loadMembers();
     void loadStars();
-    void supabase.rpc("group_mark_read", { p_group: group.id });
+    void markRead();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group.id]);
 
@@ -393,7 +393,7 @@ export function GroupChat({
         { event: "*", schema: "public", table: "group_messages", filter: `group_id=eq.${group.id}` },
         () => {
           void load(true);
-          void supabase.rpc("group_mark_read", { p_group: group.id });
+          void markRead();
         }
       )
       .on(
@@ -463,11 +463,28 @@ export function GroupChat({
     return true;
   };
 
+  // Marking the talk read writes straight to this member's own row, so the ticks
+  // on everyone else's screen are true: delivered when the phone has been seen,
+  // blue when the talk has been read past.
+  const markRead = async () => {
+    const now = new Date().toISOString();
+    await supabase
+      .from("group_members")
+      .update({ last_read_at: now, last_seen_at: now })
+      .eq("group_id", group.id)
+      .eq("member_id", me);
+    void supabase.rpc("group_mark_read", { p_group: group.id });
+  };
+
   const typed = () => {
     const now = Date.now();
     if (now - typingAt.current < 2500) return;
     typingAt.current = now;
-    void supabase.rpc("group_typing", { p_group: group.id });
+    void supabase
+      .from("group_members")
+      .update({ typing_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
+      .eq("group_id", group.id)
+      .eq("member_id", me);
   };
 
   const sendText = async () => {
