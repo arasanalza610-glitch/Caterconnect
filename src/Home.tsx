@@ -5,7 +5,7 @@ import { openBusiness } from "./App";
 import { Thread } from "./Messages";
 import { PostsScreen } from "./Posts";
 import { WorkerHome } from "./Worker";
-import { initials, istToday, starText } from "./types";
+import { initials, starText } from "./types";
 import { inDistricts, viewDistricts } from "./Districts";
 import { StarStrip } from "./StarStrip";
 import type { Business, District, InchargeCard, Profile, WorkerCard } from "./types";
@@ -102,12 +102,13 @@ export function HomeScreen({
     // A star is only for work that is already over: the customer can rate an agent
     // whose claimed post of his has passed. Nothing else is offered.
     if (isCustomer) {
+      // Only an event the customer has closed carries a star.
       const { data: cp } = await supabase
         .from("customer_posts")
         .select("locked_by")
         .eq("customer_id", profile.id)
         .not("locked_by", "is", null)
-        .lt("event_date", istToday());
+        .not("closed_at", "is", null);
       const r: Record<string, boolean> = {};
       ((cp as { locked_by: string | null }[]) ?? []).forEach((p) => {
         if (p.locked_by) r[p.locked_by] = true;

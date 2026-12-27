@@ -134,6 +134,8 @@ export function PostsScreen({
   const [openPost, setOpenPost] = useState<string | null>(null);
   // The star the customer gives after the event, on the post itself.
   const [ratePost, setRatePost] = useState<Post | null>(null);
+  // A star opens only when the customer has closed the event, not when the day passes.
+  const [closedIds, setClosedIds] = useState<string[]>([]);
   const [rating, setRating] = useState(false);
   // His own post: the three dots open Edit and Delete.
   const [menu, setMenu] = useState<Post | null>(null);
@@ -190,6 +192,10 @@ export function PostsScreen({
     // A fresh builder each time: the filters below are written onto the builder they
     // are called on, so one shared builder would hand its filters to every list.
     const fromPosts = () => supabase.from("customer_posts_visible").select("*");
+    if (profile.role === "customer") {
+      const { data: done } = await supabase.from("customer_posts").select("id").eq("customer_id", profile.id).not("closed_at", "is", null);
+      setClosedIds(((done as { id: string }[]) ?? []).map((r) => r.id));
+    }
     // Work whose day is over is closed, not deleted: it stays on the row so its owner
     // still has it in his own My posts.
     await supabase.rpc("close_past_posts");
@@ -839,7 +845,20 @@ export function PostsScreen({
             Share on WhatsApp
           </a>
           {/* The event is over: ask the customer for the star he owes the agent. */}
-          {closed && mineByRole(p, profile) && p.locked_by && (
+          {mineByRole(p, profile) && p.locked_by && closed && !closedIds.includes(p.id) && (
+            <button
+              className="small"
+              style={{ marginTop: 10 }}
+              onClick={async () => {
+                const { error } = await supabase.rpc("close_customer_post", { p_post: p.id });
+                if (error) return setErr(error.message);
+                setClosedIds((prev) => [...prev, p.id]);
+              }}
+            >
+              Close event · work done
+            </button>
+          )}
+          {closedIds.includes(p.id) && mineByRole(p, profile) && p.locked_by && (
             <button className="small" style={{ marginTop: 10 }} onClick={() => setRatePost(p)}>
               Rate this work
             </button>
