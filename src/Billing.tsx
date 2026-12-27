@@ -212,7 +212,7 @@ export function LockedRole({
         </div>
         {price > 0 && (
           <div className="sub" style={{ marginTop: 6 }}>
-            Recharge ₹{(price * months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}. The role opens by itself when you come back.
+            Recharge ₹{(price * months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}, then tap "I've paid" and attach the screenshot.
           </div>
         )}
       </div>
