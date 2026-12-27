@@ -186,17 +186,20 @@ export function HomeScreen({
                       a working screen look broken. */}
                   {isCustomer && b.owner_id !== profile.id && (rateable[b.owner_id] || !!myStars[b.owner_id]) && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 4px 8px" }}>
-                      <span className="meta">{myStars[b.owner_id] ? "Your rating: 3 stars" : "Rate this agent"}</span>
-                      {/* The award is the same everywhere: one tap, three stars for this event. */}
-                      <button
-                        className="link tiny"
-                        style={{ width: "auto", margin: 0, padding: "0 2px", fontSize: 18, letterSpacing: "1px", opacity: myStars[b.owner_id] ? 1 : 0.35 }}
-                        disabled={ratingBusy === b.owner_id}
-                        aria-label="Give 3 stars"
-                        onClick={() => void rate(b.owner_id, 3)}
-                      >
-                        ★★★
-                      </button>
+                      <span className="meta">{myStars[b.owner_id] ? "Your rating: " + myStars[b.owner_id] + " star" + (myStars[b.owner_id] > 1 ? "s" : "") : "Rate this agent"}</span>
+                      {/* The same award as everywhere: one to three stars, three is the normal one. */}
+                      {[1, 2, 3].map((n) => (
+                        <button
+                          key={n}
+                          className="link tiny"
+                          style={{ width: "auto", margin: 0, padding: "0 1px", fontSize: n === 3 ? 19 : 16, opacity: (myStars[b.owner_id] ?? 0) >= n ? 1 : 0.35 }}
+                          disabled={ratingBusy === b.owner_id}
+                          aria-label={"Give " + n + " star" + (n > 1 ? "s" : "")}
+                          onClick={() => void rate(b.owner_id, n)}
+                        >
+                          ★
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>

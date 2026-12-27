@@ -15,7 +15,8 @@ export function StarGive({
   jobId: string;
   name?: string | null;
 }) {
-  const [given, setGiven] = useState(false);
+  // The value that was awarded for this person on this event, or null when none.
+  const [given, setGiven] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -29,7 +30,10 @@ export function StarGive({
         .eq(kind === "worker" ? "worker_id" : "incharge_id", personId)
         .eq("work_id", jobId)
         .limit(1);
-      if (alive) setGiven(((data as unknown[]) ?? []).length > 0);
+      if (alive) {
+        const row = ((data as { stars: number }[]) ?? [])[0];
+        setGiven(row ? row.stars ?? 1 : null);
+      }
     })();
     return () => {
       alive = false;
@@ -50,32 +54,40 @@ export function StarGive({
     // words; a database message never goes on the screen.
     if (error) {
       if ((error as { code?: string }).code === "23505") {
-        setGiven(true);
+        setGiven(stars);
         return;
       }
       return setErr("That star could not be saved. Try again.");
     }
-    setGiven(true);
+    setGiven(stars);
   };
 
   if (given) {
-    return <span className="tag" style={{ color: "var(--ok)" }}>★★★ Star given{name ? " to " + name : ""}</span>;
+    return (
+      <span className="tag" style={{ color: "var(--ok)" }}>
+        {"★".repeat(given) + " Star given" + (name ? " to " + name : "")}
+      </span>
+    );
   }
 
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
       <span className="meta">{name ? "Star for " + name : "Give a star"}</span>
-      {/* One tap gives the award for this event: three stars. There is no smaller one. */}
-      <button
-        type="button"
-        className="link tiny"
-        style={{ width: "auto", margin: 0, padding: "0 2px", fontSize: 19, letterSpacing: "1px" }}
-        disabled={busy}
-        aria-label="Give 3 stars"
-        onClick={() => void give(3)}
-      >
-        ★★★
-      </button>
+      {/* One award per person per event, and the giver picks how many: 3 is the
+          normal one, so it is the bright tap; 1 and 2 stay there for a smaller award. */}
+      {[1, 2, 3].map((n) => (
+        <button
+          key={n}
+          type="button"
+          className="link tiny"
+          style={{ width: "auto", margin: 0, padding: "0 1px", fontSize: n === 3 ? 20 : 17, opacity: n === 3 ? 1 : 0.6 }}
+          disabled={busy}
+          aria-label={"Give " + n + " star" + (n > 1 ? "s" : "")}
+          onClick={() => void give(n)}
+        >
+          ★
+        </button>
+      ))}
       {err && <span className="meta" style={{ color: "#fca5a5" }}>{err}</span>}
     </span>
   );
