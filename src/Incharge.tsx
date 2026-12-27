@@ -470,7 +470,9 @@ export function ServicePoints({
     // Whoever said they will come is loaded with the list, so the incharge can
     // confirm him with one tap instead of opening the group first.
     const jobsNow = (data as Job[]) ?? [];
-    const voting = jobsNow.filter((j) => (fmap[j.id]?.voted ?? 0) > 0).map((j) => j.id);
+    // A closed event drops out of job_fill(), so its crew is asked for by status as
+    // well: the incharge hands out his stars from that same list.
+    const voting = jobsNow.filter((j) => (fmap[j.id]?.voted ?? 0) > 0 || j.status === "closed").map((j) => j.id);
     if (voting.length > 0) {
       const { data: ap } = await supabase
         .from("job_applications")
@@ -1025,10 +1027,10 @@ export function ServicePoints({
                 </div>
               )}
               {/* One tap to confirm, right on the card: the men who said they will come. */}
-              {profile.role === "incharge" && (apps[j.id] ?? []).filter((a) => a.status === "applied" || a.status === "accepted").length > 0 && (
+              {profile.role === "incharge" && (apps[j.id] ?? []).filter((a) => a.status === "accepted" || (j.status !== "closed" && a.status === "applied")).length > 0 && (
                   <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
                     {(apps[j.id] ?? [])
-                      .filter((a) => a.status === "applied" || a.status === "accepted")
+                      .filter((a) => a.status === "accepted" || (j.status !== "closed" && a.status === "applied"))
                       .map((a, idx) => (
                         <div key={a.id} className="row" style={{ marginTop: 6, alignItems: "center" }}>
                           <span style={{ flex: 1, fontSize: 14, display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
@@ -1058,7 +1060,7 @@ export function ServicePoints({
                           {a.status === "accepted" && j.status === "closed" && (
                             <StarGive kind="worker" personId={a.worker_id} jobId={j.id} name={a.profiles?.full_name || "Worker"} />
                           )}
-                          {a.status === "accepted" ? (
+                          {j.status !== "closed" && (a.status === "accepted" ? (
                             <button
                               className="ghost small"
                               disabled={busy || preview}
@@ -1074,7 +1076,7 @@ export function ServicePoints({
                             >
                               Confirm
                             </button>
-                          )}
+                          ))}
                         </div>
                       ))}
                   </div>
