@@ -63,7 +63,7 @@ export function StarStrip({
               </span>
               <span className="strip-name">{(p.name || ROLE_LABEL[p.role as keyof typeof ROLE_LABEL] || "").split(" ")[0]}</span>
               <span className="strip-role">
-                {p.events_worked > 0 ? p.events_worked + " events" : ROLE_LABEL[p.role as keyof typeof ROLE_LABEL] ?? ""}
+                {p.events_worked > 0 ? p.events_worked + (p.events_worked === 1 ? " event" : " events") : ROLE_LABEL[p.role as keyof typeof ROLE_LABEL] ?? ""}
               </span>
             </button>
           ))}
