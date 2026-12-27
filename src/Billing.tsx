@@ -52,12 +52,29 @@ export function LockedRole({
   // instead of saying the free months are over.
   manage?: boolean;
 }) {
-  const [ask, setAsk] = useState(false);
   const [months, setMonths] = useState(1);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const label = ROLE_LABEL[access.role as Role] ?? access.role;
+  // The price belongs to the role on screen, whatever else the account is.
+  const price = access.price ?? 0;
+
+  // What each role actually gets, in the words he uses.
+  const benefits =
+    access.role === "incharge"
+      ? ["Incharge access full-a", "Work post pannalam, workers manage pannalam", "Customers direct-a contact pannalam"]
+      : ["Agent access full-a", "Work post pannalam, incharges manage pannalam", "Customer posts ellam paakkalam"];
+
+  const pay = (m: number) => {
+    const pa = access.upi_id ?? "";
+    if (!pa) return;
+    const amount = price * m;
+    const tn = label + " " + m + " month" + (m === 1 ? "" : "s");
+    window.location.href =
+      "upi://pay?pa=" + encodeURIComponent(pa) + "&pn=" + encodeURIComponent("heartyhands") +
+      "&am=" + amount + "&cu=INR&tn=" + encodeURIComponent(tn);
+  };
 
   const sayPaid = async () => {
     setBusy(true);
@@ -67,7 +84,6 @@ export function LockedRole({
       p_note: null,
     });
     setBusy(false);
-    setAsk(false);
     setNote(error ? error.message : "Sent. The owner will mark it paid, and this role opens again.");
   };
 
@@ -85,61 +101,47 @@ export function LockedRole({
             label +
             " side of heartyhands."}
       </p>
-      {/* Two plans, and only this role's own prices. A plan is a number of months
-          and the amount that goes to the UPI app. A free role never reaches this
-          card at all, so there is never a ₹0 plan or a "Pay ₹0". */}
-      {(access.price ?? 0) > 0 && (
-      <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
-        {[1, 2].map((m) => {
-          const amount = (access.price ?? 0) * m;
-          const on = months === m;
-          return (
-            <button
-              key={m}
-              type="button"
-              className={"chip" + (on ? " on" : "")}
-              style={{ width: "auto" }}
-              aria-pressed={on}
-              onClick={() => setMonths(m)}
-            >
-              {m} month{m === 1 ? "" : "s"} · ₹{amount.toLocaleString("en-IN")}
-            </button>
-          );
-        })}
-      </div>
-      )}
-      {(access.price ?? 0) > 0 && (
-      <div style={{ marginTop: 10, fontSize: 20, fontWeight: 700 }}>
-        ₹{((access.price ?? 0) * months).toLocaleString("en-IN")}
-        <span className="sub" style={{ fontSize: 14, fontWeight: 400 }}>
-          {" for " + months + (months === 1 ? " month" : " months")}
-        </span>
-      </div>
 
-      {/* Pay opens the phone's own UPI app chooser: GPay, PhonePe, Paytm, whichever
-          is installed takes it. No gateway sits in the middle. */}
-      <button
-        style={{ marginTop: 10 }}
-        onClick={() => {
-          const pa = access.upi_id ?? "";
-          if (!pa) return;
-          const amount = (access.price ?? 0) * months;
-          const label = (ROLE_LABEL[access.role as Role] ?? access.role) + " " + months + " month" + (months === 1 ? "" : "s");
-          const link =
-            "upi://pay?pa=" +
-            encodeURIComponent(pa) +
-            "&pn=" +
-            encodeURIComponent("heartyhands") +
-            "&am=" +
-            amount +
-            "&cu=INR&tn=" +
-            encodeURIComponent(label);
-          window.location.href = link;
-        }}
-      >
-        Pay ₹{((access.price ?? 0) * months).toLocaleString("en-IN")}
-      </button>
+      {price > 0 && (
+        <div style={{ marginTop: 12 }}>
+          {[1, 2].map((m) => {
+            const on = months === m;
+            const amount = price * m;
+            return (
+              <div
+                key={m}
+                className={"plancard" + (on ? " on" : "")}
+                onClick={() => setMonths(m)}
+                role="button"
+                tabIndex={0}
+                aria-pressed={on}
+              >
+                <div className="plancard-top">
+                  <span className="planvalid">{m} month{m === 1 ? "" : "s"}</span>
+                  {m === 2 && <span className="planbadge">Best value</span>}
+                </div>
+                <div className="planprice">₹{amount.toLocaleString("en-IN")}</div>
+                <div className="planlines">
+                  {benefits.map((b) => (
+                    <div key={b}>· {b}</div>
+                  ))}
+                </div>
+                <button
+                  className="recharge"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMonths(m);
+                    pay(m);
+                  }}
+                >
+                  Recharge
+                </button>
+              </div>
+            );
+          })}
+        </div>
       )}
+
       <div className="card" style={{ background: "var(--card)", marginTop: 12, padding: 12 }}>
         <div style={{ fontWeight: 700 }}>Pay by UPI</div>
         <div style={{ marginTop: 4 }}>
@@ -153,8 +155,6 @@ export function LockedRole({
                   await navigator.clipboard.writeText(text);
                   setCopied(true);
                 } catch {
-                  // A browser that refuses the clipboard still lets the text be taken:
-                  // a hidden box, selected, and the old copy command on it.
                   const box = document.createElement("textarea");
                   box.value = text;
                   box.setAttribute("readonly", "");
@@ -171,38 +171,26 @@ export function LockedRole({
                   document.body.removeChild(box);
                   setCopied(ok);
                 }
-                if (copied || true) setTimeout(() => setCopied(false), 2000);
+                setTimeout(() => setCopied(false), 2000);
               }}
             >
               <b>{access.upi_id}</b>
               <span className="sub">{copied ? "Copied" : "Tap to copy"}</span>
             </button>
           ) : (
-            <span className="sub">Ask the owner for the UPI ID.</span>
+            <span className="sub">No UPI ID set yet.</span>
           )}
         </div>
-        <div className="sub" style={{ marginTop: 6 }}>
-          Pay ₹{((access.price ?? 0) * months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}, then tap "I've paid".
-        </div>
+        {price > 0 && (
+          <div className="sub" style={{ marginTop: 6 }}>
+            Pay ₹{(price * months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}, then tap "I've paid".
+          </div>
+        )}
       </div>
 
-      {ask ? (
-        <div className="card" style={{ background: "var(--card)", marginTop: 10, padding: 12 }}>
-          <div style={{ fontWeight: 700 }}>
-            You paid for {months} month{months === 1 ? "" : "s"}?
-          </div>
-          <div className="row" style={{ marginTop: 10 }}>
-            <button type="button" className="ghost" disabled={busy} onClick={() => setAsk(false)}>
-              Cancel
-            </button>
-            <button type="button" disabled={busy} onClick={() => void sayPaid()}>
-              I've paid
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button style={{ marginTop: 12 }} onClick={() => setAsk(true)}>
-          I've paid
+      {price > 0 && (
+        <button style={{ marginTop: 12 }} disabled={busy} onClick={() => void sayPaid()}>
+          {busy ? "Sending…" : "I've paid"}
         </button>
       )}
 

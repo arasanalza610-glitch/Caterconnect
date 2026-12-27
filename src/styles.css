@@ -458,3 +458,13 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 }
 .upibox b { font-size: 15px; letter-spacing: 0.2px; }
 .upibox .sub { font-size: 12px; }
+
+/* A plan card, the way a phone recharge page lists its plans. */
+.plancard{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#0f1728;cursor:pointer}
+.plancard.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+.plancard-top{display:flex;align-items:center;gap:8px}
+.planvalid{font-size:14px;font-weight:700;color:#c9d3e2}
+.planbadge{margin-left:auto;font-size:11px;font-weight:800;color:#052e16;background:#22c55e;border-radius:999px;padding:2px 8px}
+.planprice{font-size:28px;font-weight:800;margin-top:4px;line-height:1.1}
+.planlines{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.5}
+.plancard .recharge{width:100%;margin-top:10px}
