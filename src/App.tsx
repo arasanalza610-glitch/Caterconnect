@@ -210,20 +210,18 @@ export default function App() {
   // The little guide: shown once per role, and brought back from Settings or the
   // question mark on Home at any time.
   const [guideOpen, setGuideOpen] = useState(false);
-  const guideFor = profile ? profile.id + ":" + profile.role : "";
+  // The guide opens by itself once in a person's life, and after that only when they
+  // tap the mascot. A role switch never brings it back.
   useEffect(() => {
     if (!profile) return;
-    const key = "cc-guide-" + profile.id + "-" + profile.role;
-    const last = sessionStorage.getItem("cc-guide-last");
-    // First time in this role, or a role switch in this visit: it speaks once and
-    // stays quiet on every later open of the app.
-    if (!localStorage.getItem(key) || last !== profile.role) {
-      localStorage.setItem(key, "1");
-      sessionStorage.setItem("cc-guide-last", profile.role);
-      setGuideOpen(true);
+    const key = "cc-guide-seen-" + profile.id;
+    try {
+      if (!localStorage.getItem(key)) setGuideOpen(true);
+    } catch {
+      // private mode: it simply does not auto-open
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guideFor]);
+  }, [profile?.id]);
   // What the plus in the top bar was pressed for: a group, or a post for a customer.
   const [createIntent, setCreateIntent] = useState<"group" | "post" | null>(null);
   // One plus for both things he can make: a group or a post, picked from a small menu.
@@ -1030,7 +1028,18 @@ export default function App() {
 
       {/* The guide: once per role on the way in, and on demand after that. */}
       {guideOpen ? (
-        <GuideCard role={profile.role} lang={readLang()} onClose={() => setGuideOpen(false)} />
+        <GuideCard
+          role={profile.role}
+          lang={readLang()}
+          onClose={() => {
+            try {
+              localStorage.setItem("cc-guide-seen-" + profile.id, "1");
+            } catch {
+              // private mode: it may open again next time
+            }
+            setGuideOpen(false);
+          }}
+        />
       ) : activeTab === "home" && !businessId ? (
         <GuideButton onOpen={() => setGuideOpen(true)} />
       ) : null}
