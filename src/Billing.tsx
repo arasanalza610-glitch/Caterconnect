@@ -36,7 +36,6 @@ async function looksLikeScreenshot(file: File): Promise<boolean> {
   try {
     if (!file.type.startsWith("image/")) return false;
     const bmp = await createImageBitmap(file);
-    if (bmp.width > bmp.height * 1.25) return false;
     const cv = document.createElement("canvas");
     cv.width = 48;
     cv.height = 48;
@@ -58,7 +57,7 @@ async function looksLikeScreenshot(file: File): Promise<boolean> {
     const n = px.length / 4;
     lum /= n;
     sat /= n;
-    return !(sat > 0.45 && lum > 0.12 && lum < 0.8);
+    return !(sat > 0.42 && lum > 0.1 && lum < 0.82);
   } catch {
     return true;
   }
@@ -124,6 +123,7 @@ export function LockedRole({
   const [ask, setAsk] = useState(false);
   const [proof, setProof] = useState<File | null>(null);
   const [note, setNote] = useState("");
+  const [msg, setMsg] = useState("");
   const [sending, setSending] = useState(false);
 
   const claim = async () => {
@@ -131,11 +131,11 @@ export function LockedRole({
     // A photo of a tree is not a payment. Anything that is clearly not a screen
     // is turned away here; whether a payment screen is genuine is the owner's call.
     if (!(await looksLikeScreenshot(proof))) {
-      setNote("That does not look like a payment screenshot. Attach the screenshot of your UPI payment.");
+      setMsg("That does not look like a payment screenshot. Attach the screenshot of your UPI payment.");
       return;
     }
     setSending(true);
-    setNote("");
+    setMsg("");
     const path = profile.id + "/proof-" + Date.now() + ".jpg";
     const up = await supabase.storage.from("site").upload(path, proof, { contentType: proof.type || "image/jpeg" });
     let url = "";
@@ -150,12 +150,12 @@ export function LockedRole({
       p_proof: url || null,
     });
     setSending(false);
-    if (error) return setNote(error.message);
+    if (error) return setMsg(error.message);
     const res = data as { ok?: boolean; reason?: string } | null;
     if (!res?.ok) {
-      if (res?.reason === "proof") return setNote("Attach the screenshot of your payment.");
-      if (res?.reason === "waiting") return setNote("The owner is already checking your last payment.");
-      return setNote("Could not send it. Try again.");
+      if (res?.reason === "proof") return setMsg("Attach the screenshot of your payment.");
+      if (res?.reason === "waiting") return setMsg("The owner is already checking your last payment.");
+      return setMsg("Could not send it. Try again.");
     }
     setAsk(false);
     setProof(null);
@@ -292,7 +292,14 @@ export function LockedRole({
       </div>
 
       {price > 0 && (
-        <button style={{ marginTop: 12 }} disabled={sending} onClick={() => setAsk(true)}>
+        <button
+          style={{ marginTop: 12 }}
+          disabled={sending}
+          onClick={() => {
+            setMsg("");
+            setAsk(true);
+          }}
+        >
           I've paid
         </button>
       )}
@@ -316,8 +323,17 @@ export function LockedRole({
             {proof && <div className="sub" style={{ marginTop: 6 }}>{proof.name}</div>}
             <label style={{ marginTop: 12 }}>Note (optional)</label>
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="UPI reference, or anything else" />
+            {msg && <p className="err" style={{ marginTop: 10 }}>{msg}</p>}
             <div className="row" style={{ marginTop: 12 }}>
-              <button className="ghost" onClick={() => setAsk(false)}>Cancel</button>
+              <button
+                className="ghost"
+                onClick={() => {
+                  setAsk(false);
+                  setMsg("");
+                }}
+              >
+                Cancel
+              </button>
               <button disabled={!proof || sending} onClick={() => void claim()}>
                 {sending ? "Sending…" : "Send"}
               </button>
@@ -325,11 +341,7 @@ export function LockedRole({
           </div>
         </div>
       )}
-      {note && (
-        <p className="ok" style={{ marginTop: 10 }}>
-          {note}
-        </p>
-      )}
+      {msg && !ask && <p className="err" style={{ marginTop: 10 }}>{msg}</p>}
       {!manage && (
         <p className="sub" style={{ marginTop: 12, fontSize: 12 }}>
           Signed in as {profile.full_name || "you"}.
