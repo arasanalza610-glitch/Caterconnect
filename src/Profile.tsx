@@ -64,6 +64,8 @@ export function MyProfile({
   const [saved, setSaved] = useState("");
 
   const [stars, setStars] = useState(0);
+  // Who gave them, so a star is a person's word and not an anonymous number.
+  const [givers, setGivers] = useState<{ giver: string; giver_name: string; stars: number }[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -91,6 +93,8 @@ export function MyProfile({
       // A giver can give one, two or three stars, so the total is the sum, not a row count.
       const { data: rows } = await supabase.from(table).select("stars").eq(col, profile.id);
       if (alive) setStars(((rows as { stars: number }[]) ?? []).reduce((n, r) => n + (r.stars ?? 1), 0));
+      const { data: given } = await supabase.rpc("stars_received", { p_user: profile.id, p_role: role });
+      if (alive) setGivers((given as { giver: string; giver_name: string; stars: number }[]) ?? []);
     })();
     return () => {
       alive = false;
@@ -461,6 +465,15 @@ export function MyProfile({
               {[area, districtNames(districts, districtIds)].filter(Boolean).join(" · ")}
             </div>
             {(role === "worker" || role === "incharge") && <div className="stars">{starText(stars)}</div>}
+            {givers.length > 0 && (
+              <div style={{ marginTop: 6 }}>
+                {givers.slice(0, 4).map((g, i) => (
+                  <div key={g.giver + i} className="meta" style={{ fontSize: 11 }}>
+                    ★ {g.stars} · {g.giver_name || "Someone"}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         {isContractor && business && (

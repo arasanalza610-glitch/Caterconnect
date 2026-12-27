@@ -7,6 +7,7 @@ import { PostsScreen } from "./Posts";
 import { WorkerHome } from "./Worker";
 import { initials, istToday, starText } from "./types";
 import { inDistricts, viewDistricts } from "./Districts";
+import { StarStrip } from "./StarStrip";
 import type { Business, District, InchargeCard, Profile, WorkerCard } from "./types";
 
 type Section = "work" | "agents" | "incharges" | "workers" | "posts";
@@ -151,6 +152,8 @@ export function HomeScreen({
 
   return (
     <div>
+      {/* The top faces of this role, best starred first, on one sideways line. */}
+      <StarStrip profile={profile} districts={districts} />
       {err && <p className="err">{err}</p>}
       {section !== "posts" && loading && <></>}
 
