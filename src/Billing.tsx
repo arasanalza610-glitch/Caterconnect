@@ -43,11 +43,14 @@ export function LockedRole({
   profile,
   access,
   onTalk,
+  onPaid,
   manage,
 }: {
   profile: Profile;
   access: RoleAccess;
   onTalk: () => void;
+  // Paying opens the role on the spot: nothing waits for the owner.
+  onPaid?: () => void;
   // Opened from Settings during the trial, the same card asks for money early
   // instead of saying the free months are over.
   manage?: boolean;
@@ -78,13 +81,17 @@ export function LockedRole({
 
   const sayPaid = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("request_role_payment", {
+    const { data, error } = await supabase.rpc("claim_paid", {
       p_role: access.role,
       p_months: months,
       p_note: null,
     });
     setBusy(false);
-    setNote(error ? error.message : "Sent. The owner will mark it paid, and this role opens again.");
+    if (error) return setNote(error.message);
+    const ok = (data as { ok?: boolean } | null)?.ok;
+    if (!ok) return setNote("Could not record it. Try again.");
+    setNote("Paid. Your " + label + " role is open.");
+    onPaid?.();
   };
 
   return (
@@ -352,7 +359,7 @@ export function AdminBilling() {
             <div className="sub" style={{ marginTop: 2 }}>
               {statusLine(r)}
               {r.price && r.status !== "admin" ? " · ₹" + r.price + "/month" : ""}
-              {r.pending_requests > 0 ? " · " + r.pending_requests + " payment to check" : ""}
+              {r.pending_requests > 0 ? " · " + r.pending_requests + " payment recorded" : ""}
             </div>
             <div className="row" style={{ marginTop: 8 }}>
               <input
@@ -363,8 +370,31 @@ export function AdminBilling() {
                 style={{ maxWidth: 90 }}
                 aria-label="Months"
               />
+              {/* Paying opens a role on its own. These two are the owner's
+                  correction, for a payment that never reached the app, or one
+                  that should not have counted. */}
               <button type="button" disabled={busy === key} onClick={() => void markPaid(r)}>
-                {busy === key ? "Saving…" : "Mark paid"}
+                {busy === key ? "Saving…" : "Add months"}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                disabled={busy === key}
+                onClick={() => {
+                  setBusy(key);
+                  setErr("");
+                  void supabase
+                    .rpc("revoke_last_payment", { p_user: r.user_id, p_role: r.role })
+                    .then(({ data, error }) => {
+                      setBusy("");
+                      if (error) return setErr(error.message);
+                      if (data === "none") return setErr("No payment to take back.");
+                      setSaved((r.full_name || "That person") + " · last payment taken back.");
+                      void load();
+                    });
+                }}
+              >
+                Undo last payment
               </button>
             </div>
           </div>

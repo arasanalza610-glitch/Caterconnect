@@ -297,7 +297,10 @@ export default function App() {
     // The bell counts the notices of the role he is in, so a role switch reloads it.
   }, [profile?.id, profile?.role]);
 
-  // What the role he is in is worth right now: trial, paid, or locked.
+  // What the role he is in is worth right now: trial, paid, or locked. Paying
+  // reloads it, so the role opens on the same tap.
+  const [accessTick, setAccessTick] = useState(0);
+  const reloadAccess = () => setAccessTick((n) => n + 1);
   useEffect(() => {
     const me = profile?.id;
     const role = profile?.role;
@@ -314,7 +317,7 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, [profile?.id, profile?.role]);
+  }, [profile?.id, profile?.role, accessTick]);
 
   // The way out of a locked role that is not money: talk to the owner himself.
   const talkToOwner = async () => {
@@ -785,7 +788,12 @@ export default function App() {
 
 
       {access?.locked && !["settings", "messages", "notifications", "admin"].includes(activeTab) ? (
-        <LockedRole profile={profile} access={access} onTalk={() => void talkToOwner()} />
+        <LockedRole
+          profile={profile}
+          access={access}
+          onTalk={() => void talkToOwner()}
+          onPaid={() => void reloadAccess()}
+        />
       ) : businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "settings" ? (

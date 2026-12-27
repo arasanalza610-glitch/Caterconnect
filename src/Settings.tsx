@@ -171,6 +171,11 @@ export function SettingsScreen({
       <LockedRole
         profile={profile}
         access={access}
+        onPaid={() => {
+          void supabase
+            .rpc("role_access", { p_role: profile.role })
+            .then(({ data }) => setAccess((data as RoleAccess) ?? null));
+        }}
         manage
         onTalk={() => {
           setSubOpen(false);
