@@ -311,6 +311,9 @@ export default function App() {
     let alive = true;
     // Renewal prompts land on their own: three days before the plan ends, and on
     // the day it ends. Nothing is debited; they recharge when they choose to.
+    // Plans that were set to turn on at a time turn on here, on the first load
+    // after that moment. While plans are off these three do nothing at all.
+    void supabase.rpc("plans_check");
     void supabase.rpc("nudge_renewals");
     // A payment the owner did not confirm inside a day dies on its own.
     void supabase.rpc("expire_stale_payments");

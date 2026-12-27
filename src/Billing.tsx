@@ -21,6 +21,8 @@ export type RoleAccess = {
   paid_until?: string | null;
   days_left?: number;
   price?: number;
+  price2?: number;
+  plans_on?: boolean;
   trial_months?: number;
   upi_id?: string;
 };
@@ -101,6 +103,9 @@ export function LockedRole({
   const label = ROLE_LABEL[access.role as Role] ?? access.role;
   // The price belongs to the role on screen, whatever else the account is.
   const price = access.price ?? 0;
+  // The two-month rate is its own number: the owner types it in the admin panel.
+  const price2 = access.price2 ?? price * 2;
+  const amountFor = (m: number) => (m === 2 ? price2 : price * m);
 
   // What each role actually gets, in the words he uses.
   const benefits =
@@ -111,7 +116,7 @@ export function LockedRole({
   const pay = (m: number) => {
     const pa = access.upi_id ?? "";
     if (!pa) return;
-    const amount = price * m;
+    const amount = amountFor(m);
     const tn = label + " " + m + " month" + (m === 1 ? "" : "s");
     window.location.href =
       "upi://pay?pa=" + encodeURIComponent(pa) + "&pn=" + encodeURIComponent("heartyhands") +
@@ -210,7 +215,7 @@ export function LockedRole({
         <div style={{ marginTop: 12 }}>
           {[1, 2].map((m) => {
             const on = months === m;
-            const amount = price * m;
+            const amount = amountFor(m);
             return (
               <div
                 key={m}
@@ -287,7 +292,7 @@ export function LockedRole({
         </div>
         {price > 0 && (
           <div className="sub" style={{ marginTop: 6 }}>
-            Recharge ₹{(price * months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}, then tap "I've paid" and attach the screenshot.
+            Recharge ₹{amountFor(months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}, then tap "I've paid" and attach the screenshot.
           </div>
         )}
       </div>
@@ -314,7 +319,7 @@ export function LockedRole({
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>I've paid</h3>
             <div className="sub">
-              {label} · {months} month{months === 1 ? "" : "s"} · ₹{(price * months).toLocaleString("en-IN")}
+              {label} · {months} month{months === 1 ? "" : "s"} · ₹{amountFor(months).toLocaleString("en-IN")}
             </div>
             <label style={{ marginTop: 12 }}>Payment screenshot</label>
             <label className="upload" style={{ display: "block" }}>
@@ -373,6 +378,46 @@ export function AdminBilling() {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [showSettings, setShowSettings] = useState(false);
 
+  // Plans: one master switch, the owner's own rates, and a time to turn on by itself.
+  type Plans = { on: boolean; at: string; owner1: number; owner2: number; incharge1: number; incharge2: number };
+  const [plans, setPlans] = useState<Plans | null>(null);
+  const [rates, setRates] = useState({ owner1: "", owner2: "", incharge1: "", incharge2: "" });
+  const [when, setWhen] = useState("");
+  const loadPlans = async () => {
+    const { data, error } = await supabase.rpc("admin_plans");
+    if (error) return setErr(error.message);
+    const p = data as Plans;
+    setPlans(p);
+    setRates({
+      owner1: String(p.owner1),
+      owner2: String(p.owner2),
+      incharge1: String(p.incharge1),
+      incharge2: String(p.incharge2),
+    });
+    setWhen(p.at ? new Date(p.at).toISOString().slice(0, 16) : "");
+  };
+
+  const savePlans = async (on: boolean, at?: string | null) => {
+    const n = (v: string, fallback: number) => {
+      const x = Number(v);
+      return Number.isFinite(x) && x > 0 ? Math.round(x) : fallback;
+    };
+    setBusy("plans");
+    setErr("");
+    const { data, error } = await supabase.rpc("admin_plans_set", {
+      p_on: on,
+      p_at: at === undefined ? null : at,
+      p_owner1: n(rates.owner1, plans?.owner1 ?? 199),
+      p_owner2: n(rates.owner2, plans?.owner2 ?? 398),
+      p_incharge1: n(rates.incharge1, plans?.incharge1 ?? 99),
+      p_incharge2: n(rates.incharge2, plans?.incharge2 ?? 198),
+    });
+    setBusy("");
+    if (error) return setErr(error.message);
+    setPlans(data as Plans);
+    setSaved(on ? "Plans are ON." : "Plans are OFF. Every role is free.");
+  };
+
   const load = async () => {
     const { data, error } = await supabase.rpc("billing_overview");
     if (error) return setErr(error.message);
@@ -381,7 +426,9 @@ export function AdminBilling() {
 
   useEffect(() => {
     void load();
+    void loadPlans();
     void supabase.rpc("admin_settings").then(({ data }) => setSettings((data as Record<string, string>) ?? {}));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const saveSetting = async (key: string, value: string) => {
@@ -450,6 +497,72 @@ export function AdminBilling() {
 
   return (
     <div className="card">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <h2 style={{ marginTop: 0, fontSize: 15 }}>Plans</h2>
+        <button
+          type="button"
+          className={plans?.on ? "small" : "ghost small"}
+          style={{ width: "auto", margin: 0, fontSize: 13 }}
+          disabled={busy === "plans"}
+          onClick={() => void savePlans(!plans?.on)}
+        >
+          {plans?.on ? "Plans are ON — switch off" : "Plans are OFF — switch on"}
+        </button>
+      </div>
+      <div className="sub" style={{ marginTop: 2 }}>
+        {plans?.on
+          ? "Every role asks for a plan. Nothing changes until you switch it off."
+          : "Off: every role is free, and nothing about paying shows anywhere."}
+      </div>
+      {plans?.at && (
+        <div className="sub" style={{ marginTop: 6 }}>
+          Turns on by itself on{" "}
+          {new Date(plans.at).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
+        </div>
+      )}
+
+      <div className="row" style={{ marginTop: 10 }}>
+        <div>
+          <label>Agent · 1 month</label>
+          <input value={rates.owner1} onChange={(e) => setRates({ ...rates, owner1: e.target.value })} inputMode="numeric" />
+        </div>
+        <div>
+          <label>Agent · 2 months</label>
+          <input value={rates.owner2} onChange={(e) => setRates({ ...rates, owner2: e.target.value })} inputMode="numeric" />
+        </div>
+      </div>
+      <div className="row">
+        <div>
+          <label>Incharge · 1 month</label>
+          <input value={rates.incharge1} onChange={(e) => setRates({ ...rates, incharge1: e.target.value })} inputMode="numeric" />
+        </div>
+        <div>
+          <label>Incharge · 2 months</label>
+          <input value={rates.incharge2} onChange={(e) => setRates({ ...rates, incharge2: e.target.value })} inputMode="numeric" />
+        </div>
+      </div>
+      <button className="ghost small" style={{ marginTop: 8 }} disabled={busy === "plans"} onClick={() => void savePlans(!!plans?.on)}>
+        Save the rates
+      </button>
+
+      <label style={{ marginTop: 12 }}>Turn plans on by itself</label>
+      <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+      <div className="row" style={{ marginTop: 8 }}>
+        <button
+          className="small"
+          disabled={busy === "plans" || !when}
+          onClick={() => void savePlans(!!plans?.on, when ? new Date(when).toISOString() : null)}
+        >
+          Schedule
+        </button>
+        <button className="ghost small" disabled={busy === "plans"} onClick={() => { setWhen(""); void savePlans(!!plans?.on, null); }}>
+          Clear the time
+        </button>
+      </div>
+      {err && <p className="err">{err}</p>}
+      {saved && <p className="ok">{saved}</p>}
+
+      <div style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 10 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <h2 style={{ marginTop: 0, fontSize: 15 }}>Agent & Incharge subscriptions</h2>
         <button
@@ -706,6 +819,7 @@ export function AdminBilling() {
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
