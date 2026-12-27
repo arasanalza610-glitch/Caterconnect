@@ -12,9 +12,10 @@ export function PayQR({ userId, name }: { userId: string; name?: string | null }
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { data } = await supabase.from("profiles").select("payment_qr_url").eq("id", userId).maybeSingle();
+      // Read through the one narrow call that returns only the picture's address.
+      const { data } = await supabase.rpc("payment_qr", { p_user: userId });
       if (!alive) return;
-      setUrl((data as { payment_qr_url?: string | null } | null)?.payment_qr_url ?? null);
+      setUrl((data as string | null) || null);
       setLoaded(true);
     })();
     return () => {
