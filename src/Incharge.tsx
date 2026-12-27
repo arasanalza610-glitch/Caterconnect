@@ -7,6 +7,7 @@ import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS 
 import { Thread } from "./Messages";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
 import { PayQR } from "./PayQR";
+import { StarGive } from "./StarGive";
 
 
 export function InchargeWorkers({
@@ -27,6 +28,7 @@ export function InchargeWorkers({
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
   // Which workers worked a point of mine that is already over: only they can be starred.
   const [rateable, setRateable] = useState<Record<string, boolean>>({});
+
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -89,7 +91,7 @@ export function InchargeWorkers({
       .from("jobs")
       .select("id")
       .or(`owner_id.eq.${profile.id},claimed_by.eq.${profile.id}`)
-      .lt("work_date", istToday());
+      .eq("status", "closed");
     const jids = ((myJobs as { id: string }[]) ?? []).map((j) => j.id);
     const rmap: Record<string, boolean> = {};
     if (jids.length > 0) {
@@ -1016,6 +1018,12 @@ export function ServicePoints({
                   {(j.assigned_by ? "Given to " : "Taken by ") + (names[j.claimed_by] || "an incharge")}
                 </p>
               )}
+              {/* The agent gives his incharge a star, and only once the event is closed. */}
+              {j.claimed_by && profile.role === "owner" && j.status === "closed" && (
+                <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+                  <StarGive kind="incharge" personId={j.claimed_by} jobId={j.id} name={names[j.claimed_by] || "the incharge"} />
+                </div>
+              )}
               {/* One tap to confirm, right on the card: the men who said they will come. */}
               {profile.role === "incharge" && (apps[j.id] ?? []).filter((a) => a.status === "applied" || a.status === "accepted").length > 0 && (
                   <div style={{ marginTop: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
@@ -1047,6 +1055,9 @@ export function ServicePoints({
                           >
                             Message
                           </button>
+                          {a.status === "accepted" && j.status === "closed" && (
+                            <StarGive kind="worker" personId={a.worker_id} jobId={j.id} name={a.profiles?.full_name || "Worker"} />
+                          )}
                           {a.status === "accepted" ? (
                             <button
                               className="ghost small"
