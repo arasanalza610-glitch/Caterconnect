@@ -38,6 +38,17 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<Person | null>(null);
   const [showRequests, setShowRequests] = useState(false);
+  // The panel is read one page at a time, so nothing has to be scrolled past.
+  const [adminTab, setAdminTab] = useState<"people" | "subs" | "payments" | "requests">("people");
+  const [payWaiting, setPayWaiting] = useState(0);
+  const [subsCount, setSubsCount] = useState(0);
+  // The badges have to be right on the first look, before any tab is opened.
+  useEffect(() => {
+    void supabase
+      .rpc("payments_list")
+      .then(({ data }) => setPayWaiting(((data as { status: string }[]) ?? []).filter((p) => p.status === "pending").length));
+    void supabase.rpc("billing_overview").then(({ data }) => setSubsCount(((data as unknown[]) ?? []).length));
+  }, []);
   // A paying person who forgets their password has no way back in by email, so the
   // owner can set one here and tell them.
   const [pwOpen, setPwOpen] = useState(false);
@@ -317,7 +328,41 @@ export function AdminScreen({ districts }: { districts: District[] }) {
     <div>
       {err && <p className="err">{err}</p>}
 
-      {!showRequests && !showPromotions && !open && <AdminBilling />}
+      {!open && (
+        <div className="row" style={{ gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+          {([
+            ["people", "People", base.length],
+            ["subs", "Subscriptions", subsCount],
+            ["payments", "Payments", payWaiting],
+            ["requests", "Requests", pending.length + promotions.length],
+          ] as const).map(([id, label, n]) => (
+            <button
+              key={id}
+              type="button"
+              className={adminTab === id ? "chip on" : "chip"}
+              style={{ margin: 0, padding: "6px 9px", fontSize: 12, whiteSpace: "nowrap" }}
+              aria-pressed={adminTab === id}
+              onClick={() => {
+                setAdminTab(id);
+                setShowRequests(false);
+                setShowPromotions(false);
+              }}
+            >
+              {label}
+              {n > 0 ? " · " + n : ""}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!open && adminTab === "subs" && (
+        <AdminBilling part="subs" onCount={(c) => { setPayWaiting(c.pending); setSubsCount(c.subs); }} />
+      )}
+      {!open && adminTab === "payments" && (
+        <AdminBilling part="payments" onCount={(c) => { setPayWaiting(c.pending); setSubsCount(c.subs); }} />
+      )}
+
+      {!open && adminTab === "requests" && (<>
 
       {pending.length > 0 && !showRequests && (
         <div className="card" style={{ borderColor: "var(--brand)" }}>
@@ -394,6 +439,9 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         </div>
       )}
 
+      </>)}
+
+      {!open && adminTab === "people" && (<>
       <div className="row">
         <div>
           <label>District</label>
@@ -443,6 +491,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         )}
         {shown.map(personRow)}
       </div>
+      </>)}
 
       {open && (
         <div className="sheet" onClick={() => setOpen(null)}>
@@ -472,7 +521,9 @@ export function AdminScreen({ districts }: { districts: District[] }) {
                   {bizOf(open.id) ? bizOf(open.id)?.name + " · " + (bizOf(open.id)?.status ?? "") : "No listing yet"}
                 </div>
               )}
-              {open.avatar_url && !open.photo_ok && <span className="tag" style={{ color: "#fbbf24" }}>Photo not checked</span>}
+              {open.avatar_url && !open.photo_ok && (
+                <span className="tag" style={{ color: "#fbbf24" }}>Photo is not a clear face</span>
+              )}
               {!open.avatar_url && <span className="tag" style={{ color: "#fca5a5" }}>No photo</span>}
               {open.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
             </div>
@@ -624,7 +675,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
               )}
               {holdsRole(open, "worker") && open.avatar_url && !open.photo_ok && (
                 <button className="ghost small" disabled={busy === open.id} onClick={() => void verifyPhoto(open, true)}>
-                  Photo is a person
+                  Photo is a clear face
                 </button>
               )}
               <button className="ghost small" disabled={busy === open.id} onClick={() => void removePerson(open, !open.removed_at)}>

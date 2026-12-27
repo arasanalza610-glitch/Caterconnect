@@ -481,8 +481,7 @@ function WorkerSetup({
   const [districtId, setDistrictId] = useState(profile.district_id ? String(profile.district_id) : "");
   const [area, setArea] = useState(profile.area ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
-  const [skills, setSkills] = useState(profile.skills ?? "");
-  const [experience, setExperience] = useState(profile.experience ?? "");
+  const [bio, setBio] = useState(profile.bio ?? "");
   const [photos, setPhotos] = useState<string[]>(profile.avatar_url ? [profile.avatar_url] : []);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [busy, setBusy] = useState(false);
@@ -508,8 +507,7 @@ function WorkerSetup({
         district_id: Number(districtId),
         area: area.trim(),
         phone: phone.trim(),
-        skills: skills.trim() || null,
-        experience: experience.trim() || null,
+        bio: bio.trim().slice(0, 160) || null,
         avatar_url: photos[0] ?? null,
         photo_ok: photoOk,
         role: "worker",
@@ -543,10 +541,14 @@ function WorkerSetup({
         <DistrictPicker districts={districts} districtId={districtId} setDistrictId={setDistrictId} />
         <label>Area or town</label>
         <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="For example, Anna Nagar" />
-        <label>What work you do</label>
-        <input value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="Serving, kitchen help, vessel washing" />
-        <label>Experience</label>
-        <textarea value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="3 years of wedding catering work" />
+        <label>About you</label>
+        <textarea
+          value={bio}
+          maxLength={160}
+          onChange={(e) => setBio(e.target.value.slice(0, 160))}
+          placeholder="Serving work, 3 years, available on all days"
+        />
+        <div className="meta" style={{ marginTop: -4 }}>{bio.length}/160</div>
         {err && <p className="err">{err}</p>}
         <button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Join as a worker"}</button>
       </div>

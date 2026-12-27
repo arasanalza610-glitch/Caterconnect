@@ -4,6 +4,7 @@ import { whatsappShare } from "./share";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
 import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto, shortDate, mineByRole } from "./types";
+import { PhotoInput } from "./PhotoInput";
 import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
 import { ROLE_LABEL } from "./types";
@@ -95,8 +96,7 @@ function WorkerProfile({
   const [locating, setLocating] = useState(false);
   const [locErr, setLocErr] = useState<"" | "off" | "denied" | "timeout" | "unknown" | "noaddress">("");
   const [phone, setPhone] = useState(profile.phone ?? "");
-  const [skills, setSkills] = useState(profile.skills ?? "");
-  const [experience, setExperience] = useState(profile.experience ?? "");
+  const [bio, setBio] = useState(profile.bio ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
   // The second slot: any photo they want beside their own.
   const [pendingMain, setPendingMain] = useState<File | null>(null);
@@ -109,9 +109,8 @@ function WorkerProfile({
   const preview = false;
 
   // Every photo is framed first, so a head cannot be cut off by the round avatar.
-  const changePhoto = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setPendingMain(files[0]);
+  const changePhoto = async (file: File) => {
+    setPendingMain(file);
   };
 
   const uploadMain = async (file: File) => {
@@ -198,8 +197,7 @@ function WorkerProfile({
       district_ids: number[];
       area: string;
       phone: string | null;
-      skills: string | null;
-      experience: string | null;
+      bio: string | null;
       address_text: string | null;
       address_door: string | null;
       address_landmark: string | null;
@@ -215,8 +213,7 @@ function WorkerProfile({
       district_ids: districtIds,
       area: area.trim(),
       phone: phone.trim() || null,
-      skills: skills.trim() || null,
-      experience: experience.trim() || null,
+      bio: bio.trim().slice(0, 160) || null,
       address_text: address.trim() || null,
       address_door: null,
       address_landmark: null,
@@ -282,8 +279,7 @@ function WorkerProfile({
             </div>
           </div>
         </div>
-        {profile.skills && <p style={{ margin: "10px 0 0", fontSize: 14 }}>{profile.skills}</p>}
-        {profile.experience && <p className="sub" style={{ margin: "4px 0 0" }}>{profile.experience}</p>}
+        {profile.bio && <p style={{ margin: "10px 0 0", fontSize: 14 }}>{profile.bio}</p>}
         {missing.length > 0 && (
           <div className="warn">
             <b>Profile incomplete</b>
@@ -348,10 +344,11 @@ function WorkerProfile({
             )}
           </div>
           {!avatar && (
-            <label className="upload">
-              <span>{uploading ? "Uploading…" : "Add photo"}</span>
-              <input type="file" accept="image/*" onChange={(e) => void changePhoto(e.target.files)} disabled={uploading} />
-            </label>
+            <PhotoInput
+              label={uploading ? "Uploading…" : "Add a photo of your face"}
+              disabled={uploading}
+              onPick={(f) => void changePhoto(f)}
+            />
           )}
           <label>Name</label>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
@@ -425,10 +422,14 @@ function WorkerProfile({
                       : "The place could not be read. Try again, or type the address above."}
             </p>
           )}
-          <label>What work you do</label>
-          <input value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="Serving, kitchen help, vessel washing" />
-          <label>Experience</label>
-          <textarea value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="3 years of wedding catering work" />
+          <label>About you</label>
+          <textarea
+            value={bio}
+            maxLength={160}
+            onChange={(e) => setBio(e.target.value.slice(0, 160))}
+            placeholder="Serving work, 3 years, available on all days"
+          />
+          <div className="meta" style={{ marginTop: -4 }}>{bio.length}/160</div>
           {err && <p className="err">{err}</p>}
           {pickerOpen && (
             <SpotPicker

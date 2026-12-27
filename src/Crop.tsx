@@ -5,23 +5,28 @@ import { useEffect, useRef, useState } from "react";
 const VIEW = 288;
 const OUT = 512;
 
-// One crop step for every photo the app uploads: drag to move, slide to zoom,
-// then the picture is drawn to a square canvas exactly as it was framed.
+// One crop step for every photo the app uploads: drag to move, pinch or slide to
+// zoom, then the picture is drawn to a square canvas exactly as it was framed.
 export function CropSheet({
   file,
   onCancel,
   onDone,
+  title = "Frame your photo",
 }: {
   file: File;
   onCancel: () => void;
   onDone: (blob: Blob) => void;
+  title?: string;
 }) {
   const [url, setUrl] = useState("");
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [nat, setNat] = useState({ w: 0, h: 0 });
   const [zoom, setZoom] = useState(1);
   const [off, setOff] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Every finger on the glass, so a pinch can zoom the way a phone does.
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; zoom: number; mid: { x: number; y: number }; off: { x: number; y: number } } | null>(null);
 
   useEffect(() => {
     const u = URL.createObjectURL(file);
@@ -36,44 +41,71 @@ export function CropSheet({
   const scale = base * zoom;
   const dispW = nat.w * scale;
   const dispH = nat.h * scale;
-  const maxX = Math.max(0, (dispW - VIEW) / 2);
-  const maxY = Math.max(0, (dispH - VIEW) / 2);
   const left = VIEW / 2 - dispW / 2 + off.x;
   const top = VIEW / 2 - dispH / 2 + off.y;
 
-  const clampTo = (x: number, y: number) => ({
-    x: Math.min(maxX, Math.max(-maxX, x)),
-    y: Math.min(maxY, Math.max(-maxY, y)),
-  });
-
-  const onDown = (e: React.PointerEvent) => {
-    drag.current = { x: e.clientX, y: e.clientY, ox: off.x, oy: off.y };
-    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-  };
-  const onMove = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    setOff(clampTo(d.ox + (e.clientX - d.x), d.oy + (e.clientY - d.y)));
-  };
-  const onUp = () => {
-    drag.current = null;
-  };
-
-  const changeZoom = (next: number) => {
-    const z = Math.min(3, Math.max(1, next));
-    setZoom(z);
+  const clampTo = (x: number, y: number, z = zoom) => {
     const s = base * z;
     const w = nat.w * s;
     const h = nat.h * s;
-    setOff((o) => ({
-      x: Math.min(Math.max(0, (w - VIEW) / 2), Math.max(-Math.max(0, (w - VIEW) / 2), o.x)),
-      y: Math.min(Math.max(0, (h - VIEW) / 2), Math.max(-Math.max(0, (h - VIEW) / 2), o.y)),
-    }));
+    const mx = Math.max(0, (w - VIEW) / 2);
+    const my = Math.max(0, (h - VIEW) / 2);
+    return { x: Math.min(mx, Math.max(-mx, x)), y: Math.min(my, Math.max(-my, y)) };
+  };
+
+  const onDown = (e: React.PointerEvent) => {
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    if (fingers.current.size === 2) {
+      const [a, b] = [...fingers.current.values()];
+      pinch.current = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        zoom,
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        off,
+      };
+    }
+  };
+
+  const onMove = (e: React.PointerEvent) => {
+    if (!fingers.current.has(e.pointerId)) return;
+    const before = fingers.current.get(e.pointerId)!;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (fingers.current.size >= 2 && pinch.current) {
+      const [a, b] = [...fingers.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const z = Math.min(4, Math.max(1, pinch.current.zoom * (dist / pinch.current.dist)));
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      // Keep the point under the fingers under the fingers while the picture grows.
+      const ratio = z / pinch.current.zoom;
+      const nx = pinch.current.off.x * ratio + (mid.x - pinch.current.mid.x);
+      const ny = pinch.current.off.y * ratio + (mid.y - pinch.current.mid.y);
+      setZoom(z);
+      setOff(clampTo(nx, ny, z));
+      return;
+    }
+
+    if (fingers.current.size === 1) {
+      setOff(clampTo(off.x + (e.clientX - before.x), off.y + (e.clientY - before.y)));
+    }
+  };
+
+  const onUp = (e: React.PointerEvent) => {
+    fingers.current.delete(e.pointerId);
+    if (fingers.current.size < 2) pinch.current = null;
+  };
+
+  const changeZoom = (next: number) => {
+    const z = Math.min(4, Math.max(1, next));
+    setZoom(z);
+    setOff((o) => clampTo(o.x, o.y, z));
   };
 
   const save = () => {
     const img = imgRef.current;
     if (!img) return;
+    setSaving(true);
     const c = document.createElement("canvas");
     c.width = OUT;
     c.height = OUT;
@@ -84,6 +116,7 @@ export function CropSheet({
     const size = VIEW / scale;
     ctx.drawImage(img, sx, sy, size, size, 0, 0, OUT, OUT);
     c.toBlob((b) => {
+      setSaving(false);
       if (b) onDone(b);
     }, "image/jpeg", 0.9);
   };
@@ -91,8 +124,7 @@ export function CropSheet({
   return (
     <div className="cropsheet">
       <div className="cropbox">
-        <h2>Frame your photo</h2>
-        <></>
+        <h2>{title}</h2>
         <div
           className="cropview"
           style={{ width: VIEW, height: VIEW }}
@@ -120,13 +152,15 @@ export function CropSheet({
               style={{ width: dispW || "auto", height: dispH || "auto", left, top }}
             />
           )}
-          <div className="cropmask" aria-hidden="true" />
+          {/* The square that becomes the photo: everything outside it is dimmed. */}
+          <div className="cropsquare" aria-hidden="true" />
         </div>
+        <div className="crophint">Drag to move · pinch or slide to zoom</div>
         <input
           className="cropzoom"
           type="range"
           min={1}
-          max={3}
+          max={4}
           step={0.01}
           value={zoom}
           aria-label="Zoom"
@@ -134,7 +168,9 @@ export function CropSheet({
         />
         <div className="row" style={{ marginTop: 12 }}>
           <button className="ghost" type="button" onClick={onCancel}>Cancel</button>
-          <button type="button" onClick={save} disabled={!nat.w}>Use photo</button>
+          <button type="button" onClick={save} disabled={!nat.w || saving}>
+            {saving ? "Saving…" : "Use photo"}
+          </button>
         </div>
       </div>
     </div>

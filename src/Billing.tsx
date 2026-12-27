@@ -6,7 +6,7 @@
 // paid, that role is locked: its pages close, and the person is shown what to pay,
 // the UPI ID, and a way to say "I've paid" — the owner marks it paid by hand, and a
 // gateway can be dropped in later without changing any of this state.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { ROLE_LABEL } from "./types";
 import type { Profile, Role } from "./types";
@@ -372,7 +372,15 @@ type Row = {
   district: string;
 };
 
-export function AdminBilling() {
+export function AdminBilling({
+  part = "all",
+  onCount,
+}: {
+  // The admin panel shows this one piece at a time: the plans and the subscription
+  // list on one page, the payments on another.
+  part?: "all" | "subs" | "payments";
+  onCount?: (c: { pending: number; subs: number }) => void;
+}) {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -477,7 +485,7 @@ export function AdminBilling() {
       note: string;
     }[]
   >([]);
-  const [showPayments, setShowPayments] = useState(false);
+  const [showPayments, setShowPayments] = useState(part === "payments");
   // A countdown needs a clock. It ticks while the payments are open.
   const [clock, setClock] = useState(Date.now());
   useEffect(() => {
@@ -515,6 +523,12 @@ export function AdminBilling() {
     .filter((p) => p.status === "confirmed")
     .reduce((sum, p) => sum + (p.amount ?? 0), 0);
 
+  const countRef = useRef(onCount);
+  countRef.current = onCount;
+  useEffect(() => {
+    countRef.current?.({ pending: payments.filter((p) => p.status === "pending").length, subs: rows.length });
+  }, [payments, rows]);
+
   const statusLine = (r: Row) => {
     if (r.status === "active") return "Paid until " + day(r.paid_until);
     if (r.status === "trial") return "Trial · " + r.days_left + " day" + (r.days_left === 1 ? "" : "s") + " left";
@@ -525,6 +539,8 @@ export function AdminBilling() {
 
   return (
     <div className="card">
+      {part !== "payments" && (
+        <>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <h2 style={{ marginTop: 0, fontSize: 15 }}>Plans</h2>
         <button
@@ -590,7 +606,10 @@ export function AdminBilling() {
       {err && <p className="err">{err}</p>}
       {saved && <p className="ok">{saved}</p>}
 
-      <div style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 10 }}>
+        </>
+      )}
+      <div style={{ borderTop: part === "payments" ? "0" : "1px solid var(--line)", marginTop: part === "payments" ? 0 : 12, paddingTop: part === "payments" ? 0 : 10 }}>
+      {part !== "payments" && (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <h2 style={{ marginTop: 0, fontSize: 15 }}>Agent & Incharge subscriptions</h2>
         <button
@@ -614,7 +633,8 @@ export function AdminBilling() {
           {showSettings ? "Close" : "Prices & UPI"}
         </button>
       </div>
-      <div className="row" style={{ marginTop: 8, gap: 6 }}>
+      )}
+      <div className="row" style={{ marginTop: part === "payments" ? 0 : 8, gap: 6 }}>
         <select
           value={district}
           onChange={(e) => setDistrict(e.target.value)}
@@ -634,12 +654,14 @@ export function AdminBilling() {
           style={{ flex: 1, minWidth: 0 }}
         />
       </div>
+      {part !== "payments" && (
       <div className="sub" style={{ marginTop: 6 }}>
         {shownRows.length} {shownRows.length === 1 ? "person" : "people"}
         {district !== "all" ? " in " + district : ""} · {tally.free} free · {tally.trial} trial · {tally.paid} paid
         {tally.waiting > 0 ? " · " + tally.waiting + " waiting" : ""}
         {tally.locked > 0 ? " · " + tally.locked + " locked" : ""}
       </div>
+      )}
 
       {showPayments && (
         <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 6 }}>
@@ -768,7 +790,7 @@ export function AdminBilling() {
         </div>
       )}
 
-      {showSettings && (
+      {part !== "payments" && showSettings && (
         <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 6 }}>
           <label>UPI ID</label>
           <input
@@ -823,8 +845,8 @@ export function AdminBilling() {
       )}
       {err && <p className="err">{err}</p>}
       {saved && <p className="ok">{saved}</p>}
-      {shownRows.length === 0 && <p className="sub">Nobody here.</p>}
-      {shownRows.map((r) => {
+      {part !== "payments" && shownRows.length === 0 && <p className="sub">Nobody here.</p>}
+      {part !== "payments" && shownRows.map((r) => {
         const key = r.user_id + r.role;
         return (
           <div key={key} style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 10 }}>

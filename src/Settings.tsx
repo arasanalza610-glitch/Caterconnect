@@ -40,6 +40,7 @@ export function SettingsScreen({
   onLogout,
   onSwitchRole,
   onTalkToOwner,
+  onShowGuide,
 }: {
   profile: Profile;
   onBack: () => void;
@@ -49,6 +50,8 @@ export function SettingsScreen({
   onSwitchRole?: () => void;
   // The same way out of a payment question that the locked screen offers.
   onTalkToOwner?: () => void;
+  // The little guide that explains this role, brought back at any time.
+  onShowGuide?: () => void;
 }) {
   const [ownerId, setOwnerId] = useState("");
   // Paying is reachable all the time, not only once a role has locked: a person
@@ -232,6 +235,13 @@ export function SettingsScreen({
           <span>Install app</span>
           {installed ? <span className="setval">✓</span> : <span className="chev">›</span>}
         </button>
+
+        {onShowGuide && (
+          <button className="setrow" type="button" onClick={onShowGuide}>
+            <span>How this works</span>
+            <span className="chev">?</span>
+          </button>
+        )}
       </div>
 
       {note && <p className="sub" style={{ margin: "10px 2px 0" }}>{note}</p>}

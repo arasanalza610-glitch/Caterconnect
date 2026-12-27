@@ -23,6 +23,9 @@ import { NotificationsScreen } from "./Notifications";
 import { PostsScreen } from "./Posts";
 import { HomeScreen } from "./Home";
 import { SettingsScreen } from "./Settings";
+import { GuideButton, GuideCard } from "./Mascot";
+import { readLang } from "./i18n";
+import { CompleteProfile, missingProfileFields } from "./Complete";
 import { RoleHome } from "./RoleHome";
 import { BackButton, TapBackArea } from "./Back";
 import { HardwareBack, firePop } from "./back";
@@ -204,6 +207,23 @@ export default function App() {
   // No tab until the role is known: the app opens on the role's own main page, which
   // is also where the home icon goes.
   const [tab, setTab] = useState<Tab | null>(null);
+  // The little guide: shown once per role, and brought back from Settings or the
+  // question mark on Home at any time.
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideFor = profile ? profile.id + ":" + profile.role : "";
+  useEffect(() => {
+    if (!profile) return;
+    const key = "cc-guide-" + profile.id + "-" + profile.role;
+    const last = sessionStorage.getItem("cc-guide-last");
+    // First time in this role, or a role switch in this visit: it speaks once and
+    // stays quiet on every later open of the app.
+    if (!localStorage.getItem(key) || last !== profile.role) {
+      localStorage.setItem(key, "1");
+      sessionStorage.setItem("cc-guide-last", profile.role);
+      setGuideOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideFor]);
   // What the plus in the top bar was pressed for: a group, or a post for a customer.
   const [createIntent, setCreateIntent] = useState<"group" | "post" | null>(null);
   // One plus for both things he can make: a group or a post, picked from a small menu.
@@ -499,6 +519,20 @@ export default function App() {
   if (!profile.role_chosen && !isAdmin && profile.role !== "incharge") {
     return (
       <RoleGate
+        profile={profile}
+        districts={districts}
+        onDone={async () => {
+          await loadProfile();
+        }}
+      />
+    );
+  }
+
+  // Half a profile is not enough to post, take work or message: the gate holds
+  // until the name, phone, district, area, address and photo are all there.
+  if (!isAdmin && missingProfileFields(profile).length > 0) {
+    return (
+      <CompleteProfile
         profile={profile}
         districts={districts}
         onDone={async () => {
@@ -807,6 +841,7 @@ export default function App() {
       ) : activeTab === "settings" ? (
         <SettingsScreen
           profile={profile}
+          onShowGuide={() => setGuideOpen(true)}
           onTalkToOwner={() => void talkToOwner()}
           onBack={() => setTab(settingsFrom)}
           onSwitchRole={() => {
@@ -992,6 +1027,13 @@ export default function App() {
       ) : (
         <AdminScreen districts={districts} />
       )}
+
+      {/* The guide: once per role on the way in, and on demand after that. */}
+      {guideOpen ? (
+        <GuideCard role={profile.role} lang={readLang()} onClose={() => setGuideOpen(false)} />
+      ) : activeTab === "home" && !businessId ? (
+        <GuideButton onOpen={() => setGuideOpen(true)} />
+      ) : null}
 
       {/* The way around the app lives at the bottom of the screen, the way a phone app does. */}
       <nav className="bottomnav" aria-label="Sections">

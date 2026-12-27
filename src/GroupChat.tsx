@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
+import { CropSheet } from "./Crop";
 
 // A group as the list shows it. The database builds this in one call, so the
 // list needs no second round trip for the member count, the unread badge or the
@@ -264,6 +265,7 @@ export function GroupChat({
   const [naming, setNaming] = useState(false);
   const [editAbout, setEditAbout] = useState("");
   const [about, setAbout] = useState(false);
+  const [groupPhoto, setGroupPhoto] = useState<File | null>(null);
   const [openJoin, setOpenJoin] = useState(group.open_join);
   const [name, setName] = useState(group.name);
   const [photo, setPhoto] = useState(group.photo_url);
@@ -804,9 +806,8 @@ export function GroupChat({
     setAbout(false);
   };
 
-  const changePhoto = async (file: File) => {
+  const changePhoto = async (blob: Blob) => {
     setBusy("photo");
-    const blob = await shrink(file);
     const path = me + "/group-" + group.id + "-" + Date.now() + ".jpg";
     const up = await supabase.storage.from("site").upload(path, blob, { contentType: "image/jpeg" });
     if (up.error) {
@@ -1399,13 +1400,14 @@ export function GroupChat({
       />
       <input
         ref={groupPhotoRef}
+        id="group-photo-input"
+        className="pickfile"
         type="file"
         accept="image/*"
-        style={{ display: "none" }}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.currentTarget.value = "";
-          if (f) void changePhoto(f);
+          if (f) setGroupPhoto(f);
         }}
       />
 
@@ -1552,14 +1554,25 @@ export function GroupChat({
         </div>
       )}
 
+      {groupPhoto && (
+        <CropSheet
+          file={groupPhoto}
+          title="Frame the group photo"
+          onCancel={() => setGroupPhoto(null)}
+          onDone={(b) => {
+            setGroupPhoto(null);
+            void changePhoto(b);
+          }}
+        />
+      )}
+
       {info && (
         <div className="sheet" onClick={() => setInfo(false)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-head">
-              <button
-                type="button"
-                style={{ background: "transparent", border: 0, padding: 0, margin: 0, width: "auto", position: "relative" }}
-                onClick={() => myAdmin && groupPhotoRef.current?.click()}
+              <label
+                htmlFor={myAdmin ? "group-photo-input" : undefined}
+                style={{ background: "transparent", border: 0, padding: 0, margin: 0, width: "auto", position: "relative", display: "inline-block", cursor: myAdmin ? "pointer" : "default" }}
                 aria-label={myAdmin ? "Change the group photo" : "Group photo"}
               >
                 {photo ? (
@@ -1568,7 +1581,7 @@ export function GroupChat({
                   <span className="avatar big empty-avatar" aria-hidden="true" />
                 )}
                 {myAdmin && <span style={{ position: "absolute", right: -2, bottom: -2, fontSize: 13 }}>✎</span>}
-              </button>
+              </label>
               <div style={{ minWidth: 0, flex: 1 }}>
                 {naming ? (
                   <div className="row" style={{ marginTop: 0 }}>

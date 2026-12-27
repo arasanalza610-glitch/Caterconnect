@@ -1,6 +1,42 @@
 // One way to add a photo, with both choices: take one now, or pick one already
 // on the phone. Every photo then goes through the crop step.
+//
+// Both buttons are real labels wrapped around a real file input. A phone opens its
+// own camera or gallery for a label tap every time; a script calling click() on a
+// hidden input is what some Android browsers quietly ignore, which is why picking
+// from the gallery stopped working.
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+
+function Picker({
+  children,
+  onPick,
+  disabled,
+  camera,
+}: {
+  children: ReactNode;
+  onPick: (file: File) => void;
+  disabled?: boolean;
+  camera?: boolean;
+}) {
+  return (
+    <label className={"upload picker" + (disabled ? " off" : "")}>
+      <span>{children}</span>
+      <input
+        className="pickfile"
+        type="file"
+        accept="image/*"
+        {...(camera ? { capture: "user" as const } : {})}
+        disabled={disabled}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+          const f = e.target.files?.[0];
+          // Cleared straight away, so picking the same photo twice still fires.
+          e.target.value = "";
+          if (f) onPick(f);
+        }}
+      />
+    </label>
+  );
+}
 
 export function PhotoInput({
   onPick,
@@ -11,40 +47,16 @@ export function PhotoInput({
   disabled?: boolean;
   label?: string;
 }) {
-  const take = (el: HTMLInputElement | null) => {
-    if (el) el.value = "";
-  };
   return (
     <div className="photoinput">
       <div className="photoinput-label">{label}</div>
       <div className="photoinput-row">
-        <label className="upload">
-          <span>Camera</span>
-          <input
-            type="file"
-            accept="image/*"
-            capture="user"
-            disabled={disabled}
-            onClick={(e) => take(e.currentTarget)}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onPick(f);
-            }}
-          />
-        </label>
-        <label className="upload">
-          <span>Gallery</span>
-          <input
-            type="file"
-            accept="image/*"
-            disabled={disabled}
-            onClick={(e) => take(e.currentTarget)}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onPick(f);
-            }}
-          />
-        </label>
+        <Picker onPick={onPick} disabled={disabled} camera>
+          Camera
+        </Picker>
+        <Picker onPick={onPick} disabled={disabled}>
+          Gallery
+        </Picker>
       </div>
     </div>
   );
@@ -65,12 +77,9 @@ export function PhotoTap({
   // A phone fires its click a moment after the finger lifts; without this the same
   // click lands on the sheet that just opened and closes it again.
   const openedAt = useRef(0);
-  const cam = useRef<HTMLInputElement>(null);
-  const gal = useRef<HTMLInputElement>(null);
-  const got = (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+  const got = (f: File) => {
     setAsking(false);
-    if (f) onPick(f);
+    onPick(f);
   };
   const ask = () => {
     if (disabled) return;
@@ -102,40 +111,20 @@ export function PhotoTap({
         <div className="sheet" onClick={closeIfSettled}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ margin: "0 0 12px" }}>Add a photo</h2>
-            <button
-              type="button"
-              style={{ width: "100%", marginBottom: 8 }}
-              onClick={() => {
-                const el = cam.current;
-                if (el) {
-                  el.value = "";
-                  el.click();
-                }
-              }}
-            >
-              Camera
-            </button>
-            <button
-              type="button"
-              style={{ width: "100%", marginBottom: 8 }}
-              onClick={() => {
-                const el = gal.current;
-                if (el) {
-                  el.value = "";
-                  el.click();
-                }
-              }}
-            >
-              Gallery
-            </button>
+            <div className="photoinput-row" style={{ marginBottom: 8 }}>
+              <Picker onPick={got} disabled={disabled} camera>
+                Camera
+              </Picker>
+              <Picker onPick={got} disabled={disabled}>
+                Gallery
+              </Picker>
+            </div>
             <button type="button" className="ghost" style={{ width: "100%" }} onClick={() => setAsking(false)}>
               Cancel
             </button>
           </div>
         </div>
       )}
-      <input ref={cam} type="file" accept="image/*" capture="user" hidden onChange={got} />
-      <input ref={gal} type="file" accept="image/*" hidden onChange={got} />
     </>
   );
 }

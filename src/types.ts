@@ -12,6 +12,7 @@ export type Profile = {
   area: string | null;
   skills: string | null;
   experience: string | null;
+  bio?: string | null;
   is_admin: boolean;
   age: number | null;
   avatar_url: string | null;
@@ -246,53 +247,122 @@ export async function uploadPhoto(file: File, userId: string): Promise<string> {
 type FaceApi = {
   nets: { tinyFaceDetector: { isLoaded: boolean; loadFromUri: (uri: string) => Promise<void> } };
   TinyFaceDetectorOptions: new (options: { inputSize: number; scoreThreshold: number }) => unknown;
-  detectSingleFace: (img: HTMLImageElement, options: unknown) => Promise<unknown | undefined>;
+  detectSingleFace: (
+    img: HTMLImageElement,
+    options: unknown
+  ) => Promise<{ box: { x: number; y: number; width: number; height: number }; score: number } | undefined>;
 };
 
-const FACE_SCRIPT = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js";
-const FACE_MODEL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model";
+// Two free copies of the same model, so one blocked host does not stop a signup.
+const FACE_HOSTS = [
+  "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13",
+  "https://unpkg.com/@vladmandic/face-api@1.7.13",
+];
 let faceApiPromise: Promise<FaceApi> | null = null;
 
 function loadFaceApi(): Promise<FaceApi> {
   if (faceApiPromise) return faceApiPromise;
   faceApiPromise = (async () => {
     const w = window as unknown as { faceapi?: FaceApi };
-    if (!w.faceapi) {
-      await new Promise<void>((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = FACE_SCRIPT;
-        s.async = true;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error("face model failed to load"));
-        document.head.appendChild(s);
-      });
+    let base = "";
+    for (const host of FACE_HOSTS) {
+      if (w.faceapi) break;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = host + "/dist/face-api.js";
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error("face model failed to load"));
+          document.head.appendChild(s);
+        });
+        base = host;
+      } catch {
+        // next host
+      }
     }
     const api = (window as unknown as { faceapi?: FaceApi }).faceapi;
     if (!api) throw new Error("face model missing");
-    if (!api.nets.tinyFaceDetector.isLoaded) await api.nets.tinyFaceDetector.loadFromUri(FACE_MODEL);
+    if (!api.nets.tinyFaceDetector.isLoaded) {
+      let loaded = false;
+      for (const host of base ? [base, ...FACE_HOSTS] : FACE_HOSTS) {
+        try {
+          await api.nets.tinyFaceDetector.loadFromUri(host + "/model");
+          loaded = true;
+          break;
+        } catch {
+          // next host
+        }
+      }
+      if (!loaded) throw new Error("face model could not be read");
+    }
     return api;
   })();
+  // A failed load must not be remembered as the answer for the rest of the visit.
+  faceApiPromise.catch(() => {
+    faceApiPromise = null;
+  });
   return faceApiPromise;
 }
 
-export type FaceCheck = { face: boolean; checked: boolean };
+export type FaceCheck = { face: boolean; checked: boolean; confident: boolean };
 
+// How much of the face box is skin-coloured. A drawing, a logo or a plate of food
+// is mostly not, which is the difference this check needs.
+function skinRatio(
+  img: HTMLImageElement,
+  box: { x: number; y: number; width: number; height: number }
+): number {
+  try {
+    const S = 64;
+    const c = document.createElement("canvas");
+    c.width = S;
+    c.height = S;
+    const ctx = c.getContext("2d");
+    if (!ctx) return 0;
+    ctx.drawImage(img, box.x, box.y, box.width, box.height, 0, 0, S, S);
+    const d = ctx.getImageData(0, 0, S, S).data;
+    let skin = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      if (r > 95 && g > 40 && b > 20 && mx - mn > 15 && Math.abs(r - g) > 15 && r > g && r > b) skin++;
+    }
+    return skin / (S * S);
+  } catch {
+    return 0;
+  }
+}
+
+// The face has to be a real face, and it has to be the subject of the photo: big
+// enough in the frame and made of skin, not a poster, a logo or a group shot from
+// across the road. "checked" false means the check itself could not run here.
 export async function detectFace(blob: Blob): Promise<FaceCheck> {
+  let url = "";
   try {
     const api = await loadFaceApi();
-    const url = URL.createObjectURL(blob);
+    url = URL.createObjectURL(blob);
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
       i.onerror = () => reject(new Error("image could not be read"));
       i.src = url;
     });
-    const options = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+    const options = new api.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 });
     const found = await api.detectSingleFace(img, options);
-    URL.revokeObjectURL(url);
-    return { face: !!found, checked: true };
+    if (!found) return { face: false, checked: true, confident: false };
+    const b = found.box;
+    const shortest = Math.min(img.naturalWidth || 1, img.naturalHeight || 1);
+    const bigEnough = Math.max(b.width, b.height) >= shortest * 0.2;
+    const skin = skinRatio(img, b);
+    return { face: true, checked: true, confident: bigEnough && skin >= 0.15 };
   } catch {
-    return { face: false, checked: false };
+    return { face: false, checked: false, confident: false };
+  } finally {
+    if (url) URL.revokeObjectURL(url);
   }
 }
 
@@ -301,11 +371,19 @@ export type PhotoResult = { url: string; photoOk: boolean; checked: boolean };
 export async function uploadWorkerPhoto(file: File, userId: string): Promise<PhotoResult> {
   const blob = await shrinkPhoto(file);
   const check = await detectFace(blob);
-  if (check.checked && !check.face) {
+  // Nothing is saved until the check has actually run: a photo that was never
+  // looked at is exactly how a drawing and a group shot got through before.
+  if (!check.checked) {
+    throw new Error("We could not check this photo. Check your internet and try again.");
+  }
+  if (!check.face) {
     throw new Error("That does not look like a photo of a person. Use a clear photo of your face.");
   }
+  if (!check.confident) {
+    throw new Error("Use a close photo of your face, with your face filling most of the picture.");
+  }
   const url = await uploadPhoto(new File([blob], "photo.jpg", { type: "image/jpeg" }), userId);
-  return { url, photoOk: check.checked, checked: check.checked };
+  return { url, photoOk: true, checked: true };
 }
 
 // The second photo is whatever they want, so it is stored as it is, with no
