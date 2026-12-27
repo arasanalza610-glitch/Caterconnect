@@ -186,18 +186,17 @@ export function HomeScreen({
                       a working screen look broken. */}
                   {isCustomer && b.owner_id !== profile.id && (rateable[b.owner_id] || !!myStars[b.owner_id]) && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 4px 8px" }}>
-                      <span className="meta">{myStars[b.owner_id] ? "Your rating" : "Rate this agent"}</span>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          className="link tiny"
-                          style={{ width: "auto", margin: 0, padding: "0 2px", fontSize: 18, opacity: (myStars[b.owner_id] ?? 0) >= n ? 1 : 0.35 }}
-                          disabled={ratingBusy === b.owner_id}
-                          onClick={() => void rate(b.owner_id, n)}
-                        >
-                          ★
-                        </button>
-                      ))}
+                      <span className="meta">{myStars[b.owner_id] ? "Your rating: 3 stars" : "Rate this agent"}</span>
+                      {/* The award is the same everywhere: one tap, three stars for this event. */}
+                      <button
+                        className="link tiny"
+                        style={{ width: "auto", margin: 0, padding: "0 2px", fontSize: 18, letterSpacing: "1px", opacity: myStars[b.owner_id] ? 1 : 0.35 }}
+                        disabled={ratingBusy === b.owner_id}
+                        aria-label="Give 3 stars"
+                        onClick={() => void rate(b.owner_id, 3)}
+                      >
+                        ★★★
+                      </button>
                     </div>
                   )}
                 </div>

@@ -59,25 +59,23 @@ export function StarGive({
   };
 
   if (given) {
-    return <span className="tag" style={{ color: "var(--ok)" }}>★ Star given{name ? " to " + name : ""}</span>;
+    return <span className="tag" style={{ color: "var(--ok)" }}>★★★ Star given{name ? " to " + name : ""}</span>;
   }
 
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
       <span className="meta">{name ? "Star for " + name : "Give a star"}</span>
-      {[1, 2, 3].map((n) => (
-        <button
-          key={n}
-          type="button"
-          className="link tiny"
-          style={{ width: "auto", margin: 0, padding: "0 2px", fontSize: 19 }}
-          disabled={busy}
-          aria-label={"Give " + n + " star" + (n > 1 ? "s" : "")}
-          onClick={() => void give(n)}
-        >
-          ★
-        </button>
-      ))}
+      {/* One tap gives the award for this event: three stars. There is no smaller one. */}
+      <button
+        type="button"
+        className="link tiny"
+        style={{ width: "auto", margin: 0, padding: "0 2px", fontSize: 19, letterSpacing: "1px" }}
+        disabled={busy}
+        aria-label="Give 3 stars"
+        onClick={() => void give(3)}
+      >
+        ★★★
+      </button>
       {err && <span className="meta" style={{ color: "#fca5a5" }}>{err}</span>}
     </span>
   );
