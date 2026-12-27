@@ -35,6 +35,11 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<Person | null>(null);
   const [showRequests, setShowRequests] = useState(false);
+  // A paying person who forgets their password has no way back in by email, so the
+  // owner can set one here and tell them.
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [pwNote, setPwNote] = useState("");
   const [showPromotions, setShowPromotions] = useState(false);
 
   const backTo = showRequests || showPromotions ? "Back to people" : "Back";
@@ -431,6 +436,58 @@ export function AdminScreen({ districts }: { districts: District[] }) {
               {open.avatar_url && !open.photo_ok && <span className="tag" style={{ color: "#fbbf24" }}>Photo not checked</span>}
               {!open.avatar_url && <span className="tag" style={{ color: "#fca5a5" }}>No photo</span>}
               {open.removed_at && <span className="tag" style={{ color: "#fca5a5" }}>Removed</span>}
+            </div>
+
+            <div style={{ marginTop: 12 }}>
+              {pwOpen ? (
+                <div>
+                  <label>New password for this person</label>
+                  <input
+                    value={pw}
+                    onChange={(e) => setPw(e.target.value)}
+                    placeholder="At least 8 letters"
+                    aria-label="New password"
+                  />
+                  <div className="row">
+                    <button className="ghost" onClick={() => setPwOpen(false)}>Cancel</button>
+                    <button
+                      disabled={busy === open.id || pw.trim().length < 8}
+                      onClick={() => {
+                        const who = open;
+                        setBusy(who.id);
+                        setPwNote("");
+                        void supabase
+                          .rpc("admin_set_password", { p_user: who.id, p_password: pw.trim() })
+                          .then(({ data, error }) => {
+                            setBusy("");
+                            if (error) return setPwNote(error.message);
+                            if (data === "ok") {
+                              setPw("");
+                              setPwOpen(false);
+                              setPwNote("Password changed. Tell " + (who.full_name || "them") + " the new one.");
+                            } else if (data === "too_short") setPwNote("Use at least 8 letters.");
+                            else if (data === "not_admin") setPwNote("Only the owner can do this.");
+                            else setPwNote("Could not change it.");
+                          });
+                      }}
+                    >
+                      {busy === open.id ? "Saving…" : "Set password"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  className="ghost small"
+                  onClick={() => {
+                    setPwOpen(true);
+                    setPw("");
+                    setPwNote("");
+                  }}
+                >
+                  Set a temporary password
+                </button>
+              )}
+              {pwNote && <p className="ok">{pwNote}</p>}
             </div>
 
             <div className="row-actions" style={{ marginTop: 14, justifyContent: "flex-start" }}>

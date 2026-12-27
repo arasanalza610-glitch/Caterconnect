@@ -4,6 +4,7 @@ import { SERVICE_TYPES, initials, starText, uploadPhoto } from "./types";
 import { inDistricts, viewDistricts } from "./Districts";
 import type { Business, District, InchargeCard, Profile } from "./types";
 import { Thread } from "./Messages";
+import { GroupChat, type GroupRow } from "./GroupChat";
 import { CoinPhoto } from "./CoinPhoto";
 
 
@@ -19,6 +20,8 @@ export function InchargesBrowse({ profile, districts, search = "" }: { profile: 
   const [rows, setRows] = useState<InchargeCard[]>([]);
   const [open, setOpen] = useState<InchargeCard | null>(null);
   const [showing, setShowing] = useState<InchargeCard | null>(null);
+  // An incharge's own group opens from their profile, the way a person's chat does.
+  const [inGroup, setInGroup] = useState<GroupRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
@@ -86,6 +89,14 @@ export function InchargesBrowse({ profile, districts, search = "" }: { profile: 
         ))}
       </div>
 
+      {inGroup && (
+        <div className="sheet" onClick={() => setInGroup(null)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: 16 }}>
+            <GroupChat group={inGroup} me={profile.id} onBack={() => setInGroup(null)} />
+          </div>
+        </div>
+      )}
+
       {showing && (
         <div className="sheet" onClick={() => setShowing(null)}>
           <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
@@ -120,6 +131,23 @@ export function InchargesBrowse({ profile, districts, search = "" }: { profile: 
                 }}
               >
                 Message
+              </button>
+              <button
+                className="ghost"
+                onClick={() => {
+                  const who = showing;
+                  setShowing(null);
+                  void (async () => {
+                    const { data } = await supabase.rpc("ensure_crew_group", { p_user: who.id });
+                    if (typeof data !== "string") return;
+                    await supabase.rpc("group_join", { p_group: data });
+                    const { data: gs } = await supabase.rpc("my_groups");
+                    const g = ((gs as GroupRow[]) ?? []).find((x) => x.id === data);
+                    if (g) setInGroup(g);
+                  })();
+                }}
+              >
+                Group
               </button>
               {showing.phone ? (
                 <a className="call" href={"tel:" + showing.phone} style={{ flex: 1 }}>Call {showing.phone}</a>
