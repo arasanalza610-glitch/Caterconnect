@@ -34,7 +34,10 @@ export function stateLine(access: RoleAccess) {
   if (access.status === "admin") return "Owner account · never locked";
   if (access.status === "active") return "Paid until " + day(access.paid_until);
   if (access.status === "trial") return "Free until " + day(access.trial_ends_at);
-  if (access.status === "expired") return "Locked since " + day(access.trial_ends_at);
+  if (access.status === "expired")
+    return access.paid_until
+      ? "Plan ended on " + day(access.paid_until) + " — Recharge"
+      : "Free months ended on " + day(access.trial_ends_at) + " — Recharge";
   if (access.status === "checking") return "Payment being checked";
   if (!access.billed) return label + " is free";
   return label;
@@ -117,7 +120,7 @@ export function LockedRole({
       <p className="sub" style={{ marginTop: 2 }}>
         {access.status === "checking"
           ? "Your payment is being checked by the owner. Nothing else is needed from you."
-          : manage
+          : manage || access.status === "expired"
           ? stateLine(access)
           : "Your free " +
             (access.trial_months ?? 2) +
