@@ -8,6 +8,7 @@ import { AuthScreen, ContractorApply, LanguageGate, PendingHold, RemovedScreen, 
 import { BusinessDetail, SearchScreen } from "./Customer";
 import { SearchAll } from "./Search";
 import { MyProfile } from "./Profile";
+import { LockedRole, type RoleAccess } from "./Billing";
 import { ContractorsList, InchargesBrowse, MyBusiness } from "./Contractor";
 import { ServicePoints } from "./Incharge";
 import { Team } from "./Team";
@@ -225,6 +226,9 @@ export default function App() {
   // never to the page he came from, so one tap always takes him back out.
   const lastStrip = useRef<Tab | null>(null);
   const [heldRoles, setHeldRoles] = useState<string[]>([]);
+  // Whether the role he is standing in is paid for. Only the billed roles can lock;
+  // a worker, a customer and the owner himself are never kept out.
+  const [access, setAccess] = useState<RoleAccess | null>(null);
   const [threadWith, setThreadWith] = useState<{ id: string; name?: string; role?: Role } | null>(null);
   // A reset link lands back here with a recovery token: the person sets a new
   // password before anything else opens.
@@ -292,6 +296,33 @@ export default function App() {
     };
     // The bell counts the notices of the role he is in, so a role switch reloads it.
   }, [profile?.id, profile?.role]);
+
+  // What the role he is in is worth right now: trial, paid, or locked.
+  useEffect(() => {
+    const me = profile?.id;
+    const role = profile?.role;
+    if (!me || !role) {
+      setAccess(null);
+      return;
+    }
+    let alive = true;
+    void supabase.rpc("role_access", { p_role: role }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error) return setAccess(null);
+      setAccess((data as RoleAccess) ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id, profile?.role]);
+
+  // The way out of a locked role that is not money: talk to the owner himself.
+  const talkToOwner = async () => {
+    const { data } = await supabase.rpc("platform_owner");
+    const row = data as { id?: string; full_name?: string } | null;
+    if (row?.id) setThreadWith({ id: row.id, name: row.full_name ?? undefined });
+    goTab("messages");
+  };
 
   // Every role this account holds, so a pending role never locks the app.
   useEffect(() => {
@@ -753,7 +784,9 @@ export default function App() {
 
 
 
-      {businessId ? (
+      {access?.locked && !["settings", "messages", "notifications", "admin"].includes(activeTab) ? (
+        <LockedRole profile={profile} access={access} onTalk={() => void talkToOwner()} />
+      ) : businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
       ) : activeTab === "settings" ? (
         <SettingsScreen

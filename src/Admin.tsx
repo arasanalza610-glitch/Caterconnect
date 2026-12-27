@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
+import { AdminBilling } from "./Billing";
 import { ROLE_LABEL, initials, starText } from "./types";
 import type { Business, District, Profile, Promotion } from "./types";
 
@@ -292,6 +293,8 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   return (
     <div>
       {err && <p className="err">{err}</p>}
+
+      {!showRequests && !showPromotions && !open && <AdminBilling />}
 
       {pending.length > 0 && !showRequests && (
         <div className="card" style={{ borderColor: "var(--brand)" }}>
