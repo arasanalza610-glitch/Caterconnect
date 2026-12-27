@@ -538,7 +538,9 @@ export function GroupChat({
             )}
             <div style={{ minWidth: 0 }}>
               <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.name}</b>
-              <span className="meta">{members.length || group.member_count} members</span>
+              <span className="meta">
+                {(members.length || group.member_count) + ((members.length || group.member_count) === 1 ? " member" : " members")}
+              </span>
             </div>
           </button>
         </div>
@@ -682,7 +684,7 @@ export function GroupChat({
               <div style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 17 }}>{group.name}</b>
                 <div className="meta">
-                  {members.length} members
+                  {members.length} {members.length === 1 ? "member" : "members"}
                   {group.event_date ? " · " + group.event_date : ""}
                 </div>
               </div>
