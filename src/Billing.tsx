@@ -86,7 +86,9 @@ export function LockedRole({
             " side of heartyhands."}
       </p>
       {/* Two plans, and only this role's own prices. A plan is a number of months
-          and the amount that goes to the UPI app. */}
+          and the amount that goes to the UPI app. A free role never reaches this
+          card at all, so there is never a ₹0 plan or a "Pay ₹0". */}
+      {(access.price ?? 0) > 0 && (
       <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
         {[1, 2].map((m) => {
           const amount = (access.price ?? 0) * m;
@@ -105,6 +107,8 @@ export function LockedRole({
           );
         })}
       </div>
+      )}
+      {(access.price ?? 0) > 0 && (
       <div style={{ marginTop: 10, fontSize: 20, fontWeight: 700 }}>
         ₹{((access.price ?? 0) * months).toLocaleString("en-IN")}
         <span className="sub" style={{ fontSize: 14, fontWeight: 400 }}>
@@ -135,6 +139,7 @@ export function LockedRole({
       >
         Pay ₹{((access.price ?? 0) * months).toLocaleString("en-IN")}
       </button>
+      )}
       <div className="card" style={{ background: "var(--card)", marginTop: 12, padding: 12 }}>
         <div style={{ fontWeight: 700 }}>Pay by UPI</div>
         <div style={{ marginTop: 4 }}>
@@ -358,7 +363,7 @@ export function AdminBilling() {
             </div>
             <div className="sub" style={{ marginTop: 2 }}>
               {statusLine(r)}
-              {r.price ? " · ₹" + r.price + "/month" : ""}
+              {r.price && r.status !== "admin" ? " · ₹" + r.price + "/month" : ""}
               {r.pending_requests > 0 ? " · " + r.pending_requests + " payment to check" : ""}
             </div>
             <div className="row" style={{ marginTop: 8 }}>
