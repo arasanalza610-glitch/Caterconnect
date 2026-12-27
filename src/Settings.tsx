@@ -202,7 +202,15 @@ export function SettingsScreen({
         )}
         {ownerId && (
           <button className="setrow" type="button" onClick={() => setOpen(true)}>
-            <span>Message owner</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
+              </svg>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block" }}>Message owner</span>
+                <span className="meta" style={{ display: "block", fontSize: 11 }}>Doubts and help</span>
+              </span>
+            </span>
             <span className="chev">›</span>
           </button>
         )}

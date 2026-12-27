@@ -9,20 +9,20 @@ type Line = { en: string; ta: string };
 
 const LINES: Record<string, Line> = {
   customer: {
-    en: "Use the Post button at the bottom to tell us what function you have at home and what you need. The agents in your area will see your post, call you and confirm your order.",
-    ta: "கீழே இருக்கும் Post பொத்தானை தட்டி, வீட்டில் என்ன விசேஷம், உங்களுக்கு என்ன தேவைன்னு சொல்லுங்க. உங்க ஏரியாவுல இருக்கிற ஏஜென்ட்ஸ் உங்க போஸ்ட்டை பார்த்து, கூப்பிட்டு, ஆர்டரை உறுதி பண்ணுவாங்க.",
+    en: "Use the Post button at the bottom to tell us what function you have at home and what you need. The agents in your area will see your post, call you and confirm your order. Any doubt or anything you need, go to Settings and message the owner.",
+    ta: "கீழே இருக்கும் Post பொத்தானை தட்டி, வீட்டில் என்ன விசேஷம், உங்களுக்கு என்ன தேவைன்னு சொல்லுங்க. உங்க ஏரியாவுல இருக்கிற ஏஜென்ட்ஸ் உங்க போஸ்ட்டை பார்த்து, கூப்பிட்டு, ஆர்டரை உறுதி பண்ணுவாங்க. எந்த சந்தேகம் இருந்தாலும், உங்களுக்கு ஏதாவது தேவைப்பட்டால், Settings-க்கு போய் owner-க்கு மெசேஜ் அனுப்புங்க.",
   },
   owner: {
-    en: "When a customer posts, message them. The key option is right next to the message box. Ask them for the key and take it — with the key you can lock their post. Once you lock it, other agents cannot see it and cannot contact the customer. Do not forget to take the key. Any doubt, go to Settings and message the owner.",
-    ta: "கஸ்டமர் போஸ்ட் போட்டா, அவங்களுக்கு மெசேஜ் அனுப்புங்க. மெசேஜ் பாக்ஸ் பக்கத்துலயே Key ஆப்ஷன் இருக்கு. அவங்ககிட்ட key கேட்டு வாங்குங்க — key இருந்தா தான் அவங்க போஸ்ட்டை லாக் பண்ண முடியும். லாக் பண்ணிட்டா, மத்த ஏஜென்ட்ஸ் அந்த போஸ்ட்டை பாக்கவும் முடியாது, கஸ்டமரை தொடர்பு கொள்ளவும் முடியாது. Key வாங்க மறக்காதீங்க. சந்தேகம் இருந்தா Settings-ல போய் owner-க்கு மெசேஜ் அனுப்புங்க.",
+    en: "When a customer posts, message them. The key option is right next to the message box. Ask them for the key and take it — with the key you can lock their post. Once you lock it, other agents cannot see it and cannot contact the customer. Do not forget to take the key. Any doubt or anything you need, go to Settings and message the owner.",
+    ta: "கஸ்டமர் போஸ்ட் போட்டா, அவங்களுக்கு மெசேஜ் அனுப்புங்க. மெசேஜ் பாக்ஸ் பக்கத்துலயே Key ஆப்ஷன் இருக்கு. அவங்ககிட்ட key கேட்டு வாங்குங்க — key இருந்தா தான் அவங்க போஸ்ட்டை லாக் பண்ண முடியும். லாக் பண்ணிட்டா, மத்த ஏஜென்ட்ஸ் அந்த போஸ்ட்டை பாக்கவும் முடியாது, கஸ்டமரை தொடர்பு கொள்ளவும் முடியாது. Key வாங்க மறக்காதீங்க. எந்த சந்தேகம் இருந்தாலும், உங்களுக்கு ஏதாவது தேவைப்பட்டால், Settings-க்கு போய் owner-க்கு மெசேஜ் அனுப்புங்க.",
   },
   incharge: {
-    en: "When an agent posts work, it comes to you. Take it before the other incharges, get the key from them and lock it. After locking, no other incharge can take it. Then go to My posts, create your own post and send it to people. Any doubt, go to Settings and message the owner.",
-    ta: "ஏஜென்ட் வேலை போஸ்ட் போட்டா, அது உங்களுக்கு வரும். மத்த இன்சார்ஜ்களுக்கு முன்னாடி எடுத்துக்கோங்க, அவங்ககிட்ட key வாங்கி லாக் பண்ணுங்க. லாக் பண்ணிட்டா, வேற யாரும் அதை எடுக்க முடியாது. அப்புறம் My posts-க்கு போய், உங்க சொந்த போஸ்ட் போட்டு மக்களுக்கு அனுப்புங்க. சந்தேகம் இருந்தா Settings-ல போய் owner-க்கு மெசேஜ் அனுப்புங்க.",
+    en: "When an agent posts work, it comes to you. Take it before the other incharges, get the key from them and lock it. After locking, no other incharge can take it. Then go to My posts, create your own post and send it to people. Any doubt or anything you need, go to Settings and message the owner.",
+    ta: "ஏஜென்ட் வேலை போஸ்ட் போட்டா, அது உங்களுக்கு வரும். மத்த இன்சார்ஜ்களுக்கு முன்னாடி எடுத்துக்கோங்க, அவங்ககிட்ட key வாங்கி லாக் பண்ணுங்க. லாக் பண்ணிட்டா, வேற யாரும் அதை எடுக்க முடியாது. அப்புறம் My posts-க்கு போய், உங்க சொந்த போஸ்ட் போட்டு மக்களுக்கு அனுப்புங்க. எந்த சந்தேகம் இருந்தாலும், உங்களுக்கு ஏதாவது தேவைப்பட்டால், Settings-க்கு போய் owner-க்கு மெசேஜ் அனுப்புங்க.",
   },
   worker: {
-    en: "Work will come to you. Tap I'll come and message them. Also invite your friends who do this work.",
-    ta: "வேலை உங்களுக்கு தானா வரும். 'I'll come' தட்டி, அவங்களுக்கு மெசேஜ் அனுப்புங்க. இந்த வேலை செய்யிற உங்க நண்பர்களையும் invite பண்ணுங்க.",
+    en: "Work will come to you. Tap I'll come and message them. Also invite your friends who do this work. Any doubt or anything you need, go to Settings and message the owner.",
+    ta: "வேலை உங்களுக்கு தானா வரும். 'I'll come' தட்டி, அவங்களுக்கு மெசேஜ் அனுப்புங்க. இந்த வேலை செய்யிற உங்க நண்பர்களையும் invite பண்ணுங்க. எந்த சந்தேகம் இருந்தாலும், உங்களுக்கு ஏதாவது தேவைப்பட்டால், Settings-க்கு போய் owner-க்கு மெசேஜ் அனுப்புங்க.",
   },
 };
 
@@ -35,7 +35,7 @@ export const guideLine = (role: string, lang: string) => {
 
 // The phone's own voice, free. Tamil when the app is in Tamil and the phone has a
 // Tamil voice; otherwise English, quietly.
-function speak(text: string, spoken: string, wantTamil: boolean, onEnd: () => void) {
+function speak(text: string, spoken: string, wantTamil: boolean, onEnd: () => void, onStart: () => void) {
   const synth = window.speechSynthesis;
   if (!synth) return onEnd();
   synth.cancel();
@@ -57,7 +57,7 @@ function speak(text: string, spoken: string, wantTamil: boolean, onEnd: () => vo
   }
   u.rate = 0.97;
   u.pitch = 1.05;
-  u.onstart = () => undefined;
+  u.onstart = onStart;
   u.onend = onEnd;
   u.onerror = onEnd;
   synth.speak(u);
@@ -119,6 +119,8 @@ export function GuideCard({
   const text = guideLine(role, lang);
   const english = (LINES[role] ?? LINES.customer).en;
   const spoken = useRef(false);
+  // It only hides itself when it really spoke: a phone with no voice keeps the card.
+  const started = useRef(false);
 
   useEffect(() => {
     // Voices arrive a moment after the page on some phones.
@@ -141,10 +143,18 @@ export function GuideCard({
       setTalking(true);
       setHeard(true);
       spoken.current = true;
-      speak(english, text, lang !== "en", () => {
-        setTalking(false);
-        if (spoken.current) window.setTimeout(onClose, 500);
-      });
+      speak(
+        english,
+        text,
+        lang !== "en",
+        () => {
+          setTalking(false);
+          if (started.current) window.setTimeout(onClose, 500);
+        },
+        () => {
+          started.current = true;
+        }
+      );
       window.setTimeout(() => {
         if (!synth.speaking && !synth.pending) setTalking(false);
       }, 1500);
@@ -162,11 +172,18 @@ export function GuideCard({
     setTalking(true);
     setHeard(true);
     spoken.current = true;
-    speak(english, text, lang !== "en", () => {
-      setTalking(false);
-      // It said its piece, so it gets out of the way by itself.
-      if (spoken.current) window.setTimeout(onClose, 500);
-    });
+    speak(
+      english,
+      text,
+      lang !== "en",
+      () => {
+        setTalking(false);
+        if (started.current) window.setTimeout(onClose, 500);
+      },
+      () => {
+        started.current = true;
+      }
+    );
   };
 
   return (
