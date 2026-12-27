@@ -526,3 +526,7 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 .strip-badge{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);background:#0b1220;border:1px solid var(--line);border-radius:999px;padding:0 5px;font-size:10px;font-weight:700;color:#fbbf24;white-space:nowrap}
 .strip-name{font-size:11px;font-weight:600;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px}
 .strip-role{font-size:9.5px;color:var(--muted);max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.guide-lang{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
+.guide-lang button{width:auto;margin:0;padding:1px 6px;font-size:10px;line-height:1.5;border-radius:999px;background:#16233a;border:1px solid var(--line);color:var(--muted);text-transform:none;letter-spacing:0}
+.guide-lang button.on{background:var(--brand);border-color:var(--brand);color:#fff}

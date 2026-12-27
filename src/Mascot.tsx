@@ -105,18 +105,38 @@ function Mascot({ talking }: { talking: boolean }) {
 }
 
 // The guide card: the mascot, its words, a button to hear them, and a way to close.
+const LANG_KEY = "cc-guide-lang";
+
 export function GuideCard({
   role,
-  lang,
   onClose,
 }: {
   role: Role | string;
-  lang: string;
+  lang?: string;
   onClose: () => void;
 }) {
+  // Tamil for everyone unless that person chose English for the guide themselves.
+  const [picked, setPicked] = useState<string>(() => {
+    try {
+      return localStorage.getItem(LANG_KEY) || "ta";
+    } catch {
+      return "ta";
+    }
+  });
+  const choose = (v: string) => {
+    setPicked(v);
+    try {
+      localStorage.setItem(LANG_KEY, v);
+    } catch {
+      // private mode: the choice lasts this visit
+    }
+    window.speechSynthesis?.cancel();
+    setTalking(false);
+    setHeard(false);
+  };
   const [talking, setTalking] = useState(false);
   const [heard, setHeard] = useState(false);
-  const text = guideLine(role, lang);
+  const text = guideLine(role, picked);
   const english = (LINES[role] ?? LINES.customer).en;
   const spoken = useRef(false);
   // It only hides itself when it really spoke: a phone with no voice keeps the card.
@@ -146,7 +166,7 @@ export function GuideCard({
       speak(
         english,
         text,
-        lang !== "en",
+        picked !== "en",
         () => {
           setTalking(false);
           if (started.current) window.setTimeout(onClose, 500);
@@ -175,7 +195,7 @@ export function GuideCard({
     speak(
       english,
       text,
-      lang !== "en",
+      picked !== "en",
       () => {
         setTalking(false);
         if (started.current) window.setTimeout(onClose, 500);
@@ -192,7 +212,13 @@ export function GuideCard({
         <button className="guide-x" aria-label="Close the guide" onClick={onClose}>
           ✕
         </button>
-        <div className="guide-title">How this works</div>
+        <div className="guide-title">
+          {picked === "en" ? "How this works" : "இது எப்படி வேலை செய்யும்"}
+          <span className="guide-lang">
+            <button type="button" className={picked === "ta" ? "on" : ""} onClick={() => choose("ta")}>தமிழ்</button>
+            <button type="button" className={picked === "en" ? "on" : ""} onClick={() => choose("en")}>English</button>
+          </span>
+        </div>
         <p className="guide-text">{text}</p>
         <div className="row" style={{ marginTop: 8, gap: 8 }}>
           <button className="small" style={{ flex: 1 }} onClick={talk}>
