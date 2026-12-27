@@ -89,6 +89,7 @@ export function LockedRole({
     if (error) return setNote(error.message);
     const ok = (data as { ok?: boolean } | null)?.ok;
     if (!ok) return setNote("Could not record it. Try again.");
+    localStorage.removeItem("hh_pay_pending");
     setNote("Payment recorded. Your " + label + " role is open.");
     onPaid?.();
   };
@@ -101,8 +102,10 @@ export function LockedRole({
       try {
         const p = JSON.parse(raw) as { role: string; months: number; at: number };
         if (p.role !== access.role) return;
-        localStorage.removeItem("hh_pay_pending");
-        if (Date.now() - p.at > 45 * 60 * 1000) return;
+        if (Date.now() - p.at > 45 * 60 * 1000) {
+          localStorage.removeItem("hh_pay_pending");
+          return;
+        }
         void claim(p.months);
       } catch {
         localStorage.removeItem("hh_pay_pending");
