@@ -295,7 +295,7 @@ export function AdminBilling() {
   // Every payment, newest first, with the total collected on top. Nothing here
   // waits for the owner: it is a record, not a queue.
   const [payments, setPayments] = useState<
-    { id: string; full_name: string; role: string; district: string; months: number; amount: number; status: string; at: string }[]
+    { id: string; full_name: string; phone: string; role: string; district: string; months: number; amount: number; status: string; at: string }[]
   >([]);
   const [showPayments, setShowPayments] = useState(false);
   const loadPayments = async () => {
@@ -349,7 +349,7 @@ export function AdminBilling() {
             <div key={p.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                 <b style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {p.full_name || "Someone"}
+                  {p.full_name || p.phone}
                 </b>
                 <b style={{ flexShrink: 0 }}>₹{(p.amount ?? 0).toLocaleString("en-IN")}</b>
               </div>
@@ -425,7 +425,7 @@ export function AdminBilling() {
         return (
           <div key={key} style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <b>{r.full_name || "Someone"}</b>
+              <b>{r.full_name}</b>
               <span className="sub">{ROLE_LABEL[r.role as Role] ?? r.role}</span>
             </div>
             <div className="sub" style={{ marginTop: 2 }}>
@@ -461,7 +461,7 @@ export function AdminBilling() {
                       setBusy("");
                       if (error) return setErr(error.message);
                       if (data === "none") return setErr("No payment to take back.");
-                      setSaved((r.full_name || "That person") + " · last payment taken back.");
+                      setSaved((r.full_name || "Saved") + " · last payment taken back.");
                       void load();
                     });
                 }}
