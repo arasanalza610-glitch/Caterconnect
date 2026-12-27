@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
-import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto, shortDate, mineByRole } from "./types";
+import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto, shortDate, mineByRole } from "./types";
 import { PhotoInput } from "./PhotoInput";
 import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
@@ -98,6 +98,8 @@ function WorkerProfile({
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
+  // The QR the incharge scans to pay this worker.
+  const [qr, setQr] = useState<string | null>(profile.payment_qr_url ?? null);
   // The second slot: any photo they want beside their own.
   const [pendingMain, setPendingMain] = useState<File | null>(null);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
@@ -121,6 +123,19 @@ function WorkerProfile({
       setAvatar(res.url);
       setPhotoOk(res.photoOk);
       if (!res.checked) setErr("Photo saved, but we could not check it here. The platform will look at it.");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Upload failed");
+    }
+    setUploading(false);
+  };
+
+  // The QR goes up exactly as it is: cropping it would break it.
+  const uploadQr = async (file: File) => {
+    setUploading(true);
+    setErr("");
+    try {
+      const url = await uploadPlainPhoto(file, profile.id);
+      setQr(url);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed");
     }
@@ -205,6 +220,7 @@ function WorkerProfile({
       lng: number | null;
       avatar_url: string;
       photo_ok: boolean;
+      payment_qr_url: string | null;
       role?: string;
     } = {
       full_name: name.trim(),
@@ -221,6 +237,7 @@ function WorkerProfile({
       lng: coords?.lng ?? null,
       avatar_url: avatar,
       photo_ok: photoOk,
+      payment_qr_url: qr,
     };
     const becomingWorker = joinAsWorker === true && profile.role !== "worker" && !preview;
     if (becomingWorker) patch.role = "worker";
@@ -280,6 +297,12 @@ function WorkerProfile({
           </div>
         </div>
         {profile.bio && <p style={{ margin: "10px 0 0", fontSize: 14 }}>{profile.bio}</p>}
+        {qr && (
+          <div style={{ marginTop: 8 }}>
+            <img src={qr} alt="Payment QR" style={{ width: 96, height: 96, objectFit: "contain", background: "#fff", borderRadius: 10, padding: 4 }} />
+            <div className="meta" style={{ fontSize: 11 }}>Payment QR</div>
+          </div>
+        )}
         {missing.length > 0 && (
           <div className="warn">
             <b>Profile incomplete</b>
@@ -350,6 +373,32 @@ function WorkerProfile({
               onPick={(f) => void changePhoto(f)}
             />
           )}
+          <label>Payment QR</label>
+          <div className="thumbs">
+            <div className="thumb">
+              {qr ? (
+                <img src={qr} alt="Payment QR" style={{ width: 78, height: 78, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              ) : (
+                <div className="avatar empty-avatar">QR</div>
+              )}
+            </div>
+            <div style={{ flex: 1, minWidth: 130 }}>
+              <div className="photohint">{qr ? "Your payment QR" : "Add the QR the incharge pays you to"}</div>
+              <label className="upload" style={{ marginTop: 6 }}>
+                <span>{qr ? "Change QR" : "Upload QR"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.currentTarget.value = "";
+                    if (f) void uploadQr(f);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
           <label>Name</label>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
           <div className="row">
