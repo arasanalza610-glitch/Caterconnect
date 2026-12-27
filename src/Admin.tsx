@@ -13,6 +13,7 @@ type Person = Pick<
   is_admin?: boolean;
   // Every role the account holds, not only the one it is using now.
   roles?: string[];
+  created_at?: string;
 };
 
 // The admin page is one list of people, with the actions on each person's own card.
@@ -22,6 +23,8 @@ export function AdminScreen({ districts }: { districts: District[] }) {
   const [reviewed, setReviewed] = useState<Business[]>([]);
   const [owners, setOwners] = useState<Record<string, string>>({});
   const [people, setPeople] = useState<Person[]>([]);
+  // One list, cut by the role on top: every role gets its own count.
+  const [roleTab, setRoleTab] = useState<"all" | "owner" | "incharge" | "worker" | "customer">("all");
   const [stars, setStars] = useState<Record<string, number>>({});
   // How many stars the owner has given each person right now, so the star control
   // shows his own pick and he can take them back again.
@@ -82,7 +85,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok")
+      .select("id,full_name,phone,role,area,district_id,removed_at,age,is_admin,avatar_url,photo_ok,created_at")
       .order("created_at", { ascending: false })
       .limit(300);
     // Which roles each account holds, so a person shows up under every role they have.
@@ -92,11 +95,11 @@ export function AdminScreen({ districts }: { districts: District[] }) {
       roleMap[r.user_id] = [...(roleMap[r.user_id] ?? []), r.role];
     });
 
-    // Customers never make a profile, so a pure customer is not listed here.
+    // Everyone who signed up is here, customers included: a customer is a person
+    // too, and the owner wants to see how many there are.
     const all = ((profiles as Person[]) ?? [])
       .filter((p) => !systemIds.includes(p.id))
-      .map((p) => ({ ...p, roles: roleMap[p.id]?.length ? roleMap[p.id] : [p.role] }))
-      .filter((p) => (p.roles ?? []).some((r) => r !== "customer"));
+      .map((p) => ({ ...p, roles: roleMap[p.id]?.length ? roleMap[p.id] : [p.role] }));
     setPeople(all);
     const map: Record<string, string> = {};
     all.forEach((p) => {
@@ -251,7 +254,9 @@ export function AdminScreen({ districts }: { districts: District[] }) {
 
   const bizOf = (ownerId: string) => reviewed.find((b) => b.owner_id === ownerId) ?? pending.find((b) => b.owner_id === ownerId);
 
-  const shown = people
+  // The district and the search cut the whole list first, so the counts on the
+  // role tabs are the counts of what is left.
+  const base = people
     .filter((p) => !district || String(p.district_id) === district)
     .filter((p) =>
       hit(
@@ -261,7 +266,11 @@ export function AdminScreen({ districts }: { districts: District[] }) {
         p.phone,
         (p.roles ?? [p.role]).map((r) => ROLE_LABEL[r as Person["role"]]).join(" ")
       )
-    )
+    );
+  const countOf = (r: "owner" | "incharge" | "worker" | "customer") =>
+    base.filter((p) => (p.roles ?? [p.role]).includes(r)).length;
+  const shown = base
+    .filter((p) => roleTab === "all" || (p.roles ?? [p.role]).includes(roleTab))
     .slice()
     .sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
 
@@ -282,6 +291,13 @@ export function AdminScreen({ districts }: { districts: District[] }) {
           <b>{p.full_name || ROLE_LABEL[p.role]}</b>
           <div className="meta">{(p.roles ?? [p.role]).map((r) => ROLE_LABEL[r as Person["role"]]).join(" · ")}</div>
           <div className="meta">{where || "No area yet"}</div>
+          {p.phone && <div className="meta">{p.phone}</div>}
+          {p.created_at && (
+            <div className="meta">
+              Joined{" "}
+              {new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+            </div>
+          )}
           <div>
             {biz && (
               <span className="tag" style={biz.status === "approved" ? { color: "var(--ok)" } : { color: "#fca5a5" }}>
@@ -398,6 +414,27 @@ export function AdminScreen({ districts }: { districts: District[] }) {
             aria-label="Search people"
           />
         </div>
+      </div>
+
+      <div className="row" style={{ gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+        {([
+          ["all", "All", base.length],
+          ["owner", "Agents", countOf("owner")],
+          ["incharge", "Incharge", countOf("incharge")],
+          ["worker", "Workers", countOf("worker")],
+          ["customer", "Customers", countOf("customer")],
+        ] as const).map(([id, label, n]) => (
+          <button
+            key={id}
+            type="button"
+            className={roleTab === id ? "chip on" : "chip"}
+            style={{ margin: 0 }}
+            aria-pressed={roleTab === id}
+            onClick={() => setRoleTab(id)}
+          >
+            {label} · {n}
+          </button>
+        ))}
       </div>
 
       <div className="card">
