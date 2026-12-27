@@ -85,9 +85,56 @@ export function LockedRole({
             label +
             " side of heartyhands."}
       </p>
-      <div style={{ marginTop: 10, fontSize: 20, fontWeight: 700 }}>
-        ₹{(access.price ?? 0).toLocaleString("en-IN")} <span className="sub" style={{ fontSize: 14, fontWeight: 400 }}>per month</span>
+      {/* Two plans, and only this role's own prices. A plan is a number of months
+          and the amount that goes to the UPI app. */}
+      <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
+        {[1, 2].map((m) => {
+          const amount = (access.price ?? 0) * m;
+          const on = months === m;
+          return (
+            <button
+              key={m}
+              type="button"
+              className={"chip" + (on ? " on" : "")}
+              style={{ width: "auto" }}
+              aria-pressed={on}
+              onClick={() => setMonths(m)}
+            >
+              {m} month{m === 1 ? "" : "s"} · ₹{amount.toLocaleString("en-IN")}
+            </button>
+          );
+        })}
       </div>
+      <div style={{ marginTop: 10, fontSize: 20, fontWeight: 700 }}>
+        ₹{((access.price ?? 0) * months).toLocaleString("en-IN")}
+        <span className="sub" style={{ fontSize: 14, fontWeight: 400 }}>
+          {" for " + months + (months === 1 ? " month" : " months")}
+        </span>
+      </div>
+
+      {/* Pay opens the phone's own UPI app chooser: GPay, PhonePe, Paytm, whichever
+          is installed takes it. No gateway sits in the middle. */}
+      <button
+        style={{ marginTop: 10 }}
+        onClick={() => {
+          const pa = access.upi_id ?? "";
+          if (!pa) return;
+          const amount = (access.price ?? 0) * months;
+          const label = (ROLE_LABEL[access.role as Role] ?? access.role) + " " + months + " month" + (months === 1 ? "" : "s");
+          const link =
+            "upi://pay?pa=" +
+            encodeURIComponent(pa) +
+            "&pn=" +
+            encodeURIComponent("heartyhands") +
+            "&am=" +
+            amount +
+            "&cu=INR&tn=" +
+            encodeURIComponent(label);
+          window.location.href = link;
+        }}
+      >
+        Pay ₹{((access.price ?? 0) * months).toLocaleString("en-IN")}
+      </button>
       <div className="card" style={{ background: "var(--card)", marginTop: 12, padding: 12 }}>
         <div style={{ fontWeight: 700 }}>Pay by UPI</div>
         <div style={{ marginTop: 4 }}>
@@ -136,19 +183,8 @@ export function LockedRole({
 
       {ask ? (
         <div className="card" style={{ background: "var(--card)", marginTop: 10, padding: 12 }}>
-          <div style={{ fontWeight: 700 }}>How many months did you pay for?</div>
-          <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }}>
-            {[1, 2, 3, 6, 12].map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={"chip" + (months === m ? " on" : "")}
-                style={{ width: "auto" }}
-                onClick={() => setMonths(m)}
-              >
-                {m}
-              </button>
-            ))}
+          <div style={{ fontWeight: 700 }}>
+            You paid for {months} month{months === 1 ? "" : "s"}?
           </div>
           <div className="row" style={{ marginTop: 10 }}>
             <button type="button" className="ghost" disabled={busy} onClick={() => setAsk(false)}>
