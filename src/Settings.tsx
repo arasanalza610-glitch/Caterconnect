@@ -101,20 +101,6 @@ export function SettingsScreen({
     setNote(res.ok && already ? "Alerts are already allowed for this phone, so the phone did not ask again. Alerts are on." : res.message);
   };
 
-  // A test the person can run themselves: it asks the server to push to the devices
-  // saved for this account and says how many devices it went to.
-  const testAlert = async () => {
-    setNote("");
-    setBusy(true);
-    const { data, error } = await supabase.rpc("push_test");
-    setBusy(false);
-    if (error) return setNote("The test alert could not be sent: " + error.message);
-    const n = typeof data === "number" ? data : 0;
-    if (n === 0) return setNote("No device is saved, so nothing could be sent. Switch notifications off and on again.");
-    if (n < 0) return setNote("The server has no push key, so the test could not be sent.");
-    setNote(`Sent to ${n} device${n === 1 ? "" : "s"}. If nothing shows on the phone, the browser has blocked alerts for this site.`);
-  };
-
   const install = async () => {
     setNote("");
     if (!installEvent) {
@@ -194,12 +180,7 @@ export function SettingsScreen({
             <span />
           </button>
         </div>
-        {notify && (
-          <button className="setrow" type="button" disabled={busy} onClick={() => void testAlert()}>
-            <span>Send a test alert</span>
-            <span className="chev">›</span>
-          </button>
-        )}
+
 
         <button className="setrow" type="button" onClick={() => setLangOpen(true)}>
           <span>Language</span>
