@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
 import { ROLE_LABEL, istToday, prettyDate } from "./types";
 import { clearText as clearDraft, draftKey, getText as getDraft, setText as saveDraft } from "./drafts";
-import { GroupChat, type GroupRow } from "./GroupChat";
+import { GroupChat, GroupLine, type GroupRow } from "./GroupChat";
 import type { ChatMessage, Profile, Role } from "./types";
 
 
@@ -1164,6 +1164,27 @@ export function MessagesScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openWith, rows.length, loading]);
 
+  // An invite link opens the group it names: it joins the person in and lands
+  // them in the talk, with no search and no code to type.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("join");
+    if (!code) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("join");
+    window.history.replaceState({}, "", url.toString());
+    void supabase.rpc("group_by_invite", { p_code: code }).then(async ({ data }) => {
+      const info = data as { ok?: boolean; id?: string } | null;
+      if (!info?.ok || !info.id) return;
+      await supabase.rpc("group_join_code", { p_code: code });
+      const { data: gs } = await supabase.rpc("my_groups");
+      const list = (gs as GroupRow[]) ?? [];
+      setGroups(list);
+      const hit = list.find((g) => g.id === info.id);
+      if (hit) setOpenGroup(hit);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (openGroup) {
     const fresh = groups.find((g) => g.id === openGroup.id) ?? openGroup;
     return (
@@ -1221,44 +1242,7 @@ export function MessagesScreen({
         {groups
           .filter((g) => g.joined)
           .map((g) => (
-            <div className="item thread-row" key={"g-" + g.id} style={{ gap: 10 }}>
-              <button
-                className="thread-open"
-                style={{ flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", gap: 10, background: "transparent", border: 0, padding: 0, margin: 0, color: "inherit", textAlign: "left" }}
-                onClick={() => setOpenGroup(g)}
-                aria-label={"Open " + g.name}
-              >
-                {g.photo_url ? (
-                  <img className="avatar" style={{ width: 44, height: 44 }} src={g.photo_url} alt="" />
-                ) : (
-                  <span className="avatar empty-avatar" style={{ width: 44, height: 44, fontSize: 15 }} aria-hidden="true" />
-                )}
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</b>
-                  <span className="meta">{g.member_count} member{g.member_count === 1 ? "" : "s"}</span>
-                </div>
-              </button>
-              {g.unread > 0 && (
-                <span
-                  style={{
-                    flexShrink: 0,
-                    minWidth: 20,
-                    height: 20,
-                    padding: "0 6px",
-                    borderRadius: 999,
-                    background: "#22c55e",
-                    color: "#052e16",
-                    fontSize: 12,
-                    fontWeight: 800,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {g.unread}
-                </span>
-              )}
-            </div>
+            <GroupLine key={"g-" + g.id} g={g} onOpen={() => setOpenGroup(g)} />
           ))}
         {listed.map((r) => (
           <div

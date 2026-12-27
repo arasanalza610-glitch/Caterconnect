@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { prettyDate } from "./types";
-import { GroupChat, type GroupRow } from "./GroupChat";
+import { GroupChat, GroupLine, type GroupRow } from "./GroupChat";
 
 import type { InchargeCard, Profile, WorkerCard } from "./types";
 
@@ -224,50 +224,7 @@ export function GroupsScreen({
 
       <div className="list">
         {mine.map((g) => (
-          <div className="item thread-row" key={g.id} style={{ gap: 10 }}>
-            <button
-              className="thread-open"
-              style={{ flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", gap: 10, background: "transparent", border: 0, padding: 0, margin: 0, color: "inherit", textAlign: "left" }}
-              onClick={() => setOpenGroup(g)}
-              aria-label={"Open " + g.name}
-            >
-              {g.photo_url ? (
-                <img className="avatar" style={{ width: 44, height: 44 }} src={g.photo_url} alt="" />
-              ) : (
-                <span className="avatar empty-avatar" style={{ width: 44, height: 44, fontSize: 15 }} aria-hidden="true" />
-              )}
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                  <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</b>
-                  {g.last_at && <span className="meta" style={{ flexShrink: 0 }}>{prettyDate(g.last_at.slice(0, 10))}</span>}
-                </div>
-                <span className="meta">
-                  {g.member_count} member{g.member_count === 1 ? "" : "s"}
-                  {g.auto_delete && g.event_date ? " · deletes itself after the event" : ""}
-                </span>
-              </div>
-            </button>
-            {g.unread > 0 && (
-              <span
-                style={{
-                  flexShrink: 0,
-                  minWidth: 20,
-                  height: 20,
-                  padding: "0 6px",
-                  borderRadius: 999,
-                  background: "#22c55e",
-                  color: "#052e16",
-                  fontSize: 12,
-                  fontWeight: 800,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {g.unread}
-              </span>
-            )}
-          </div>
+          <GroupLine key={g.id} g={g} onOpen={() => setOpenGroup(g)} />
         ))}
       </div>
 

@@ -312,6 +312,8 @@ export default function App() {
     // Renewal prompts land on their own: three days before the plan ends, and on
     // the day it ends. Nothing is debited; they recharge when they choose to.
     void supabase.rpc("nudge_renewals");
+    // A payment the owner did not confirm inside a day dies on its own.
+    void supabase.rpc("expire_stale_payments");
     void supabase.rpc("role_access", { p_role: role }).then(({ data, error }) => {
       if (!alive) return;
       if (error) return setAccess(null);

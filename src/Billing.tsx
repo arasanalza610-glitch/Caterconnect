@@ -15,7 +15,7 @@ export type RoleAccess = {
   role: string;
   billed: boolean;
   locked: boolean;
-  status: "free" | "trial" | "active" | "expired" | "admin" | "anonymous" | "checking";
+  status: "free" | "trial" | "active" | "expired" | "admin" | "anonymous" | "checking" | "waiting";
   trial_started_at?: string | null;
   trial_ends_at?: string | null;
   paid_until?: string | null;
@@ -28,6 +28,42 @@ export type RoleAccess = {
 const day = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 
+
+// A payment proof is a screen: held upright, flat colour, mostly light. A photo of
+// the world is wide and full of colour. This turns away the obvious wrong picture
+// and leaves the judgement of a real payment screen to the owner.
+async function looksLikeScreenshot(file: File): Promise<boolean> {
+  try {
+    if (!file.type.startsWith("image/")) return false;
+    const bmp = await createImageBitmap(file);
+    if (bmp.width > bmp.height * 1.25) return false;
+    const cv = document.createElement("canvas");
+    cv.width = 48;
+    cv.height = 48;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return true;
+    ctx.drawImage(bmp, 0, 0, 48, 48);
+    const px = ctx.getImageData(0, 0, 48, 48).data;
+    let lum = 0;
+    let sat = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i] / 255;
+      const g = px[i + 1] / 255;
+      const b = px[i + 2] / 255;
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      lum += (mx + mn) / 2;
+      sat += mx === 0 ? 0 : (mx - mn) / mx;
+    }
+    const n = px.length / 4;
+    lum /= n;
+    sat /= n;
+    return !(sat > 0.45 && lum > 0.12 && lum < 0.8);
+  } catch {
+    return true;
+  }
+}
+
 // The state of a role in plain words: what a person wants to know before paying.
 export function stateLine(access: RoleAccess) {
   const label = ROLE_LABEL[access.role as Role] ?? access.role;
@@ -38,7 +74,8 @@ export function stateLine(access: RoleAccess) {
     return access.paid_until
       ? "Plan ended on " + day(access.paid_until) + " — Recharge"
       : "Free months ended on " + day(access.trial_ends_at) + " — Recharge";
-  if (access.status === "checking") return "Payment being checked";
+  if (access.status === "waiting") return "Waiting for the owner to confirm";
+  if (access.status === "checking") return "Payment expired — pay again";
   if (!access.billed) return label + " is free";
   return label;
 }
@@ -53,7 +90,7 @@ export function LockedRole({
   profile: Profile;
   access: RoleAccess;
   onTalk: () => void;
-  // Paying opens the role on the spot: nothing waits for the owner.
+  // Sent to the owner: the role opens when the owner confirms it.
   onPaid?: () => void;
   // Opened from Settings during the trial, the same card asks for money early
   // instead of saying the free months are over.
@@ -82,7 +119,8 @@ export function LockedRole({
   };
 
   // Paying is the Recharge link, then "I've paid": the person sends the proof of
-  // what they paid, the role opens at once, and the owner confirms it later.
+  // what they paid, and the role opens only when the owner confirms it — within
+  // a day, or the request dies.
   const [ask, setAsk] = useState(false);
   const [proof, setProof] = useState<File | null>(null);
   const [note, setNote] = useState("");
@@ -90,6 +128,12 @@ export function LockedRole({
 
   const claim = async () => {
     if (!proof) return;
+    // A photo of a tree is not a payment. Anything that is clearly not a screen
+    // is turned away here; whether a payment screen is genuine is the owner's call.
+    if (!(await looksLikeScreenshot(proof))) {
+      setNote("That does not look like a payment screenshot. Attach the screenshot of your UPI payment.");
+      return;
+    }
     setSending(true);
     setNote("");
     const path = profile.id + "/proof-" + Date.now() + ".jpg";
@@ -107,19 +151,49 @@ export function LockedRole({
     });
     setSending(false);
     if (error) return setNote(error.message);
-    const ok = (data as { ok?: boolean } | null)?.ok;
-    if (!ok) return setNote("Could not send it. Try again.");
+    const res = data as { ok?: boolean; reason?: string } | null;
+    if (!res?.ok) {
+      if (res?.reason === "proof") return setNote("Attach the screenshot of your payment.");
+      if (res?.reason === "waiting") return setNote("The owner is already checking your last payment.");
+      return setNote("Could not send it. Try again.");
+    }
     setAsk(false);
     setProof(null);
     onPaid?.();
   };
+
+  // Waiting for the owner: the plans and the button step aside, and the screen
+  // says the one thing that is true.
+  if (access.status === "waiting") {
+    return (
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{label} subscription</h2>
+        <p className="sub" style={{ marginTop: 2 }}>Waiting for the owner to confirm</p>
+        <div className="card" style={{ background: "var(--card)", marginTop: 12, padding: 12 }}>
+          <div style={{ fontWeight: 700 }}>Your payment is with the owner</div>
+          <div className="sub" style={{ marginTop: 4 }}>
+            The owner checks your screenshot and opens the {label} side. If it is not confirmed in 24 hours it is
+            cancelled on its own and you can pay again.
+          </div>
+        </div>
+        <button className="ghost" style={{ marginTop: 12 }} onClick={onTalk}>
+          Talk to the owner
+        </button>
+        {!manage && (
+          <p className="sub" style={{ marginTop: 12, fontSize: 12 }}>
+            Signed in as {profile.full_name || "you"}.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="card">
       <h2 style={{ marginTop: 0 }}>{label} subscription</h2>
       <p className="sub" style={{ marginTop: 2 }}>
         {access.status === "checking"
-          ? "Your payment is being checked by the owner. Nothing else is needed from you."
+          ? "Your payment was not confirmed in 24 hours, so it was cancelled. Nothing is open — recharge below."
           : manage || access.status === "expired"
           ? stateLine(access)
           : "Your free " +
@@ -333,10 +407,20 @@ export function AdminBilling() {
       status: string;
       proof_url: string;
       at: string;
+      expires_at: string;
+      note: string;
     }[]
   >([]);
   const [showPayments, setShowPayments] = useState(false);
+  // A countdown needs a clock. It ticks while the payments are open.
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => {
+    if (!showPayments) return;
+    const t = window.setInterval(() => setClock(Date.now()), 30000);
+    return () => window.clearInterval(t);
+  }, [showPayments]);
   const loadPayments = async () => {
+    await supabase.rpc("expire_stale_payments");
     const { data } = await supabase.rpc("payments_list");
     setPayments((data as typeof payments) ?? []);
     const { data: sum } = await supabase.rpc("payments_summary");
@@ -385,44 +469,119 @@ export function AdminBilling() {
           <div className="sub" style={{ marginTop: 2 }}>
             {summary?.confirmed ?? 0} confirmed · {summary?.pending ?? 0} waiting for you
           </div>
-          {payments.length === 0 && <p className="sub" style={{ marginTop: 8 }}>No payment yet.</p>}
-          {payments.map((p) => (
-            <div key={p.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <b style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {p.full_name || p.phone}
-                </b>
-                <b style={{ flexShrink: 0 }}>₹{(p.amount ?? 0).toLocaleString("en-IN")}</b>
-              </div>
-              <div className="sub">
-                {ROLE_LABEL[p.role as Role] ?? p.role}
-                {p.district ? " · " + p.district : ""} · {p.months} month{p.months === 1 ? "" : "s"} ·{" "}
-                {new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
-                {p.status === "revoked" ? " · taken back" : ""}
-                {p.status === "unconfirmed" ? " · not confirmed" : ""}
-              </div>
-              {p.proof_url && (
-                <a href={p.proof_url} target="_blank" rel="noreferrer">
-                  <img src={p.proof_url} alt="Payment screenshot" style={{ marginTop: 6, maxWidth: 120, borderRadius: 8 }} />
-                </a>
-              )}
-              {p.status === "unconfirmed" && (
-                <button
-                  type="button"
-                  className="small"
-                  style={{ marginTop: 6, width: "auto" }}
-                  onClick={() => {
-                    void supabase.rpc("confirm_payment", { p_request: p.id }).then(({ error }) => {
-                      if (error) return setErr(error.message);
-                      void loadPayments();
-                    });
-                  }}
+
+          {payments.filter((p) => p.status === "pending").length === 0 && (
+            <p className="sub" style={{ marginTop: 8 }}>Nothing waiting for you.</p>
+          )}
+          {payments
+            .filter((p) => p.status === "pending")
+            .map((p) => {
+              const left = Math.max(0, new Date(p.expires_at).getTime() - clock);
+              const h = Math.floor(left / 3600000);
+              const m = Math.floor((left % 3600000) / 60000);
+              return (
+                <div
+                  key={p.id}
+                  style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 10, background: "#132033", borderRadius: 10, padding: 10 }}
                 >
-                  Confirm
-                </button>
-              )}
-            </div>
-          ))}
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <b style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {p.full_name || p.phone}
+                    </b>
+                    <b style={{ flexShrink: 0 }}>₹{(p.amount ?? 0).toLocaleString("en-IN")}</b>
+                  </div>
+                  <div className="sub">
+                    {ROLE_LABEL[p.role as Role] ?? p.role}
+                    {p.district ? " · " + p.district : ""} · {p.months} month{p.months === 1 ? "" : "s"} ·{" "}
+                    {new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
+                  </div>
+                  {p.proof_url ? (
+                    <a href={p.proof_url} target="_blank" rel="noreferrer">
+                      <img
+                        src={p.proof_url}
+                        alt="Payment screenshot"
+                        style={{ marginTop: 8, width: "100%", maxWidth: 200, borderRadius: 8, display: "block" }}
+                      />
+                    </a>
+                  ) : (
+                    <div className="sub" style={{ marginTop: 6 }}>No screenshot.</div>
+                  )}
+                  {p.note && <div className="sub" style={{ marginTop: 4 }}>{p.note}</div>}
+                  <div className="sub" style={{ marginTop: 6, color: left < 3600000 ? "#fca5a5" : undefined }}>
+                    {left > 0 ? "Cancels on its own in " + h + "h " + m + "m" : "Time is up — it cancels on the next check."}
+                  </div>
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <button
+                      type="button"
+                      disabled={busy === p.id}
+                      onClick={() => {
+                        setBusy(p.id);
+                        setErr("");
+                        void supabase.rpc("confirm_payment", { p_request: p.id }).then(({ data, error }) => {
+                          setBusy("");
+                          if (error) return setErr(error.message);
+                          if (data !== "ok") return setErr("Could not confirm it. Try again.");
+                          setSaved((p.full_name || "Payment") + " confirmed.");
+                          void loadPayments();
+                          void load();
+                        });
+                      }}
+                    >
+                      {busy === p.id ? "Saving…" : "Confirm"}
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={busy === p.id}
+                      onClick={() => {
+                        setBusy(p.id);
+                        setErr("");
+                        void supabase.rpc("cancel_payment", { p_request: p.id }).then(({ data, error }) => {
+                          setBusy("");
+                          if (error) return setErr(error.message);
+                          if (data !== "ok") return setErr("Could not cancel it. Try again.");
+                          setSaved((p.full_name || "Payment") + " cancelled.");
+                          void loadPayments();
+                          void load();
+                        });
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+          <div className="meta" style={{ marginTop: 14 }}>History</div>
+          {payments.filter((p) => p.status !== "pending").length === 0 && (
+            <p className="sub" style={{ marginTop: 6 }}>No payment yet.</p>
+          )}
+          {payments
+            .filter((p) => p.status !== "pending")
+            .map((p) => (
+              <div key={p.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                  <b style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {p.full_name || p.phone}
+                  </b>
+                  <b style={{ flexShrink: 0 }}>₹{(p.amount ?? 0).toLocaleString("en-IN")}</b>
+                </div>
+                <div className="sub">
+                  {ROLE_LABEL[p.role as Role] ?? p.role}
+                  {p.district ? " · " + p.district : ""} · {p.months} month{p.months === 1 ? "" : "s"} ·{" "}
+                  {new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
+                  {p.status === "revoked" ? " · taken back" : ""}
+                  {p.status === "cancelled" ? " · you cancelled it" : ""}
+                  {p.status === "expired" ? " · expired" : ""}
+                </div>
+                {p.proof_url && (
+                  <a href={p.proof_url} target="_blank" rel="noreferrer">
+                    <img src={p.proof_url} alt="Payment screenshot" style={{ marginTop: 6, maxWidth: 100, borderRadius: 8 }} />
+                  </a>
+                )}
+              </div>
+            ))}
         </div>
       )}
 
