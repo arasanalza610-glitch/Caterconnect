@@ -28,14 +28,29 @@ export type RoleAccess = {
 const day = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 
+// The state of a role in plain words: what a person wants to know before paying.
+export function stateLine(access: RoleAccess) {
+  const label = ROLE_LABEL[access.role as Role] ?? access.role;
+  if (access.status === "admin") return "Owner account · never locked";
+  if (access.status === "active") return "Paid until " + day(access.paid_until);
+  if (access.status === "trial") return "Free until " + day(access.trial_ends_at);
+  if (access.status === "expired") return "Locked since " + day(access.trial_ends_at);
+  if (!access.billed) return label + " is free";
+  return label;
+}
+
 export function LockedRole({
   profile,
   access,
   onTalk,
+  manage,
 }: {
   profile: Profile;
   access: RoleAccess;
   onTalk: () => void;
+  // Opened from Settings during the trial, the same card asks for money early
+  // instead of saying the free months are over.
+  manage?: boolean;
 }) {
   const [ask, setAsk] = useState(false);
   const [months, setMonths] = useState(1);
@@ -60,7 +75,15 @@ export function LockedRole({
     <div className="card">
       <h2 style={{ marginTop: 0 }}>{label} subscription</h2>
       <p className="sub" style={{ marginTop: 2 }}>
-        Your free {access.trial_months ?? 2} months ended on {day(access.trial_ends_at)}. Pay to keep using the {label} side of heartyhands.
+        {manage
+          ? stateLine(access)
+          : "Your free " +
+            (access.trial_months ?? 2) +
+            " months ended on " +
+            day(access.trial_ends_at) +
+            ". Pay to keep using the " +
+            label +
+            " side of heartyhands."}
       </p>
       <div style={{ marginTop: 10, fontSize: 20, fontWeight: 700 }}>
         ₹{(access.price ?? 0).toLocaleString("en-IN")} <span className="sub" style={{ fontSize: 14, fontWeight: 400 }}>per month</span>
@@ -150,9 +173,11 @@ export function LockedRole({
           {note}
         </p>
       )}
-      <p className="sub" style={{ marginTop: 12, fontSize: 12 }}>
-        Signed in as {profile.full_name || "you"}.
-      </p>
+      {!manage && (
+        <p className="sub" style={{ marginTop: 12, fontSize: 12 }}>
+          Signed in as {profile.full_name || "you"}.
+        </p>
+      )}
     </div>
   );
 }

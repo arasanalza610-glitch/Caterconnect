@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useBackHandler } from "./back";
 import { supabase } from "./supabase";
 import { Thread } from "./Messages";
+import { LockedRole, stateLine, type RoleAccess } from "./Billing";
 import { currentSubscription, disablePush, enablePush } from "./push";
 import type { Profile } from "./types";
 import { LANG_LABEL, useLang } from "./i18n";
@@ -38,6 +39,7 @@ export function SettingsScreen({
   onBack,
   onLogout,
   onSwitchRole,
+  onTalkToOwner,
 }: {
   profile: Profile;
   onBack: () => void;
@@ -45,8 +47,14 @@ export function SettingsScreen({
   // role list, still signed in.
   onLogout?: () => void;
   onSwitchRole?: () => void;
+  // The same way out of a payment question that the locked screen offers.
+  onTalkToOwner?: () => void;
 }) {
   const [ownerId, setOwnerId] = useState("");
+  // Paying is reachable all the time, not only once a role has locked: a person
+  // can pay early, and the row says where the role stands.
+  const [access, setAccess] = useState<RoleAccess | null>(null);
+  const [subOpen, setSubOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [notify, setNotify] = useState(false);
@@ -54,6 +62,13 @@ export function SettingsScreen({
   const [busy, setBusy] = useState(false);
   const [installed, setInstalled] = useState(false);
   const { lang, setLang } = useLang();
+
+  useEffect(() => {
+    void supabase
+      .rpc("role_access", { p_role: profile.role })
+      .then(({ data }) => setAccess((data as RoleAccess) ?? null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.id, profile.role]);
 
   useEffect(() => {
     void currentSubscription().then((sub) => setNotify(!!sub && Notification.permission === "granted"));
@@ -151,9 +166,34 @@ export function SettingsScreen({
     );
   }
 
+  if (subOpen && access) {
+    return (
+      <LockedRole
+        profile={profile}
+        access={access}
+        manage
+        onTalk={() => {
+          setSubOpen(false);
+          onTalkToOwner?.();
+        }}
+      />
+    );
+  }
+
   return (
     <div>
       <div className="setlist">
+        {access && access.billed && (
+          <button className="setrow" type="button" onClick={() => setSubOpen(true)}>
+            <span>
+              Subscription
+              <span className="meta" style={{ display: "block", fontSize: 11 }}>
+                {stateLine(access)}
+              </span>
+            </span>
+            <span className="chev">›</span>
+          </button>
+        )}
         {ownerId && (
           <button className="setrow" type="button" onClick={() => setOpen(true)}>
             <span>Message owner</span>

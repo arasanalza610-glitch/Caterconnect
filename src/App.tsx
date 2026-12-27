@@ -791,6 +791,7 @@ export default function App() {
       ) : activeTab === "settings" ? (
         <SettingsScreen
           profile={profile}
+          onTalkToOwner={() => void talkToOwner()}
           onBack={() => setTab(settingsFrom)}
           onSwitchRole={() => {
             localStorage.setItem("hh_role_exit", "1");
