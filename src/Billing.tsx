@@ -56,7 +56,7 @@ export function LockedRole({
   manage?: boolean;
 }) {
   const [months, setMonths] = useState(1);
-  const [busy, setBusy] = useState(false);
+  const [, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const label = ROLE_LABEL[access.role as Role] ?? access.role;
@@ -72,6 +72,7 @@ export function LockedRole({
   const pay = (m: number) => {
     const pa = access.upi_id ?? "";
     if (!pa) return;
+    localStorage.setItem("hh_pay_pending", JSON.stringify({ role: access.role, months: m, at: Date.now() }));
     const amount = price * m;
     const tn = label + " " + m + " month" + (m === 1 ? "" : "s");
     window.location.href =
@@ -79,20 +80,43 @@ export function LockedRole({
       "&am=" + amount + "&cu=INR&tn=" + encodeURIComponent(tn);
   };
 
-  const sayPaid = async () => {
+  // Paying is one tap: Recharge leaves the app for the UPI app, and coming back
+  // is what records the payment. Nothing to confirm, nothing waiting for the owner.
+  const claim = async (m: number) => {
     setBusy(true);
-    const { data, error } = await supabase.rpc("claim_paid", {
-      p_role: access.role,
-      p_months: months,
-      p_note: null,
-    });
+    const { data, error } = await supabase.rpc("claim_paid", { p_role: access.role, p_months: m, p_note: null });
     setBusy(false);
     if (error) return setNote(error.message);
     const ok = (data as { ok?: boolean } | null)?.ok;
     if (!ok) return setNote("Could not record it. Try again.");
-    setNote("Paid. Your " + label + " role is open.");
+    setNote("Payment recorded. Your " + label + " role is open.");
     onPaid?.();
   };
+
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      const raw = localStorage.getItem("hh_pay_pending");
+      if (!raw) return;
+      try {
+        const p = JSON.parse(raw) as { role: string; months: number; at: number };
+        if (p.role !== access.role) return;
+        localStorage.removeItem("hh_pay_pending");
+        if (Date.now() - p.at > 45 * 60 * 1000) return;
+        void claim(p.months);
+      } catch {
+        localStorage.removeItem("hh_pay_pending");
+      }
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    back();
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [access.role]);
 
   return (
     <div className="card">
@@ -190,16 +214,10 @@ export function LockedRole({
         </div>
         {price > 0 && (
           <div className="sub" style={{ marginTop: 6 }}>
-            Pay ₹{(price * months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}, then tap "I've paid".
+            Recharge ₹{(price * months).toLocaleString("en-IN")} for {months} month{months === 1 ? "" : "s"}. The role opens by itself when you come back.
           </div>
         )}
       </div>
-
-      {price > 0 && (
-        <button style={{ marginTop: 12 }} disabled={busy} onClick={() => void sayPaid()}>
-          {busy ? "Sending…" : "I've paid"}
-        </button>
-      )}
 
       <button className="ghost" style={{ marginTop: 8 }} onClick={onTalk}>
         Talk to the owner
@@ -271,6 +289,17 @@ export function AdminBilling() {
     await load();
   };
 
+  // Every payment, newest first, with the total collected on top. Nothing here
+  // waits for the owner: it is a record, not a queue.
+  const [payments, setPayments] = useState<
+    { id: string; full_name: string; role: string; district: string; months: number; amount: number; status: string; at: string }[]
+  >([]);
+  const [showPayments, setShowPayments] = useState(false);
+  const loadPayments = async () => {
+    const { data } = await supabase.rpc("payments_list");
+    setPayments((data as typeof payments) ?? []);
+  };
+
   const statusLine = (r: Row) => {
     if (r.status === "active") return "Paid until " + day(r.paid_until);
     if (r.status === "trial") return "Trial · " + r.days_left + " day" + (r.days_left === 1 ? "" : "s") + " left";
@@ -287,11 +316,51 @@ export function AdminBilling() {
           type="button"
           className="link"
           style={{ width: "auto", margin: 0, fontSize: 13 }}
+          onClick={() => {
+            const next = !showPayments;
+            setShowPayments(next);
+            if (next) void loadPayments();
+          }}
+        >
+          {showPayments ? "Close" : "Payments"}
+        </button>
+        <button
+          type="button"
+          className="link"
+          style={{ width: "auto", margin: 0, fontSize: 13 }}
           onClick={() => setShowSettings((v) => !v)}
         >
           {showSettings ? "Close" : "Prices & UPI"}
         </button>
       </div>
+      {showPayments && (
+        <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 6 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+            <b>Collected</b>
+            <b style={{ fontSize: 18 }}>
+              ₹{payments.filter((p) => p.status === "paid").reduce((n, p) => n + (p.amount ?? 0), 0).toLocaleString("en-IN")}
+            </b>
+          </div>
+          {payments.length === 0 && <p className="sub" style={{ marginTop: 8 }}>No payment yet.</p>}
+          {payments.map((p) => (
+            <div key={p.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                <b style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {p.full_name || "Someone"}
+                </b>
+                <b style={{ flexShrink: 0 }}>₹{(p.amount ?? 0).toLocaleString("en-IN")}</b>
+              </div>
+              <div className="sub">
+                {ROLE_LABEL[p.role as Role] ?? p.role}
+                {p.district ? " · " + p.district : ""} · {p.months} month{p.months === 1 ? "" : "s"} ·{" "}
+                {new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
+                {p.status !== "paid" ? " · taken back" : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {showSettings && (
         <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 6 }}>
           <label>UPI ID</label>
