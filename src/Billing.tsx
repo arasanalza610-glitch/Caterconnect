@@ -15,7 +15,7 @@ export type RoleAccess = {
   role: string;
   billed: boolean;
   locked: boolean;
-  status: "free" | "trial" | "active" | "expired" | "admin" | "anonymous";
+  status: "free" | "trial" | "active" | "expired" | "admin" | "anonymous" | "checking";
   trial_started_at?: string | null;
   trial_ends_at?: string | null;
   paid_until?: string | null;
