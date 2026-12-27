@@ -428,7 +428,7 @@ export function AdminScreen({ districts }: { districts: District[] }) {
             key={id}
             type="button"
             className={roleTab === id ? "chip on" : "chip"}
-            style={{ margin: 0 }}
+            style={{ margin: 0, padding: "6px 9px", fontSize: 12, whiteSpace: "nowrap" }}
             aria-pressed={roleTab === id}
             onClick={() => setRoleTab(id)}
           >
