@@ -501,7 +501,7 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
 .guide-mascot{background:transparent;border:0;padding:0;margin:0;width:auto;align-self:flex-end;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
 .guide .row{display:flex;gap:8px}
 .guide .row button{width:auto;flex:1;margin:0;padding:8px 10px;font-size:13px}
-.guide-help{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:60;width:34px;height:34px;padding:0;margin:0;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.guide-help{position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;width:40px;height:40px;padding:0;margin:0;border-radius:50%;background:var(--card);border:1px solid var(--line);opacity:.9;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 .mascot{display:block}
 .mascot-bob{animation:mascot-bob 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
 @keyframes mascot-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}

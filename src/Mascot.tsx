@@ -28,12 +28,14 @@ const LINES: Record<string, Line> = {
 
 export const guideLine = (role: string, lang: string) => {
   const l = LINES[role] ?? LINES.customer;
-  return lang === "ta" ? l.ta : l.en;
+  // Tamil is the default. English only when English was chosen; a mixed setting
+  // reads Tamil out loud.
+  return lang === "en" ? l.en : l.ta;
 };
 
 // The phone's own voice, free. Tamil when the app is in Tamil and the phone has a
 // Tamil voice; otherwise English, quietly.
-function speak(text: string, wantTamil: boolean, onEnd: () => void) {
+function speak(text: string, spoken: string, wantTamil: boolean, onEnd: () => void) {
   const synth = window.speechSynthesis;
   if (!synth) return onEnd();
   synth.cancel();
@@ -44,7 +46,7 @@ function speak(text: string, wantTamil: boolean, onEnd: () => void) {
     voices.find((v) => (v.lang || "").toLowerCase().startsWith("en"));
   const u = new SpeechSynthesisUtterance();
   if (wantTamil && taVoice) {
-    u.text = text;
+    u.text = spoken;
     u.voice = taVoice;
     u.lang = taVoice.lang;
   } else {
@@ -115,6 +117,7 @@ export function GuideCard({
   const [talking, setTalking] = useState(false);
   const [heard, setHeard] = useState(false);
   const text = guideLine(role, lang);
+  const english = (LINES[role] ?? LINES.customer).en;
   const spoken = useRef(false);
 
   useEffect(() => {
@@ -126,6 +129,28 @@ export function GuideCard({
       window.speechSynthesis?.cancel();
       window.speechSynthesis?.removeEventListener?.("voiceschanged", load);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // It speaks as soon as it appears. A phone that will not speak without a tap keeps
+  // the card on screen with its button, so nothing is lost.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      setTalking(true);
+      setHeard(true);
+      spoken.current = true;
+      speak(english, text, lang !== "en", () => {
+        setTalking(false);
+        if (spoken.current) window.setTimeout(onClose, 500);
+      });
+      window.setTimeout(() => {
+        if (!synth.speaking && !synth.pending) setTalking(false);
+      }, 1500);
+    }, 450);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const talk = () => {
@@ -137,7 +162,11 @@ export function GuideCard({
     setTalking(true);
     setHeard(true);
     spoken.current = true;
-    speak(text, lang === "ta", () => setTalking(false));
+    speak(english, text, lang !== "en", () => {
+      setTalking(false);
+      // It said its piece, so it gets out of the way by itself.
+      if (spoken.current) window.setTimeout(onClose, 500);
+    });
   };
 
   return (
@@ -168,7 +197,14 @@ export function GuideCard({
 export function GuideButton({ onOpen }: { onOpen: () => void }) {
   return (
     <button className="guide-help" aria-label="How this works" onClick={onOpen}>
-      ?
+      <svg viewBox="0 0 96 96" width="30" height="30" aria-hidden="true">
+        <circle cx="48" cy="46" r="30" fill="#3b82f6" />
+        <path d="M22 30a26 26 0 0 1 52 0z" fill="#f59e0b" />
+        <rect x="18" y="29" width="60" height="6" rx="3" fill="#fbbf24" />
+        <circle cx="38" cy="48" r="4" fill="#0b1220" />
+        <circle cx="58" cy="48" r="4" fill="#0b1220" />
+        <ellipse cx="48" cy="60" rx="7" ry="3" fill="#0b1220" />
+      </svg>
     </button>
   );
 }
