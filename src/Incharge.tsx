@@ -662,6 +662,18 @@ export function ServicePoints({
     setAskReopen(null);
     void load();
   };
+  // The incharge who took the event closes it once the crew is home: that is the
+  // moment the event is counted on every profile that worked it, and the whole crew
+  // is put into the event group.
+  const closeEvent = async (job: Job) => {
+    setBusy(true);
+    setErr("");
+    const { error } = await supabase.rpc("close_event", { p_job: job.id });
+    setBusy(false);
+    if (error) return setErr(error.message);
+    await load();
+  };
+
   const closeJob = (job: Job) => setOpen(job, false);
   const reopenJob = (job: Job) => setOpen(job, true);
 
@@ -763,6 +775,8 @@ export function ServicePoints({
     if (data === "full") return setErr("This event already has its full head count.");
     if (data === "denied") return setErr("Only the incharge of this event can change it.");
     setSaved("Added to the event group.");
+    // Everyone confirmed for this event belongs in its group, every time one is added.
+    void supabase.rpc("event_group_sync", { p_job: job.id });
     setApps((p) => {
       const next = { ...p };
       delete next[job.id];
@@ -1074,6 +1088,11 @@ export function ServicePoints({
                 {mineByRole(j, profile) && profile.role === "owner" && !j.claimed_by && !closed && (
                   <button className="ghost" disabled={busy || preview} onClick={() => setAssignFor(j)}>
                     Give to an incharge
+                  </button>
+                )}
+                {!closed && profile.role === "incharge" && j.claimed_by === profile.id && (
+                  <button className="small" disabled={busy || preview} onClick={() => void closeEvent(j)}>
+                    Close event · work done
                   </button>
                 )}
                 {!closed && (

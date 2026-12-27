@@ -464,6 +464,11 @@ export function MyProfile({
             <div className="meta">
               {[area, districtNames(districts, districtIds)].filter(Boolean).join(" · ")}
             </div>
+            {(role === "worker" || role === "incharge" || role === "owner") && (
+              <div className="meta" style={{ marginTop: 4 }}>
+                {profile.events_worked ?? 0} event{(profile.events_worked ?? 0) === 1 ? "" : "s"} worked
+              </div>
+            )}
             {(role === "worker" || role === "incharge") && <div className="stars">{starText(stars)}</div>}
             {givers.length > 0 && (
               <div style={{ marginTop: 6 }}>

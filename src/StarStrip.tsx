@@ -14,6 +14,7 @@ type Person = {
   district_id: number | null;
   avatar_url: string | null;
   star_total: number;
+  events_worked: number;
 };
 
 export function StarStrip({
@@ -61,7 +62,9 @@ export function StarStrip({
                 <span className="strip-badge">★ {p.star_total}</span>
               </span>
               <span className="strip-name">{(p.name || ROLE_LABEL[p.role as keyof typeof ROLE_LABEL] || "").split(" ")[0]}</span>
-              <span className="strip-role">{ROLE_LABEL[p.role as keyof typeof ROLE_LABEL] ?? ""}</span>
+              <span className="strip-role">
+                {p.events_worked > 0 ? p.events_worked + " events" : ROLE_LABEL[p.role as keyof typeof ROLE_LABEL] ?? ""}
+              </span>
             </button>
           ))}
         </div>
@@ -87,7 +90,10 @@ export function StarStrip({
               <button className="ghost small sheet-x" onClick={() => setOpen(null)} aria-label="Close">Close</button>
             </div>
             <div className="stars" style={{ marginTop: 10, fontSize: 18 }}>{starText(open.star_total)}</div>
-            <p className="sub" style={{ margin: "6px 0 0" }}>{open.star_total} star{open.star_total === 1 ? "" : "s"} from the work they did</p>
+            <p className="sub" style={{ margin: "6px 0 0" }}>
+              {open.star_total} star{open.star_total === 1 ? "" : "s"} · {open.events_worked} event
+              {open.events_worked === 1 ? "" : "s"} worked
+            </p>
           </div>
         </div>
       )}

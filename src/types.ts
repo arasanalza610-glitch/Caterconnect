@@ -13,6 +13,7 @@ export type Profile = {
   skills: string | null;
   experience: string | null;
   bio?: string | null;
+  events_worked?: number | null;
   is_admin: boolean;
   age: number | null;
   avatar_url: string | null;
