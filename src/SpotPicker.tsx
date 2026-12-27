@@ -5,7 +5,7 @@
 // He taps or drags the pin, the address under it is read again for that point, and
 // "Use this point" keeps it.
 import { useEffect, useRef, useState } from "react";
-import { addressForDetailed, fallbackAddress, type Spot } from "./Locate";
+import { addressForDetailed, fallbackAddress, searchPlaces, type PlaceHit, type Spot } from "./Locate";
 import { SpotMap } from "./SpotMap";
 
 export function SpotPicker({
@@ -27,6 +27,11 @@ export function SpotPicker({
   // with the area he is in beside it, and he can type the rest.
   const [named, setNamed] = useState(true);
   const [near, setNear] = useState<{ lanes: string[]; places: string[] }>({ lanes: [], places: [] });
+  const [points, setPoints] = useState<{ name: string; lat: number; lng: number }[]>([]);
+  // Looking a place up by name is faster than hunting for it on the map.
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<PlaceHit[]>([]);
+  const [searching, setSearching] = useState(false);
   const seq = useRef(0);
 
   // No point to start from: the phone's own place is the best first look, and a
@@ -40,6 +45,26 @@ export function SpotPicker({
     );
   }, [start]);
 
+  // One search per pause in typing, never a request per keystroke: the free services
+  // ask for that, and it keeps the answers coming.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setHits([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      const found = await searchPlaces(q, pos.lat, pos.lng);
+      setHits(found);
+      setSearching(false);
+    }, 450);
+    return () => clearTimeout(timer);
+    // pos is deliberately left out: a moving pin must not re-run the search.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
   // The address follows the pin, one read per resting place.
   useEffect(() => {
     const id = ++seq.current;
@@ -48,7 +73,8 @@ export function SpotPicker({
       const found = await addressForDetailed(pos.lat, pos.lng);
       if (seq.current !== id) return;
       setNamed(!!found.text);
-      setNear(found.near ?? { lanes: [], places: [] });
+      setNear({ lanes: found.near?.lanes ?? [], places: found.near?.places ?? [] });
+      setPoints((found.near?.points ?? []).map((p) => ({ name: p.name, lat: p.lat, lng: p.lng })));
       setText(found.text || fallbackAddress(pos.lat, pos.lng, areaName ?? ""));
       setReading(false);
     }, 550);
@@ -64,8 +90,44 @@ export function SpotPicker({
             Close
           </button>
         </div>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search a street, shop or place"
+          aria-label="Search a place"
+          style={{ marginBottom: 8 }}
+        />
+        {query.trim().length >= 3 && (
+          <div className="picksheet-hits">
+            {searching && hits.length === 0 && <div className="sub" style={{ padding: "6px 2px", fontSize: 13 }}>Searching…</div>}
+            {!searching && hits.length === 0 && (
+              <div className="sub" style={{ padding: "6px 2px", fontSize: 13 }}>Nothing found for that name.</div>
+            )}
+            {hits.map((h, i) => (
+              <button
+                key={h.name + i}
+                type="button"
+                className="pickhit"
+                onClick={() => {
+                  setPos({ lat: h.lat, lng: h.lng });
+                  setQuery("");
+                  setHits([]);
+                }}
+              >
+                <b>{h.name}</b>
+                {h.detail && h.detail !== h.name && <span className="sub">{h.detail}</span>}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="picksheet-map">
-          <SpotMap lat={pos.lat} lng={pos.lng} zoom={18} onMove={(la, ln) => setPos({ lat: la, lng: ln })} />
+          <SpotMap
+            lat={pos.lat}
+            lng={pos.lng}
+            zoom={18}
+            labels={points}
+            onMove={(la, ln) => setPos({ lat: la, lng: ln })}
+          />
         </div>
         <div className="picksheet-addr">
           {reading ? "Reading the place…" : text}

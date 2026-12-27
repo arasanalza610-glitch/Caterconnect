@@ -374,3 +374,43 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
   line-height: 1.35;
   min-height: 38px;
 }
+
+/* The search box in the map picker and the places it finds. */
+.picksheet-hits {
+  max-height: 168px;
+  overflow: auto;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pickhit {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 10px;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.pickhit:last-child { border-bottom: 0; }
+.pickhit b { display: block; font-weight: 600; }
+.pickhit .sub { display: block; font-size: 12px; margin-top: 2px; }
+
+/* The names the app puts on the map itself, where the tiles leave it blank. */
+.maplabel-wrap { background: transparent; border: 0; }
+.maplabel-tip {
+  background: rgba(255, 255, 255, 0.92);
+  color: #111827;
+  border: 0;
+  border-radius: 6px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.maplabel-tip::before { display: none; }

@@ -169,7 +169,12 @@ function metres(lat1: number, lng1: number, lat2: number, lng2: number) {
   return Math.sqrt(dLat * dLat + dLng * dLng);
 }
 
-export async function nearbyNames(lat: number, lng: number): Promise<{ lanes: string[]; places: string[] }> {
+export type NearPoint = { name: string; lat: number; lng: number; kind: "lane" | "place" };
+
+export async function nearbyNames(
+  lat: number,
+  lng: number
+): Promise<{ lanes: string[]; places: string[]; points: NearPoint[] }> {
   const query =
     "[out:json][timeout:6];(" +
     `way(around:150,${lat},${lng})[highway][name];` +
@@ -190,19 +195,76 @@ export async function nearbyNames(lat: number, lng: number): Promise<{ lanes: st
       const la = e.lat ?? e.center?.lat;
       const ln = e.lon ?? e.center?.lon;
       if (!name || la == null || ln == null) return null;
-      return { name, kind: e.tags?.highway ? "lane" : "place", d: metres(lat, lng, la, ln) };
+      return { name, kind: e.tags?.highway ? "lane" : "place", d: metres(lat, lng, la, ln), lat: la, lng: ln };
     })
-    .filter((r): r is { name: string; kind: string; d: number } => !!r)
+    .filter((r): r is { name: string; kind: string; d: number; lat: number; lng: number } => !!r)
     .sort((a, b) => a.d - b.d);
   const lanes: string[] = [];
   const places: string[] = [];
+  const points: NearPoint[] = [];
   for (const r of rows) {
     const bucket = r.kind === "lane" ? lanes : places;
     if (bucket.length >= 3) continue;
     if (bucket.some((n) => n.toLowerCase() === r.name.toLowerCase())) continue;
     bucket.push(r.name);
+    if (r.lat != null && r.lng != null) points.push({ name: r.name, lat: r.lat, lng: r.lng, kind: r.kind as "lane" | "place" });
   }
-  return { lanes, places };
+  return { lanes, places, points };
+}
+
+// Looking a place up by name, so he can jump the map to the street or the shop he
+// means instead of hunting for it. Photon first, Nominatim when it is busy.
+export type PlaceHit = { name: string; detail: string; lat: number; lng: number };
+
+export async function searchPlaces(query: string, lat: number, lng: number): Promise<PlaceHit[]> {
+  const q = query.trim();
+  if (q.length < 3) return [];
+  const notes: string[] = [];
+  const photonUrl =
+    "https://photon.komoot.io/api/?lang=en&limit=6" +
+    `&q=${encodeURIComponent(q)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+  try {
+    const res = await withTimeout(photonUrl, 7000);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const body = (await res.json()) as { features?: { geometry?: { coordinates?: number[] }; properties?: Record<string, string> }[] };
+    const hits = (body.features ?? [])
+      .map((f) => {
+        const c = f.geometry?.coordinates;
+        const p = f.properties ?? {};
+        if (!c || c.length < 2) return null;
+        const detail = joinTight([p.street, p.locality ?? p.district, p.city ?? p.county, p.state, p.postcode]);
+        const name = (p.name ?? "").trim() || detail;
+        return { name, detail, lat: c[1], lng: c[0] };
+      })
+      .filter((h): h is PlaceHit => !!h && !!h.name);
+    if (hits.length) return hits;
+    notes.push("photon: nothing found");
+  } catch (e) {
+    const why = e instanceof Error ? e.message : "failed";
+    notes.push("photon: " + why);
+    console.warn("[locate] search photon failed — " + why);
+  }
+  try {
+    const url =
+      "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1" +
+      `&q=${encodeURIComponent(q)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+    const res = await withTimeout(url, 7000);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const body = (await res.json()) as { display_name?: string; name?: string; lat?: string; lon?: string }[];
+    return body
+      .map((r) => ({
+        name: (r.name ?? (r.display_name ?? "").split(",")[0] ?? "").trim(),
+        detail: (r.display_name ?? "").trim(),
+        lat: Number(r.lat),
+        lng: Number(r.lon),
+      }))
+      .filter((h) => h.name && Number.isFinite(h.lat) && Number.isFinite(h.lng));
+  } catch (e) {
+    const why = e instanceof Error ? e.message : "failed";
+    notes.push("nominatim: " + why);
+    console.warn("[locate] search nominatim failed — " + why);
+  }
+  return [];
 }
 
 // What each service said, so a screen that got nothing can say why and still go on.
@@ -210,12 +272,12 @@ export type AddressResult = {
   text: string;
   source: "photon" | "nominatim" | "bigdata" | "none";
   notes: string[];
-  near: { lanes: string[]; places: string[] };
+  near: { lanes: string[]; places: string[]; points?: NearPoint[] };
 };
 
 export async function addressForDetailed(lat: number, lng: number): Promise<AddressResult> {
   const notes: string[] = [];
-  let near: { lanes: string[]; places: string[] } = { lanes: [], places: [] };
+  let near: { lanes: string[]; places: string[]; points?: NearPoint[] } = { lanes: [], places: [] };
   try {
     near = await nearbyNames(lat, lng);
   } catch (e) {
@@ -241,7 +303,7 @@ export async function addressForDetailed(lat: number, lng: number): Promise<Addr
       // The named lane he is standing on belongs in the line, right after the house
       // number and the road: that is the part he reads and recognises.
       const text = joinTight([found.parts[0], ...near.lanes.slice(0, 2), ...found.parts.slice(1)]);
-      if (text) return { text, near: { lanes: near.lanes, places }, source: name, notes };
+      if (text) return { text, near: { lanes: near.lanes, places, points: near.points }, source: name, notes };
       notes.push(name + ": no name for this point");
     } catch (e) {
       const why = e instanceof Error ? e.message : "failed";

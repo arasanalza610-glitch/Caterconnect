@@ -12,11 +12,16 @@ export function SpotMap({
   lat,
   lng,
   zoom = 17,
+  labels = [],
   onMove,
 }: {
   lat: number;
   lng: number;
   zoom?: number;
+  // Names of what is around the point. The tiles only label what their own style
+  // chooses to draw; these put the names the app already knows on the map itself,
+  // which is the difference between a blank map and a map he can aim at.
+  labels?: { name: string; lat: number; lng: number }[];
   onMove: (lat: number, lng: number) => void;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
@@ -24,6 +29,7 @@ export function SpotMap({
   const pin = useRef<L.Marker | null>(null);
   const moved = useRef(onMove);
   moved.current = onMove;
+  const labelLayer = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     if (!box.current || map.current) return;
@@ -52,6 +58,7 @@ export function SpotMap({
       marker.setLatLng(e.latlng);
       moved.current(e.latlng.lat, e.latlng.lng);
     });
+    labelLayer.current = L.layerGroup().addTo(m);
     map.current = m;
     pin.current = marker;
     // The sheet is laid out after it opens; without this the tiles are half drawn.
@@ -70,6 +77,24 @@ export function SpotMap({
     pin.current.setLatLng([lat, lng]);
     map.current.setView([lat, lng], map.current.getZoom(), { animate: true });
   }, [lat, lng]);
+
+  // The names around the pin, redrawn whenever the point moves.
+  useEffect(() => {
+    const group = labelLayer.current;
+    if (!group) return;
+    group.clearLayers();
+    labels.slice(0, 8).forEach((l) => {
+      const icon = L.divIcon({
+        className: "maplabel-wrap",
+        html: '<div class="maplabel"></div>',
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+      });
+      const marker = L.marker([l.lat, l.lng], { icon, interactive: false, keyboard: false });
+      marker.bindTooltip(l.name, { permanent: true, direction: "right", className: "maplabel-tip", offset: [4, 0] });
+      marker.addTo(group);
+    });
+  }, [labels]);
 
   return <div className="spotmap" ref={box} />;
 }
