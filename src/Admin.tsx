@@ -498,16 +498,38 @@ export function AdminScreen({ districts }: { districts: District[] }) {
                   const who = open;
                   setBusy("link-" + who.id);
                   setPwNote("");
-                  void supabase.rpc("owner_reset_link", { p_user: who.id }).then(({ data, error }) => {
+                  setResetLink("");
+                  void supabase.rpc("owner_reset_start", { p_user: who.id }).then(async ({ data, error }) => {
+                    if (error) {
+                      setBusy("");
+                      return setPwNote(error.message);
+                    }
+                    const rid = String(data ?? "");
+                    if (!/^[0-9]+$/.test(rid)) {
+                      setBusy("");
+                      return setPwNote(rid === "no_email" ? "This person has no email on the account." : "Could not make a link.");
+                    }
+                    // The link comes back from the mail server a moment later.
+                    for (let i = 0; i < 25; i++) {
+                      await new Promise((r) => window.setTimeout(r, 1000));
+                      const { data: got, error: e2 } = await supabase.rpc("owner_reset_result", { p_rid: Number(rid) });
+                      if (e2) {
+                        setBusy("");
+                        return setPwNote(e2.message);
+                      }
+                      const link = String(got ?? "");
+                      if (link === "pending") continue;
+                      setBusy("");
+                      if (link.startsWith("http")) {
+                        setResetLink(link);
+                        setPwNote("Send this link to " + (who.full_name || "them") + ". It opens the app and asks for a new password.");
+                      } else {
+                        setPwNote("Could not make a link: " + link);
+                      }
+                      return;
+                    }
                     setBusy("");
-                    if (error) return setPwNote(error.message);
-                    const link = String(data ?? "");
-                    if (link.startsWith("http")) {
-                      setResetLink(link);
-                      setPwNote("Send this link to " + (who.full_name || "them") + ". It opens the app and asks for a new password.");
-                    } else if (link === "no_email") setPwNote("This person has no email on the account.");
-                    else if (link === "timeout") setPwNote("The link did not come back. Try again.");
-                    else setPwNote("Could not make a link: " + link);
+                    setPwNote("The link did not come back. Try again.");
                   });
                 }}
               >

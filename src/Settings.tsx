@@ -207,7 +207,7 @@ export function SettingsScreen({
         <div className="setrow">
           <div style={{ minWidth: 0 }}>
             <div>Notifications</div>
-            <div className="meta" style={{ fontSize: 11 }}>{notify ? "On for this phone" : "Off"}</div>
+            <div className="meta" style={{ fontSize: 11 }}>{notify ? "On for this phone" : "Off for this phone"}</div>
           </div>
           <button
             type="button"
