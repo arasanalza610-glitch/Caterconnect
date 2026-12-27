@@ -35,6 +35,7 @@ export function stateLine(access: RoleAccess) {
   if (access.status === "active") return "Paid until " + day(access.paid_until);
   if (access.status === "trial") return "Free until " + day(access.trial_ends_at);
   if (access.status === "expired") return "Locked since " + day(access.trial_ends_at);
+  if (access.status === "checking") return "Payment being checked";
   if (!access.billed) return label + " is free";
   return label;
 }
@@ -56,8 +57,6 @@ export function LockedRole({
   manage?: boolean;
 }) {
   const [months, setMonths] = useState(1);
-  const [, setBusy] = useState(false);
-  const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const label = ROLE_LABEL[access.role as Role] ?? access.role;
   // The price belongs to the role on screen, whatever else the account is.
@@ -72,7 +71,6 @@ export function LockedRole({
   const pay = (m: number) => {
     const pa = access.upi_id ?? "";
     if (!pa) return;
-    localStorage.setItem("hh_pay_pending", JSON.stringify({ role: access.role, months: m, at: Date.now() }));
     const amount = price * m;
     const tn = label + " " + m + " month" + (m === 1 ? "" : "s");
     window.location.href =
@@ -80,52 +78,46 @@ export function LockedRole({
       "&am=" + amount + "&cu=INR&tn=" + encodeURIComponent(tn);
   };
 
-  // Paying is one tap: Recharge leaves the app for the UPI app, and coming back
-  // is what records the payment. Nothing to confirm, nothing waiting for the owner.
-  const claim = async (m: number) => {
-    setBusy(true);
-    const { data, error } = await supabase.rpc("claim_paid", { p_role: access.role, p_months: m, p_note: null });
-    setBusy(false);
+  // Paying is the Recharge link, then "I've paid": the person sends the proof of
+  // what they paid, the role opens at once, and the owner confirms it later.
+  const [ask, setAsk] = useState(false);
+  const [proof, setProof] = useState<File | null>(null);
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const claim = async () => {
+    if (!proof) return;
+    setSending(true);
+    setNote("");
+    const path = profile.id + "/proof-" + Date.now() + ".jpg";
+    const up = await supabase.storage.from("site").upload(path, proof, { contentType: proof.type || "image/jpeg" });
+    let url = "";
+    if (!up.error) {
+      const { data: pub } = supabase.storage.from("site").getPublicUrl(path);
+      url = pub.publicUrl;
+    }
+    const { data, error } = await supabase.rpc("claim_paid", {
+      p_role: access.role,
+      p_months: months,
+      p_note: note.trim() || null,
+      p_proof: url || null,
+    });
+    setSending(false);
     if (error) return setNote(error.message);
     const ok = (data as { ok?: boolean } | null)?.ok;
-    if (!ok) return setNote("Could not record it. Try again.");
-    localStorage.removeItem("hh_pay_pending");
-    setNote("Payment recorded. Your " + label + " role is open.");
+    if (!ok) return setNote("Could not send it. Try again.");
+    setAsk(false);
+    setProof(null);
     onPaid?.();
   };
-
-  useEffect(() => {
-    const back = () => {
-      if (document.visibilityState !== "visible") return;
-      const raw = localStorage.getItem("hh_pay_pending");
-      if (!raw) return;
-      try {
-        const p = JSON.parse(raw) as { role: string; months: number; at: number };
-        if (p.role !== access.role) return;
-        if (Date.now() - p.at > 45 * 60 * 1000) {
-          localStorage.removeItem("hh_pay_pending");
-          return;
-        }
-        void claim(p.months);
-      } catch {
-        localStorage.removeItem("hh_pay_pending");
-      }
-    };
-    document.addEventListener("visibilitychange", back);
-    window.addEventListener("focus", back);
-    back();
-    return () => {
-      document.removeEventListener("visibilitychange", back);
-      window.removeEventListener("focus", back);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [access.role]);
 
   return (
     <div className="card">
       <h2 style={{ marginTop: 0 }}>{label} subscription</h2>
       <p className="sub" style={{ marginTop: 2 }}>
-        {manage
+        {access.status === "checking"
+          ? "Your payment is being checked by the owner. Nothing else is needed from you."
+          : manage
           ? stateLine(access)
           : "Your free " +
             (access.trial_months ?? 2) +
@@ -222,9 +214,40 @@ export function LockedRole({
         )}
       </div>
 
+      {price > 0 && (
+        <button style={{ marginTop: 12 }} disabled={sending} onClick={() => setAsk(true)}>
+          I've paid
+        </button>
+      )}
+
       <button className="ghost" style={{ marginTop: 8 }} onClick={onTalk}>
         Talk to the owner
       </button>
+
+      {ask && (
+        <div className="sheet" onClick={() => setAsk(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>I've paid</h3>
+            <div className="sub">
+              {label} · {months} month{months === 1 ? "" : "s"} · ₹{(price * months).toLocaleString("en-IN")}
+            </div>
+            <label style={{ marginTop: 12 }}>Payment screenshot</label>
+            <label className="upload" style={{ display: "block" }}>
+              <span>{proof ? "Change the screenshot" : "Attach payment screenshot"}</span>
+              <input type="file" accept="image/*" onChange={(e) => setProof(e.target.files?.[0] ?? null)} />
+            </label>
+            {proof && <div className="sub" style={{ marginTop: 6 }}>{proof.name}</div>}
+            <label style={{ marginTop: 12 }}>Note (optional)</label>
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="UPI reference, or anything else" />
+            <div className="row" style={{ marginTop: 12 }}>
+              <button className="ghost" onClick={() => setAsk(false)}>Cancel</button>
+              <button disabled={!proof || sending} onClick={() => void claim()}>
+                {sending ? "Sending…" : "Send"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {note && (
         <p className="ok" style={{ marginTop: 10 }}>
           {note}
@@ -294,13 +317,27 @@ export function AdminBilling() {
 
   // Every payment, newest first, with the total collected on top. Nothing here
   // waits for the owner: it is a record, not a queue.
+  const [summary, setSummary] = useState<{ confirmed: number; pending: number; total: number } | null>(null);
   const [payments, setPayments] = useState<
-    { id: string; full_name: string; phone: string; role: string; district: string; months: number; amount: number; status: string; at: string }[]
+    {
+      id: string;
+      full_name: string;
+      phone: string;
+      role: string;
+      district: string;
+      months: number;
+      amount: number;
+      status: string;
+      proof_url: string;
+      at: string;
+    }[]
   >([]);
   const [showPayments, setShowPayments] = useState(false);
   const loadPayments = async () => {
     const { data } = await supabase.rpc("payments_list");
     setPayments((data as typeof payments) ?? []);
+    const { data: sum } = await supabase.rpc("payments_summary");
+    setSummary((sum as { confirmed: number; pending: number; total: number } | null) ?? null);
   };
 
   const statusLine = (r: Row) => {
@@ -340,9 +377,10 @@ export function AdminBilling() {
         <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 6 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <b>Collected</b>
-            <b style={{ fontSize: 18 }}>
-              ₹{payments.filter((p) => p.status === "paid").reduce((n, p) => n + (p.amount ?? 0), 0).toLocaleString("en-IN")}
-            </b>
+            <b style={{ fontSize: 18 }}>₹{(summary?.total ?? 0).toLocaleString("en-IN")}</b>
+          </div>
+          <div className="sub" style={{ marginTop: 2 }}>
+            {summary?.confirmed ?? 0} confirmed · {summary?.pending ?? 0} waiting for you
           </div>
           {payments.length === 0 && <p className="sub" style={{ marginTop: 8 }}>No payment yet.</p>}
           {payments.map((p) => (
@@ -357,8 +395,29 @@ export function AdminBilling() {
                 {ROLE_LABEL[p.role as Role] ?? p.role}
                 {p.district ? " · " + p.district : ""} · {p.months} month{p.months === 1 ? "" : "s"} ·{" "}
                 {new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
-                {p.status !== "paid" ? " · taken back" : ""}
+                {p.status === "revoked" ? " · taken back" : ""}
+                {p.status === "unconfirmed" ? " · not confirmed" : ""}
               </div>
+              {p.proof_url && (
+                <a href={p.proof_url} target="_blank" rel="noreferrer">
+                  <img src={p.proof_url} alt="Payment screenshot" style={{ marginTop: 6, maxWidth: 120, borderRadius: 8 }} />
+                </a>
+              )}
+              {p.status === "unconfirmed" && (
+                <button
+                  type="button"
+                  className="small"
+                  style={{ marginTop: 6, width: "auto" }}
+                  onClick={() => {
+                    void supabase.rpc("confirm_payment", { p_request: p.id }).then(({ error }) => {
+                      if (error) return setErr(error.message);
+                      void loadPayments();
+                    });
+                  }}
+                >
+                  Confirm
+                </button>
+              )}
             </div>
           ))}
         </div>
