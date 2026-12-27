@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { ROLE_LABEL } from "./types";
 import type { Profile, Role } from "./types";
@@ -19,9 +19,8 @@ export function RoleSwitch({
 }) {
   const [roles, setRoles] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
-  // Long press on a role opens a small menu on that role, with Remove in it.
-  const [menu, setMenu] = useState<{ role: string; x: number; y: number } | null>(null);
-  const press = useRef<{ timer: number | null; held: boolean }>({ timer: null, held: false });
+  // Remove sits on the row itself, so there is no hidden long-press menu any more.
+  const [confirm, setConfirm] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -50,18 +49,17 @@ export function RoleSwitch({
     await onChanged();
   };
 
-  // Giving a role up takes away the pages that belong to it and nothing else. The
-  // last role stays: an account with no role has nowhere to open.
+  // Giving a role up takes away that role's pages and nothing else: the posts it
+  // made, the message threads and the profile itself stay. Two things are never
+  // allowed — the role he is standing in (he switches out first) and the last role
+  // (an account with no role has nowhere to open).
   const giveUp = async (role: string) => {
+    if (role === profile.role || roles.length <= 1) return;
     setBusy(role);
     const { error } = await supabase.from("profile_roles").delete().eq("user_id", profile.id).eq("role", role);
-    if (!error && role === profile.role) {
-      const left = roles.filter((r) => r !== role);
-      if (left.length > 0) await supabase.rpc("set_active_role", { p_role: left[0] });
-    }
     setBusy("");
-    setMenu(null);
-    await onChanged();
+    setConfirm(null);
+    if (!error) await onChanged();
   };
 
   const order = ["owner", "incharge", "worker", "customer"];
@@ -79,71 +77,57 @@ export function RoleSwitch({
         )}
       </div>
       <div style={{ marginTop: 6 }}>
-        {shown.map((r) => (
-          <button
-            key={r}
-            type="button"
-            className="chip"
-            style={r === profile.role ? { color: "var(--brand)", borderColor: "var(--brand)", fontWeight: 700 } : undefined}
-            disabled={!!busy}
-            onPointerDown={(e) => {
-              press.current.held = false;
-              const x = e.clientX;
-              const y = e.clientY;
-              press.current.timer = window.setTimeout(() => {
-                press.current.held = true;
-                setMenu({ role: r, x, y });
-              }, 500);
-            }}
-            onPointerUp={() => {
-              if (press.current.timer) window.clearTimeout(press.current.timer);
-              press.current.timer = null;
-            }}
-            onPointerLeave={() => {
-              if (press.current.timer) window.clearTimeout(press.current.timer);
-              press.current.timer = null;
-            }}
-            onClick={() => {
-              // The tap that opened the menu does not also switch the role.
-              if (press.current.held) {
-                press.current.held = false;
-                return;
-              }
-              void pick(r);
-            }}
-          >
-            {ROLE_LABEL[r as keyof typeof ROLE_LABEL] ?? r}
-          </button>
-        ))}
+        {shown.map((r) => {
+          const on = r === profile.role;
+          return (
+            <div className="rolerow" key={r}>
+              <button
+                type="button"
+                className="rolename"
+                disabled={!!busy}
+                aria-current={on ? "true" : undefined}
+                onClick={() => void pick(r)}
+              >
+                <span className={on ? "on" : ""}>{ROLE_LABEL[r as keyof typeof ROLE_LABEL] ?? r}</span>
+                {on && <span className="sub" style={{ fontSize: 12 }}>Active</span>}
+              </button>
+              {/* The role he is standing in cannot be removed from here: he switches
+                  out of it first. The last role cannot be removed at all. */}
+              {!on && roles.length > 1 && (
+                <button
+                  type="button"
+                  className="link tiny"
+                  style={{ width: "auto", margin: 0 }}
+                  disabled={!!busy}
+                  onClick={() => setConfirm(r)}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {menu && (
-        <>
-          <div style={{ position: "fixed", inset: 0, zIndex: 59 }} onClick={() => setMenu(null)} />
-          <div
-            style={{
-              position: "fixed",
-              left: Math.min(menu.x, (window.innerWidth || 360) - 150),
-              top: menu.y + 6,
-              zIndex: 61,
-              background: "var(--card)",
-              border: "1px solid var(--line)",
-              borderRadius: 12,
-              padding: 6,
-              boxShadow: "0 8px 24px rgba(0,0,0,.45)",
-            }}
-          >
-            <button
-              type="button"
-              disabled={!!busy}
-              onClick={() => void giveUp(menu.role)}
-              style={{ margin: 0, background: "transparent", color: "#f87171", padding: "8px 14px" }}
-            >
-              Remove {ROLE_LABEL[menu.role as keyof typeof ROLE_LABEL] ?? menu.role}
+      {confirm && (
+        <div className="card" style={{ background: "var(--card)", marginTop: 10, padding: 12 }}>
+          <div style={{ fontWeight: 700 }}>
+            Remove the {ROLE_LABEL[confirm as keyof typeof ROLE_LABEL] ?? confirm} role?
+          </div>
+          <div className="sub" style={{ marginTop: 4 }}>
+            Your posts, messages and profile stay. You can add it back any time.
+          </div>
+          <div className="row" style={{ marginTop: 10 }}>
+            <button type="button" className="ghost" disabled={!!busy} onClick={() => setConfirm(null)}>
+              Cancel
+            </button>
+            <button type="button" disabled={!!busy} onClick={() => void giveUp(confirm)}>
+              Remove role
             </button>
           </div>
-        </>
+        </div>
       )}
+
     </div>
   );
 }

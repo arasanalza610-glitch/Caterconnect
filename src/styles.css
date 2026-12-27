@@ -414,3 +414,29 @@ button:disabled,button:disabled:hover{opacity:1;background:#243044;color:#6b7688
   white-space: nowrap;
 }
 .maplabel-tip::before { display: none; }
+
+/* The roles a person holds: tap the name to stand in it, Remove to give it up. */
+.rolerow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.rolerow:last-child { border-bottom: 0; }
+.rolename {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  text-align: left;
+  font-size: 15px;
+}
+.rolename .on { color: var(--brand); font-weight: 700; }
