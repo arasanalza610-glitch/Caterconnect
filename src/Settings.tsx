@@ -190,11 +190,9 @@ export function SettingsScreen({
       <div className="setlist">
         {access && access.billed && (
           <button className="setrow" type="button" onClick={() => setSubOpen(true)}>
-            <span>
-              Subscription
-              <span className="meta" style={{ display: "block", fontSize: 11 }}>
-                {stateLine(access)}
-              </span>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: "block" }}>Subscription</span>
+              <span className="meta" style={{ display: "block", fontSize: 11 }}>{stateLine(access)}</span>
             </span>
             <span className="chev">›</span>
           </button>
@@ -207,12 +205,10 @@ export function SettingsScreen({
         )}
 
         <div className="setrow">
-          <span>
-            Notifications
-            <span className="meta" style={{ display: "block", fontSize: 11 }}>
-              {notify ? "On for this phone" : "Off"}
-            </span>
-          </span>
+          <div style={{ minWidth: 0 }}>
+            <div>Notifications</div>
+            <div className="meta" style={{ fontSize: 11 }}>{notify ? "On for this phone" : "Off"}</div>
+          </div>
           <button
             type="button"
             className={notify ? "switch on" : "switch"}
