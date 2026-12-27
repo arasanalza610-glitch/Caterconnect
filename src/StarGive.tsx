@@ -45,7 +45,16 @@ export function StarGive({
         ? await supabase.from("worker_stars").insert({ worker_id: personId, given_by: me, stars, work_id: jobId })
         : await supabase.from("incharge_stars").insert({ incharge_id: personId, given_by: me, stars, work_id: jobId });
     setBusy(false);
-    if (error) return setErr(error.message);
+    // The star for this person on this event is already there: that is the same
+    // thing this tap wanted, so it is done, not an error. A refused row is said in
+    // words; a database message never goes on the screen.
+    if (error) {
+      if ((error as { code?: string }).code === "23505") {
+        setGiven(true);
+        return;
+      }
+      return setErr("That star could not be saved. Try again.");
+    }
     setGiven(true);
   };
 
