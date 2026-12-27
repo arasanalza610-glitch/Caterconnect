@@ -29,35 +29,36 @@ const day = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 
 
-// A payment proof is a screen: held upright, flat colour, mostly light. A photo of
-// the world is wide and full of colour. This turns away the obvious wrong picture
-// and leaves the judgement of a real payment screen to the owner.
+// A payment proof is a screen: a handful of flat colours, whatever the app looks
+// like. A photo of the world is a wash of colour, with hundreds of shades in it.
+// This turns away the obvious wrong picture and leaves the judgement of a real
+// payment screen to the owner.
 async function looksLikeScreenshot(file: File): Promise<boolean> {
   try {
     if (!file.type.startsWith("image/")) return false;
     const bmp = await createImageBitmap(file);
     const cv = document.createElement("canvas");
-    cv.width = 48;
-    cv.height = 48;
+    cv.width = 64;
+    cv.height = 64;
     const ctx = cv.getContext("2d");
     if (!ctx) return true;
-    ctx.drawImage(bmp, 0, 0, 48, 48);
-    const px = ctx.getImageData(0, 0, 48, 48).data;
-    let lum = 0;
+    ctx.drawImage(bmp, 0, 0, 64, 64);
+    const px = ctx.getImageData(0, 0, 64, 64).data;
+    const shades = new Set<string>();
     let sat = 0;
+    let n = 0;
     for (let i = 0; i < px.length; i += 4) {
-      const r = px[i] / 255;
-      const g = px[i + 1] / 255;
-      const b = px[i + 2] / 255;
+      const r = px[i];
+      const g = px[i + 1];
+      const b = px[i + 2];
+      shades.add((r >> 4) + "," + (g >> 4) + "," + (b >> 4));
       const mx = Math.max(r, g, b);
       const mn = Math.min(r, g, b);
-      lum += (mx + mn) / 2;
       sat += mx === 0 ? 0 : (mx - mn) / mx;
+      n++;
     }
-    const n = px.length / 4;
-    lum /= n;
     sat /= n;
-    return !(sat > 0.42 && lum > 0.1 && lum < 0.82);
+    return !(shades.size > 120 && sat > 0.35);
   } catch {
     return true;
   }
