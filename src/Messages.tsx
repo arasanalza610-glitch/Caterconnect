@@ -1038,6 +1038,9 @@ export function MessagesScreen({
   };
 
   const loadGroups = async () => {
+    // Every incharge has a group of their own, open to anyone who taps their
+    // profile. It is made the first time it is needed, so no one has to create it.
+    if (profile.role === "incharge") await supabase.rpc("ensure_crew_group", { p_user: profile.id });
     const { data } = await supabase.rpc("my_groups");
     setGroups((data as GroupRow[]) ?? []);
   };

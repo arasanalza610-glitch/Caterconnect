@@ -65,6 +65,7 @@ export function GroupsScreen({
     }));
     setPeople(rows);
 
+    await supabase.rpc("ensure_crew_group", { p_user: profile.id });
     const { data, error } = await supabase.rpc("my_groups");
     if (error) setErr(error.message);
     setGroups((data as GroupRow[]) ?? []);
