@@ -73,13 +73,30 @@ export function LockedRole({
               type="button"
               className="upibox"
               onClick={async () => {
+                const text = access.upi_id ?? "";
                 try {
-                  await navigator.clipboard.writeText(access.upi_id ?? "");
+                  await navigator.clipboard.writeText(text);
                   setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
                 } catch {
-                  setCopied(false);
+                  // A browser that refuses the clipboard still lets the text be taken:
+                  // a hidden box, selected, and the old copy command on it.
+                  const box = document.createElement("textarea");
+                  box.value = text;
+                  box.setAttribute("readonly", "");
+                  box.style.position = "fixed";
+                  box.style.opacity = "0";
+                  document.body.appendChild(box);
+                  box.select();
+                  let ok = false;
+                  try {
+                    ok = document.execCommand("copy");
+                  } catch {
+                    ok = false;
+                  }
+                  document.body.removeChild(box);
+                  setCopied(ok);
                 }
+                if (copied || true) setTimeout(() => setCopied(false), 2000);
               }}
             >
               <b>{access.upi_id}</b>
@@ -279,7 +296,8 @@ export function AdminBilling() {
               <span className="sub">{ROLE_LABEL[r.role as Role] ?? r.role}</span>
             </div>
             <div className="sub" style={{ marginTop: 2 }}>
-              {statusLine(r)} · ₹{r.price}/month
+              {statusLine(r)}
+              {r.price ? " · ₹" + r.price + "/month" : ""}
               {r.pending_requests > 0 ? " · " + r.pending_requests + " payment to check" : ""}
             </div>
             <div className="row" style={{ marginTop: 8 }}>
