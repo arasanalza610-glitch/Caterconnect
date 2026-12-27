@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { useBackHandler } from "./back";
 import { ROLE_LABEL, istToday, prettyDate } from "./types";
 import { clearText as clearDraft, draftKey, getText as getDraft, setText as saveDraft } from "./drafts";
+import { GroupChat, type GroupRow } from "./GroupChat";
 import type { ChatMessage, Profile, Role } from "./types";
 
 
@@ -980,6 +981,10 @@ export function MessagesScreen({
   onOpened?: () => void;
 }) {
   const [rows, setRows] = useState<ThreadRow[]>([]);
+  // A group is a talk too, so it sits in this same list, above the one-to-one
+  // talks, with the same face, name and unread badge.
+  const [groups, setGroups] = useState<GroupRow[]>([]);
+  const [openGroup, setOpenGroup] = useState<GroupRow | null>(null);
   const [open, setOpen] = useState<ThreadRow | null>(null);
   const [loading, setLoading] = useState(true);
   // The second things on a row wait behind the three dots or a long press.
@@ -1032,8 +1037,14 @@ export function MessagesScreen({
     await load();
   };
 
+  const loadGroups = async () => {
+    const { data } = await supabase.rpc("my_groups");
+    setGroups((data as GroupRow[]) ?? []);
+  };
+
   const load = async () => {
     setLoading(true);
+    void loadGroups();
     // Only this person's own conversations, whatever the account's permissions are.
     const { data } = await supabase
       .from("messages")
@@ -1150,6 +1161,21 @@ export function MessagesScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openWith, rows.length, loading]);
 
+  if (openGroup) {
+    const fresh = groups.find((g) => g.id === openGroup.id) ?? openGroup;
+    return (
+      <GroupChat
+        group={fresh}
+        me={profile.id}
+        onBack={() => {
+          setOpenGroup(null);
+          void load();
+        }}
+        onChanged={() => void loadGroups()}
+      />
+    );
+  }
+
   if (open) {
     return (
       <Thread
@@ -1189,6 +1215,48 @@ export function MessagesScreen({
       </div>
       {!loading && shown.length > 0 && listed.length === 0 && <p className="empty">No one by that name.</p>}
       <div className="list">
+        {groups
+          .filter((g) => g.joined)
+          .map((g) => (
+            <div className="item thread-row" key={"g-" + g.id} style={{ gap: 10 }}>
+              <button
+                className="thread-open"
+                style={{ flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", gap: 10, background: "transparent", border: 0, padding: 0, margin: 0, color: "inherit", textAlign: "left" }}
+                onClick={() => setOpenGroup(g)}
+                aria-label={"Open " + g.name}
+              >
+                {g.photo_url ? (
+                  <img className="avatar" style={{ width: 44, height: 44 }} src={g.photo_url} alt="" />
+                ) : (
+                  <span className="avatar empty-avatar" style={{ width: 44, height: 44, fontSize: 15 }} aria-hidden="true" />
+                )}
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</b>
+                  <span className="meta">{g.member_count} member{g.member_count === 1 ? "" : "s"}</span>
+                </div>
+              </button>
+              {g.unread > 0 && (
+                <span
+                  style={{
+                    flexShrink: 0,
+                    minWidth: 20,
+                    height: 20,
+                    padding: "0 6px",
+                    borderRadius: 999,
+                    background: "#22c55e",
+                    color: "#052e16",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {g.unread}
+                </span>
+              )}
+            </div>
+          ))}
         {listed.map((r) => (
           <div
             key={`${r.other}|${r.myRole}|${r.otherRole}`}
@@ -1306,6 +1374,34 @@ export function MessagesScreen({
           </div>
         ))}
       </div>
+
+      {groups.filter((g) => !g.joined).length > 0 && (
+        <div className="card">
+          <div className="meta">Groups to join</div>
+          <div className="list" style={{ marginTop: 8 }}>
+            {groups
+              .filter((g) => !g.joined)
+              .map((g) => (
+                <div className="item thread-row" key={"j-" + g.id} style={{ gap: 10 }}>
+                  <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", gap: 10 }}>
+                    <span className="avatar empty-avatar" style={{ width: 44, height: 44, fontSize: 15 }} aria-hidden="true" />
+                    <div style={{ minWidth: 0 }}>
+                      <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</b>
+                      <span className="meta">{g.member_count} members</span>
+                    </div>
+                  </div>
+                  <button
+                    className="small"
+                    style={{ width: "auto", flexShrink: 0 }}
+                    onClick={() => setOpenGroup(g)}
+                  >
+                    Open
+                  </button>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {menuRow && (
         <div className="sheet" onClick={() => setMenuRow(null)}>
