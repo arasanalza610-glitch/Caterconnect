@@ -360,6 +360,7 @@ export function LockedRole({
 type Row = {
   user_id: string;
   full_name: string;
+  phone: string;
   role: string;
   status: string;
   trial_ends_at: string | null;
@@ -367,6 +368,8 @@ type Row = {
   days_left: number;
   price: number;
   pending_requests: number;
+  district_id: number | null;
+  district: string;
 };
 
 export function AdminBilling() {
@@ -376,6 +379,10 @@ export function AdminBilling() {
   const [months, setMonths] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState("");
   const [settings, setSettings] = useState<Record<string, string>>({});
+  // The list is long once there are people in every district, so it is cut down by
+  // district and by name or phone. The counts on top follow the same cut.
+  const [district, setDistrict] = useState<string>("all");
+  const [find, setFind] = useState("");
   const [showSettings, setShowSettings] = useState(false);
 
   // Plans: one master switch, the owner's own rates, and a time to turn on by itself.
@@ -454,7 +461,6 @@ export function AdminBilling() {
 
   // Every payment, newest first, with the total collected on top. Nothing here
   // waits for the owner: it is a record, not a queue.
-  const [summary, setSummary] = useState<{ confirmed: number; pending: number; total: number } | null>(null);
   const [payments, setPayments] = useState<
     {
       id: string;
@@ -483,9 +489,31 @@ export function AdminBilling() {
     await supabase.rpc("expire_stale_payments");
     const { data } = await supabase.rpc("payments_list");
     setPayments((data as typeof payments) ?? []);
-    const { data: sum } = await supabase.rpc("payments_summary");
-    setSummary((sum as { confirmed: number; pending: number; total: number } | null) ?? null);
+
   };
+
+  const needle = find.trim().toLowerCase();
+  const inCut = (name: string, phone: string, dist: string) => {
+    if (district !== "all" && dist !== district) return false;
+    if (!needle) return true;
+    return (name || "").toLowerCase().includes(needle) || (phone || "").includes(needle);
+  };
+  const shownRows = rows.filter((r) => inCut(r.full_name, r.phone, r.district));
+  const shownPayments = payments.filter((p) => inCut(p.full_name, p.phone, p.district));
+  // Every district that has someone holding a paid role, in name order.
+  const districts = Array.from(new Set(rows.map((r) => r.district).filter((d) => !!d))).sort((a, b) => a.localeCompare(b));
+  // What the people in the cut are on, so a district can be read at a glance.
+  const tally = { free: 0, trial: 0, paid: 0, waiting: 0, locked: 0 };
+  shownRows.forEach((r) => {
+    if (r.status === "free") tally.free++;
+    else if (r.status === "trial") tally.trial++;
+    else if (r.status === "active") tally.paid++;
+    else if (r.status === "waiting") tally.waiting++;
+    else if (r.status === "expired") tally.locked++;
+  });
+  const shownTotal = shownPayments
+    .filter((p) => p.status === "confirmed")
+    .reduce((sum, p) => sum + (p.amount ?? 0), 0);
 
   const statusLine = (r: Row) => {
     if (r.status === "active") return "Paid until " + day(r.paid_until);
@@ -586,20 +614,49 @@ export function AdminBilling() {
           {showSettings ? "Close" : "Prices & UPI"}
         </button>
       </div>
+      <div className="row" style={{ marginTop: 8, gap: 6 }}>
+        <select
+          value={district}
+          onChange={(e) => setDistrict(e.target.value)}
+          aria-label="District"
+          style={{ flex: "0 0 auto", maxWidth: 150 }}
+        >
+          <option value="all">All districts</option>
+          {districts.map((d) => (
+            <option key={d} value={d}>{d}</option>
+          ))}
+        </select>
+        <input
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          placeholder="Name or phone"
+          aria-label="Find a person"
+          style={{ flex: 1, minWidth: 0 }}
+        />
+      </div>
+      <div className="sub" style={{ marginTop: 6 }}>
+        {shownRows.length} {shownRows.length === 1 ? "person" : "people"}
+        {district !== "all" ? " in " + district : ""} · {tally.free} free · {tally.trial} trial · {tally.paid} paid
+        {tally.waiting > 0 ? " · " + tally.waiting + " waiting" : ""}
+        {tally.locked > 0 ? " · " + tally.locked + " locked" : ""}
+      </div>
+
       {showPayments && (
         <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 6 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <b>Collected</b>
-            <b style={{ fontSize: 18 }}>₹{(summary?.total ?? 0).toLocaleString("en-IN")}</b>
+            <b style={{ fontSize: 18 }}>₹{shownTotal.toLocaleString("en-IN")}</b>
           </div>
           <div className="sub" style={{ marginTop: 2 }}>
-            {summary?.confirmed ?? 0} confirmed · {summary?.pending ?? 0} waiting for you
+            {shownPayments.filter((p) => p.status === "confirmed").length} confirmed ·{" "}
+            {shownPayments.filter((p) => p.status === "pending").length} waiting for you
+            {district !== "all" ? " · " + district : ""}
           </div>
 
-          {payments.filter((p) => p.status === "pending").length === 0 && (
+          {shownPayments.filter((p) => p.status === "pending").length === 0 && (
             <p className="sub" style={{ marginTop: 8 }}>Nothing waiting for you.</p>
           )}
-          {payments
+          {shownPayments
             .filter((p) => p.status === "pending")
             .map((p) => {
               const left = Math.max(0, new Date(p.expires_at).getTime() - clock);
@@ -680,10 +737,10 @@ export function AdminBilling() {
             })}
 
           <div className="meta" style={{ marginTop: 14 }}>History</div>
-          {payments.filter((p) => p.status !== "pending").length === 0 && (
+          {shownPayments.filter((p) => p.status !== "pending").length === 0 && (
             <p className="sub" style={{ marginTop: 6 }}>No payment yet.</p>
           )}
-          {payments
+          {shownPayments
             .filter((p) => p.status !== "pending")
             .map((p) => (
               <div key={p.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
@@ -766,8 +823,8 @@ export function AdminBilling() {
       )}
       {err && <p className="err">{err}</p>}
       {saved && <p className="ok">{saved}</p>}
-      {rows.length === 0 && <p className="sub">Nobody holds a paid role yet.</p>}
-      {rows.map((r) => {
+      {shownRows.length === 0 && <p className="sub">Nobody here.</p>}
+      {shownRows.map((r) => {
         const key = r.user_id + r.role;
         return (
           <div key={key} style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 10 }}>
@@ -776,6 +833,7 @@ export function AdminBilling() {
               <span className="sub">{ROLE_LABEL[r.role as Role] ?? r.role}</span>
             </div>
             <div className="sub" style={{ marginTop: 2 }}>
+              {r.district ? r.district + " · " : ""}
               {statusLine(r)}
               {r.price && r.status !== "admin" ? " · ₹" + r.price + "/month" : ""}
               {r.pending_requests > 0 ? " · " + r.pending_requests + " payment recorded" : ""}
