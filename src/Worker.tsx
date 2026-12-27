@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import { whatsappShare } from "./share";
 import { RoleGate } from "./Entry";
 import { RoleSwitch } from "./RoleSwitch";
-import { initials, isPast, missingWorkerFields, prettyDate, uploadPlainPhoto, uploadWorkerPhoto , shortDate , mineByRole } from "./types";
+import { initials, isPast, missingWorkerFields, prettyDate, uploadWorkerPhoto, shortDate, mineByRole } from "./types";
 import { DistrictPicker, inDistricts, viewDistricts } from "./Districts";
 import { CropSheet } from "./Crop";
 import { ROLE_LABEL } from "./types";
@@ -99,10 +99,7 @@ function WorkerProfile({
   const [experience, setExperience] = useState(profile.experience ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
   // The second slot: any photo they want beside their own.
-  const [extraPhoto, setExtraPhoto] = useState<string | null>(profile.owner_photo_url ?? null);
-  const [extraBusy, setExtraBusy] = useState(false);
   const [pendingMain, setPendingMain] = useState<File | null>(null);
-  const [pendingExtra, setPendingExtra] = useState<File | null>(null);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -131,35 +128,14 @@ function WorkerProfile({
     setUploading(false);
   };
 
-  const changeExtra = async (files: FileList | null) => {
-    const f = files?.[0];
-    if (!f) return;
-    setPendingExtra(f);
-  };
-
-  const uploadExtra = async (file: File) => {
-    setExtraBusy(true);
-    setErr("");
-    try {
-      const url = await uploadPlainPhoto(file, profile.id);
-      const { error } = await supabase.from("profiles").update({ owner_photo_url: url }).eq("id", profile.id);
-      if (error) throw new Error(error.message);
-      setExtraPhoto(url);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Upload failed");
-    }
-    setExtraBusy(false);
-  };
-
-  const adjust = async (url: string | null, slot: "main" | "extra") => {
+  const adjust = async (url: string | null) => {
     if (!url) return;
     setErr("");
     try {
       const r = await fetch(url);
       const b = await r.blob();
       const f = new File([b], "photo.jpg", { type: b.type || "image/jpeg" });
-      if (slot === "main") setPendingMain(f);
-      else setPendingExtra(f);
+      setPendingMain(f);
     } catch {
       setErr("Could not open that photo.");
     }
@@ -352,17 +328,6 @@ function WorkerProfile({
           }}
         />
       )}
-      {pendingExtra && (
-        <CropSheet
-          file={pendingExtra}
-          onCancel={() => setPendingExtra(null)}
-          onDone={(b) => {
-            const f = new File([b], "photo.jpg", { type: "image/jpeg" });
-            setPendingExtra(null);
-            void uploadExtra(f);
-          }}
-        />
-      )}
       {editing && (
         <div className="card">
           <label>Your photo</label>
@@ -371,7 +336,7 @@ function WorkerProfile({
               <img src={avatar || "./default-avatar.svg"} alt="" />
               {avatar && (
                 <>
-                  <button type="button" className="link tiny" onClick={() => void adjust(avatar, "main")}>Adjust</button>
+                  <button type="button" className="link tiny" onClick={() => void adjust(avatar)}>Adjust</button>
                   <button type="button" className="link tiny" onClick={() => setAvatar(null)}>Remove</button>
                 </>
               )}
@@ -386,21 +351,6 @@ function WorkerProfile({
             <label className="upload">
               <span>{uploading ? "Uploading…" : "Add photo"}</span>
               <input type="file" accept="image/*" onChange={(e) => void changePhoto(e.target.files)} disabled={uploading} />
-            </label>
-          )}
-          <label>Another photo</label>
-          <div className="thumbs">
-            {extraPhoto && (
-              <div className="thumb">
-                <img src={extraPhoto} alt="" />
-                <button type="button" className="link tiny" onClick={() => void adjust(extraPhoto, "extra")}>Adjust</button>
-              </div>
-            )}
-          </div>
-          {!extraPhoto && (
-            <label className="upload">
-              <span>{extraBusy ? "Uploading…" : "Add a photo"}</span>
-              <input type="file" accept="image/*" onChange={(e) => void changeExtra(e.target.files)} disabled={extraBusy} />
             </label>
           )}
           <label>Name</label>
