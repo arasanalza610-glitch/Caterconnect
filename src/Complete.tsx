@@ -44,6 +44,8 @@ export function CompleteProfile({
     profile.lat != null && profile.lng != null ? { lat: Number(profile.lat), lng: Number(profile.lng) } : null
   );
   const [avatar, setAvatar] = useState<string | null>(profile.avatar_url);
+  // A worker is paid through this QR, so a new signup cannot save without it.
+  const [qr, setQr] = useState<string | null>(profile.payment_qr_url ?? null);
   const [photoOk, setPhotoOk] = useState(profile.photo_ok);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,7 @@ export function CompleteProfile({
   const [err, setErr] = useState("");
 
   const face = needsFace(profile.role);
+  const isWorkerRole = profile.role === "worker";
 
   const upload = async (file: File) => {
     setBusy(true);
@@ -65,6 +68,18 @@ export function CompleteProfile({
         setAvatar(url);
         setPhotoOk(true);
       }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Upload failed");
+    }
+    setBusy(false);
+  };
+
+  const uploadQr = async (file: File) => {
+    setBusy(true);
+    setErr("");
+    try {
+      const url = await uploadPlainPhoto(file, profile.id);
+      setQr(url);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed");
     }
@@ -91,6 +106,7 @@ export function CompleteProfile({
     if (!address.trim()) return setErr("Put your address.");
     if (!avatar) return setErr("Add a photo of yourself.");
     if (!photoOk) return setErr("Add a clear photo of your face.");
+    if (isWorkerRole && !qr) return setErr("Add your payment QR.");
     setBusy(true);
     const { error } = await supabase
       .from("profiles")
@@ -105,6 +121,7 @@ export function CompleteProfile({
         lng: coords?.lng ?? profile.lng ?? null,
         avatar_url: avatar,
         photo_ok: photoOk,
+        payment_qr_url: qr,
       })
       .eq("id", profile.id);
     setBusy(false);
@@ -137,6 +154,33 @@ export function CompleteProfile({
           </div>
         </div>
 
+        {isWorkerRole && (
+          <div className="thumbs" style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 12 }}>
+            <div className="thumb">
+              {qr ? (
+                <img src={qr} alt="Payment QR" style={{ width: 78, height: 78, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              ) : (
+                <div className="avatar empty-avatar">QR</div>
+              )}
+            </div>
+            <div style={{ flex: 1, minWidth: 130 }}>
+              <div className="photohint">{qr ? "Your payment QR" : "Add your payment QR"}</div>
+              <label className="upload" style={{ marginTop: 6 }}>
+                <span>{qr ? "Change QR" : "Upload QR"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.currentTarget.value = "";
+                    if (f) void uploadQr(f);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        )}
         <label>Name</label>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
         <label>Phone</label>

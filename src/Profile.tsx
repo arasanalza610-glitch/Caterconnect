@@ -68,6 +68,8 @@ export function MyProfile({
   const [givers, setGivers] = useState<{ giver: string; giver_name: string; stars: number }[]>([]);
   // Read fresh, so a count that just went up on the last closed event shows here.
   const [eventsWorked, setEventsWorked] = useState(profile.events_worked ?? 0);
+  // The QR the incharge scans to pay this worker.
+  const [qr, setQr] = useState<string | null>(profile.payment_qr_url ?? null);
 
   useEffect(() => {
     let alive = true;
@@ -115,6 +117,19 @@ export function MyProfile({
       const res = await uploadWorkerPhoto(file, profile.id);
       setAvatar(res.url);
       setPhotoOk(res.photoOk);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Upload failed");
+    }
+    setUploading(false);
+  };
+
+  // The payment QR goes up as it is: it is a QR, so it must not be cropped or turned.
+  const uploadQr = async (file: File) => {
+    setUploading(true);
+    setErr("");
+    try {
+      const url = await uploadPlainPhoto(file, profile.id);
+      setQr(url);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed");
     }
@@ -246,6 +261,7 @@ export function MyProfile({
       lng: number | null;
       avatar_url?: string;
       photo_ok?: boolean;
+      payment_qr_url?: string | null;
     } = {
       full_name: name.trim(),
       phone: phone.trim() || null,
@@ -258,6 +274,7 @@ export function MyProfile({
       address_landmark: null,
       lat: coords?.lat ?? null,
       lng: coords?.lng ?? null,
+      payment_qr_url: qr,
     };
     if (avatar) {
       patch.avatar_url = avatar;
@@ -342,6 +359,32 @@ export function MyProfile({
           </div>
         </div>
       )}
+      {/* The QR the incharge scans to pay this worker. It goes up as it is. */}
+      <div className="thumbs" style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 12 }}>
+        <div className="thumb">
+          {qr ? (
+            <img src={qr} alt="Payment QR" style={{ width: 78, height: 78, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+          ) : (
+            <div className="avatar empty-avatar">QR</div>
+          )}
+        </div>
+        <div style={{ flex: 1, minWidth: 130 }}>
+          <div className="photohint">{qr ? "Your payment QR" : "Add your payment QR"}</div>
+          <label className="upload" style={{ marginTop: 6 }}>
+            <span>{qr ? "Change QR" : "Upload QR"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={uploading}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.currentTarget.value = "";
+                if (f) void uploadQr(f);
+              }}
+            />
+          </label>
+        </div>
+      </div>
       <label>Name</label>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
       <label>Phone</label>
@@ -474,6 +517,16 @@ export function MyProfile({
               </div>
             )}
             {(role === "worker" || role === "incharge") && <div className="stars">{starText(stars)}</div>}
+            {qr && (
+              <div style={{ marginTop: 8 }}>
+                <img
+                  src={qr}
+                  alt="Payment QR"
+                  style={{ width: 96, height: 96, objectFit: "contain", background: "#fff", borderRadius: 10, padding: 4 }}
+                />
+                <div className="meta" style={{ fontSize: 11 }}>Payment QR</div>
+              </div>
+            )}
             {givers.length > 0 && (
               <div style={{ marginTop: 6 }}>
                 {givers.slice(0, 4).map((g, i) => (

@@ -6,6 +6,7 @@ import { inDistricts, viewDistricts } from "./Districts";
 import { addDays, initials, isPast, istToday, prettyDate, starText , TIME_SLOTS , shortDate , mineByRole } from "./types";
 import { Thread } from "./Messages";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
+import { PayQR } from "./PayQR";
 
 
 export function InchargeWorkers({
@@ -1239,6 +1240,7 @@ export function ServicePoints({
                 </p>
               </div>
             </div>
+            {openWorker.worker_id && <PayQR userId={openWorker.worker_id} name={openWorker.profiles?.full_name} />}
             {openWorker.profiles?.skills && <p style={{ margin: "10px 0 0", fontSize: 14 }}>{openWorker.profiles.skills}</p>}
             {openWorker.profiles?.experience && (
               <p className="meta" style={{ margin: "6px 0 0" }}>{openWorker.profiles.experience}</p>

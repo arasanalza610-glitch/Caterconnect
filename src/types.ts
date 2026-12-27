@@ -14,6 +14,7 @@ export type Profile = {
   experience: string | null;
   bio?: string | null;
   events_worked?: number | null;
+  payment_qr_url?: string | null;
   is_admin: boolean;
   age: number | null;
   avatar_url: string | null;

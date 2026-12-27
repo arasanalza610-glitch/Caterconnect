@@ -334,7 +334,7 @@ export default function App() {
     // Plans that were set to turn on at a time turn on here, on the first load
     // after that moment. While plans are off these three do nothing at all.
     void supabase.rpc("plans_check");
-    void supabase.rpc("nudge_renewals");
+    void supabase.rpc("nudge_qr").then(() => supabase.rpc("nudge_renewals"));
     // A payment the owner did not confirm inside a day dies on its own.
     void supabase.rpc("expire_stale_payments");
     void supabase.rpc("role_access", { p_role: role }).then(({ data, error }) => {
@@ -409,7 +409,7 @@ export default function App() {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("id,full_name,phone,role,district_id,district_ids,area,skills,experience,bio,is_admin,age,avatar_url,owner_photo_url,photo_ok,can_give_stars,role_chosen,removed_at,language_chosen,address_text,address_door,address_landmark,lat,lng,events_worked")
+      .select("id,full_name,phone,role,district_id,district_ids,area,skills,experience,bio,is_admin,age,avatar_url,owner_photo_url,photo_ok,can_give_stars,role_chosen,removed_at,language_chosen,address_text,address_door,address_landmark,lat,lng,events_worked,payment_qr_url")
       .eq("id", session.user.id)
       .maybeSingle();
     setProfile((data as Profile) ?? null);
