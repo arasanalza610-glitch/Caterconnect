@@ -50,12 +50,18 @@ export function Thread({
     void (async () => {
       const { data } = await supabase.rpc("chat_photo", { p_id: other });
       if (live && typeof data === "string") setHeadPhoto(data);
+      // Help Center is called Help Center here, and there is no work to hand a key
+      // for, so its thread carries neither the account's own name nor the key button.
+      const { data: hc } = await supabase.rpc("is_help_center", { p_id: other });
+      if (hc === true) {
+        if (live) {
+          setHeadName("Help Center");
+          setOtherIsAgent(false);
+        }
+        return;
+      }
       const { data: nm } = await supabase.rpc("chat_name", { p_id: other });
       if (live && typeof nm === "string" && nm) setHeadName(nm);
-      // Help Center answers questions; there is no work to hand a key for, so its
-      // thread never carries the key button, whatever else that account holds.
-      const { data: hc } = await supabase.rpc("is_help_center", { p_id: other });
-      if (hc === true) return;
       const { data: ag } = await supabase.rpc("is_agent", { p_id: other });
       if (live && ag === true) setOtherIsAgent(true);
     })();
