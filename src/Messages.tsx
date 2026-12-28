@@ -52,6 +52,10 @@ export function Thread({
       if (live && typeof data === "string") setHeadPhoto(data);
       const { data: nm } = await supabase.rpc("chat_name", { p_id: other });
       if (live && typeof nm === "string" && nm) setHeadName(nm);
+      // Help Center answers questions; there is no work to hand a key for, so its
+      // thread never carries the key button, whatever else that account holds.
+      const { data: hc } = await supabase.rpc("is_help_center", { p_id: other });
+      if (hc === true) return;
       const { data: ag } = await supabase.rpc("is_agent", { p_id: other });
       if (live && ag === true) setOtherIsAgent(true);
     })();
