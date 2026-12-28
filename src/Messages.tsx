@@ -27,6 +27,7 @@ export function Thread({
   onClose,
   postId,
   readOnly,
+  help,
 }: {
   profile: Profile;
   other: string;
@@ -40,6 +41,9 @@ export function Thread({
   // only exists on a chat opened from a post.
   postId?: string;
   readOnly?: boolean;
+  // The Help Center thread: the person on the other side answers questions about the
+  // app, so this chat has no key and is titled by the label, not by his own name.
+  help?: boolean;
 }) {
   // The role this thread is read and written in: the one it was opened from, which
   // is the role you are in unless the Messages tab opened it for another role.
@@ -52,8 +56,7 @@ export function Thread({
       if (live && typeof data === "string") setHeadPhoto(data);
       // Help Center is called Help Center here, and there is no work to hand a key
       // for, so its thread carries neither the account's own name nor the key button.
-      const { data: hc } = await supabase.rpc("is_help_center", { p_id: other });
-      if (hc === true) {
+      if (help) {
         if (live) {
           setHeadName("Help Center");
           setOtherIsAgent(false);
@@ -68,7 +71,7 @@ export function Thread({
     return () => {
       live = false;
     };
-  }, [other]);
+  }, [other, help]);
   // A chat is its own page: the arrow, the phone's back and a tap on the empty
   // space all close it and land back on the list.
   useBackHandler("Back", onClose ?? null);

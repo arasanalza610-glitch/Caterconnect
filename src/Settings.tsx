@@ -143,7 +143,7 @@ export function SettingsScreen({
       <div>
         {/* Help Center is not an agent, so the thread carries no key strip: the team
             account stands in the customer role and answers questions there. */}
-        <Thread profile={profile} other={ownerId} otherName="Help Center" otherRole="customer" onClose={() => setOpen(false)} />
+        <Thread profile={profile} other={ownerId} otherName="Help Center" otherRole="customer" help onClose={() => setOpen(false)} />
       </div>
     );
   }
