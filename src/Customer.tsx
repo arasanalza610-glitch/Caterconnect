@@ -72,7 +72,7 @@ function ServiceFlip({
       >
         <div className="flipinner">
           {face(front, serviceName, "")}
-          {face(back, ownerName || "Owner", "Owner")}
+          {face(back, ownerName || "Agent", "Agent")}
         </div>
       </div>
       {more.length > 0 && (
@@ -179,7 +179,7 @@ export function BusinessDetail({ id, onBack, districts, profile }: { id: string;
           <h2>This business is not available</h2>
           <p className="sub" style={{ margin: 0 }}>
             {state === "closed"
-              ? "The owner has paused this listing. It is not taking customers right now."
+              ? "Help Center has paused this listing. It is not taking customers right now."
               : "This listing has been removed. Try searching your district again."}
           </p>
         </div>

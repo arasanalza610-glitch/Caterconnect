@@ -138,7 +138,7 @@ export function InchargeWorkers({
     setBusy("");
     if (error) return setErr(error.message);
     setPending((p) => ({ ...p, [w.id]: "pending" }));
-    setNote("Promotion sent to the platform owner for " + (w.full_name || "this worker") + ".");
+    setNote("Promotion sent to Help Center for " + (w.full_name || "this worker") + ".");
   };
 
   const messageAll = async () => {
@@ -257,7 +257,7 @@ export function InchargeWorkers({
               </button>
             ) : null}
             {pending[menuFor.id] ? (
-              <button className="ghost" disabled>Promotion with owner</button>
+              <button className="ghost" disabled>Promotion with Help Center</button>
             ) : (
               <button
                 disabled={busy === menuFor.id || preview}

@@ -706,8 +706,8 @@ export function PendingHold({
         <h2>{rejected ? "Your request was not accepted" : "Your request has been sent"}</h2>
         <p className="sub" style={{ marginBottom: 8 }}>
           {rejected
-            ? "The platform owner did not approve " + business.name + ". You cannot get inside the site until it is approved."
-            : "We sent " + business.name + " to the platform owner. Once they accept it, you can get inside. Until then you cannot see the site."}
+            ? "Help Center did not approve " + business.name + ". You cannot get inside the site until it is approved."
+            : "We sent " + business.name + " to Help Center. Once they accept it, you can get inside. Until then you cannot see the site."}
         </p>
         <p className="sub" style={{ margin: 0 }}>
           Status: <b style={{ color: "#fca5a5" }}>{rejected ? "Not approved" : "Waiting for the owner to accept"}</b>

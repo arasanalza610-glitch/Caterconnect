@@ -69,14 +69,14 @@ async function looksLikeScreenshot(file: File): Promise<boolean> {
 // The state of a role in plain words: what a person wants to know before paying.
 export function stateLine(access: RoleAccess) {
   const label = ROLE_LABEL[access.role as Role] ?? access.role;
-  if (access.status === "admin") return "Owner account · never locked";
+  if (access.status === "admin") return "Team account · never locked";
   if (access.status === "active") return "Paid until " + day(access.paid_until);
   if (access.status === "trial") return "Free until " + day(access.trial_ends_at);
   if (access.status === "expired")
     return access.paid_until
       ? "Plan ended on " + day(access.paid_until) + " — Recharge"
       : "Free months ended on " + day(access.trial_ends_at) + " — Recharge";
-  if (access.status === "waiting") return "Waiting for the owner to confirm";
+  if (access.status === "waiting") return "Waiting for Help Center to confirm";
   if (access.status === "checking") return "Payment expired — pay again";
   if (!access.billed) return label + " is free";
   return label;
@@ -160,7 +160,7 @@ export function LockedRole({
     const res = data as { ok?: boolean; reason?: string } | null;
     if (!res?.ok) {
       if (res?.reason === "proof") return setMsg("Attach the screenshot of your payment.");
-      if (res?.reason === "waiting") return setMsg("The owner is already checking your last payment.");
+      if (res?.reason === "waiting") return setMsg("Help Center is already checking your last payment.");
       return setMsg("Could not send it. Try again.");
     }
     setAsk(false);
@@ -174,16 +174,16 @@ export function LockedRole({
     return (
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{label} subscription</h2>
-        <p className="sub" style={{ marginTop: 2 }}>Waiting for the owner to confirm</p>
+        <p className="sub" style={{ marginTop: 2 }}>Waiting for Help Center to confirm</p>
         <div className="card" style={{ background: "var(--card)", marginTop: 12, padding: 12 }}>
-          <div style={{ fontWeight: 700 }}>Your payment is with the owner</div>
+          <div style={{ fontWeight: 700 }}>Your payment is with Help Center</div>
           <div className="sub" style={{ marginTop: 4 }}>
-            The owner checks your screenshot and opens the {label} side. If it is not confirmed in 24 hours it is
+            Help Center checks your screenshot and opens the {label} side. If it is not confirmed in 24 hours it is
             cancelled on its own and you can pay again.
           </div>
         </div>
         <button className="ghost" style={{ marginTop: 12 }} onClick={onTalk}>
-          Talk to the owner
+          Help Center
         </button>
         {!manage && (
           <p className="sub" style={{ marginTop: 12, fontSize: 12 }}>
@@ -311,7 +311,7 @@ export function LockedRole({
       )}
 
       <button className="ghost" style={{ marginTop: 8 }} onClick={onTalk}>
-        Talk to the owner
+        Help Center
       </button>
 
       {ask && (
@@ -532,7 +532,7 @@ export function AdminBilling({
   const statusLine = (r: Row) => {
     if (r.status === "active") return "Paid until " + day(r.paid_until);
     if (r.status === "trial") return "Trial · " + r.days_left + " day" + (r.days_left === 1 ? "" : "s") + " left";
-    if (r.status === "admin") return "Owner · never locked";
+    if (r.status === "admin") return "Team account · never locked";
     if (r.status === "expired") return "Locked since " + day(r.trial_ends_at);
     return r.status;
   };

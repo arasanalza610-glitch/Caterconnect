@@ -76,24 +76,21 @@ export function SettingsScreen({
   useEffect(() => {
     void currentSubscription().then((sub) => setNotify(!!sub && Notification.permission === "granted"));
     let alive = true;
-    // Who runs the app, so anyone can ask a question about it from here.
-    void supabase.rpc("platform_owner").then(({ data }) => {
+    // Help Center: the one place every role can ask a question, whatever role it is
+    // standing in. The team account answers it; if this account is the team, it is
+    // pointed at the platform owner so the two of them can talk.
+    void supabase.rpc("help_center").then(({ data }) => {
       if (!alive) return;
       const row = data as { id?: string } | null;
       if (row?.id && row.id !== profile.id) {
         setOwnerId(row.id);
         return;
       }
-      void supabase
-        .from("profiles")
-        .select("id,is_admin")
-        .eq("is_admin", true)
-        .limit(20)
-        .then(({ data: admins }) => {
-          if (!alive) return;
-          const other = ((admins as { id: string; is_admin: boolean }[]) ?? []).find((p) => p.id !== profile.id);
-          if (other) setOwnerId(other.id);
-        });
+      void supabase.rpc("platform_owner").then(({ data: po }) => {
+        if (!alive) return;
+        const owner = po as { id?: string } | null;
+        if (owner?.id && owner.id !== profile.id) setOwnerId(owner.id);
+      });
     });
     return () => {
       alive = false;
@@ -144,7 +141,7 @@ export function SettingsScreen({
   if (open) {
     return (
       <div>
-        <Thread profile={profile} other={ownerId} otherName="heartyhands owner" otherRole="owner" onClose={() => setOpen(false)} />
+        <Thread profile={profile} other={ownerId} otherName="Help Center" otherRole="owner" onClose={() => setOpen(false)} />
       </div>
     );
   }
@@ -207,8 +204,8 @@ export function SettingsScreen({
                 <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
               </svg>
               <span style={{ minWidth: 0 }}>
-                <span style={{ display: "block" }}>Message owner</span>
-                <span className="meta" style={{ display: "block", fontSize: 11 }}>Doubts and help</span>
+                <span style={{ display: "block" }}>Help Center</span>
+                <span className="meta" style={{ display: "block", fontSize: 11 }}>Ask us anything about the app</span>
               </span>
             </span>
             <span className="chev">›</span>
