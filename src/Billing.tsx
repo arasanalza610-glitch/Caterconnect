@@ -25,6 +25,12 @@ export type RoleAccess = {
   plans_on?: boolean;
   trial_months?: number;
   upi_id?: string;
+  // Posting new work is the one thing an ended plan still stops; reading, taking and
+  // managing work are not.
+  can_create?: boolean;
+  // Whether Call, Message and the customer's number are open right now.
+  contact_ok?: boolean;
+  orders_taken?: number;
 };
 
 const day = (iso?: string | null) =>
@@ -88,12 +94,15 @@ export function LockedRole({
   onTalk,
   onPaid,
   manage,
+  onBack,
 }: {
   profile: Profile;
   access: RoleAccess;
   onTalk: () => void;
   // Sent to the owner: the role opens when the owner confirms it.
   onPaid?: () => void;
+  // Opened by a tap on Create: the way back to the work list he was reading.
+  onBack?: () => void;
   // Opened from Settings during the trial, the same card asks for money early
   // instead of saying the free months are over.
   manage?: boolean;
@@ -173,6 +182,11 @@ export function LockedRole({
   if (access.status === "waiting") {
     return (
       <div className="card">
+        {onBack && (
+          <button className="ghost" style={{ marginBottom: 10 }} onClick={onBack}>
+            Back
+          </button>
+        )}
         <h2 style={{ marginTop: 0 }}>{label} subscription</h2>
         <p className="sub" style={{ marginTop: 2 }}>Waiting for Help Center to confirm</p>
         <div className="card" style={{ background: "var(--card)", marginTop: 12, padding: 12 }}>
@@ -196,6 +210,11 @@ export function LockedRole({
 
   return (
     <div className="card">
+      {onBack && (
+        <button className="ghost" style={{ marginBottom: 10 }} onClick={onBack}>
+          Back
+        </button>
+      )}
       <h2 style={{ marginTop: 0 }}>{label} subscription</h2>
       <p className="sub" style={{ marginTop: 2 }}>
         {access.status === "checking"

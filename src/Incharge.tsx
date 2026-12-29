@@ -8,6 +8,7 @@ import { Thread } from "./Messages";
 import type { Application, District, InchargeCard, Job, Profile, WorkerCard } from "./types";
 import { PayQR } from "./PayQR";
 import { StarGive } from "./StarGive";
+import { useContactOk } from "./contact";
 
 
 export function InchargeWorkers({
@@ -23,6 +24,8 @@ export function InchargeWorkers({
   search?: string;
 }) {
   const preview = false;
+  // A plan or the free first order decides whether he can reach anyone yet.
+  const contactOk = useContactOk();
   const [rows, setRows] = useState<WorkerCard[]>([]);
   const [pending, setPending] = useState<Record<string, string>>({});
   const [myStars, setMyStars] = useState<Record<string, boolean>>({});
@@ -227,7 +230,7 @@ export function InchargeWorkers({
             {w.skills && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{w.skills}</p>}
             {/* Your own card carries no Message and no star: you cannot message or
                 star yourself. */}
-            {w.id !== profile.id && (
+            {w.id !== profile.id && contactOk && (
               <div className="row" style={{ marginTop: 8 }}>
                 <button className="ghost" onClick={() => onMessage(w.id, w.full_name || "Worker")}>
                   Message
@@ -284,13 +287,20 @@ export function ServicePoints({
   districts,
   startWriting,
   onStartDone,
+  canCreate,
+  onNeedPlan,
 }: {
   profile: Profile;
   districts: District[];
   startWriting?: boolean;
   onStartDone?: () => void;
+  // Posting is the one thing an ended plan stops. The list itself stays readable.
+  canCreate?: boolean;
+  onNeedPlan?: () => void;
 }) {
   const preview = false;
+  // A plan or the free first order decides whether he can reach anyone yet.
+  const contactOkApp = useContactOk();
   const [mine, setMine] = useState<Job[]>([]);
   const [fill, setFill] = useState<Record<string, { confirmed: number; voted: number; needed: number }>>({});
   const [apps, setApps] = useState<Record<string, Application[]>>({});
@@ -904,7 +914,13 @@ export function ServicePoints({
       )}
 
       {!writing && !editing && (
-        <button style={{ marginBottom: 10 }} onClick={() => setWriting(true)}>
+        <button
+          style={{ marginBottom: 10 }}
+          onClick={() => {
+            if (canCreate === false) return onNeedPlan?.();
+            setWriting(true);
+          }}
+        >
           + Create post
         </button>
       )}
@@ -1050,13 +1066,15 @@ export function ServicePoints({
                               <span style={{ minWidth: 0 }}>{a.profiles?.full_name || "Worker"}</span>
                             </button>
                           </span>
-                          <button
-                            className="ghost small"
-                            style={{ marginRight: 8 }}
-                            onClick={() => setChatWith({ id: a.worker_id, name: a.profiles?.full_name || "Worker" })}
-                          >
-                            Message
-                          </button>
+                          {contactOkApp && (
+                            <button
+                              className="ghost small"
+                              style={{ marginRight: 8 }}
+                              onClick={() => setChatWith({ id: a.worker_id, name: a.profiles?.full_name || "Worker" })}
+                            >
+                              Message
+                            </button>
+                          )}
                           {a.status === "accepted" && j.status === "closed" && (
                             <StarGive kind="worker" personId={a.worker_id} jobId={j.id} name={a.profiles?.full_name || "Worker"} />
                           )}

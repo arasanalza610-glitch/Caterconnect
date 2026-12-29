@@ -226,6 +226,9 @@ export default function App() {
   const [createIntent, setCreateIntent] = useState<"group" | "post" | null>(null);
   // One plus for both things he can make: a group or a post, picked from a small menu.
   const [plusMenu, setPlusMenu] = useState(false);
+  // A tap on Create while the plan is over: the pay screen, with a way back to the
+  // work list. The work itself is never hidden behind it.
+  const [paywall, setPaywall] = useState(false);
   // A long press on the role in the top bar switches the role, without leaving the page.
   const [roleSheet, setRoleSheet] = useState(false);
   const [roleList, setRoleList] = useState<string[]>([]);
@@ -750,6 +753,11 @@ export default function App() {
                 className="ghost"
                 onClick={() => {
                   setPlusMenu(false);
+                  // Posting new work is the one thing an ended plan still stops.
+                  if (access && access.can_create === false) {
+                    setPaywall(true);
+                    return;
+                  }
                   setCreateIntent("post");
                   goTab("posts");
                 }}
@@ -827,12 +835,13 @@ export default function App() {
 
 
 
-      {access?.locked && !["settings", "messages", "notifications", "admin"].includes(activeTab) ? (
+      {paywall && access ? (
         <LockedRole
           profile={profile}
           access={access}
           onTalk={() => void talkToOwner()}
           onPaid={() => void reloadAccess()}
+          onBack={() => setPaywall(false)}
         />
       ) : businessId ? (
         <BusinessDetail id={businessId} onBack={clearBusiness} districts={districts} profile={profile} />
@@ -914,6 +923,8 @@ export default function App() {
           districts={districts}
           startWriting={createIntent === "post"}
           onStartDone={() => setCreateIntent(null)}
+          canCreate={access?.can_create !== false}
+          onNeedPlan={() => setPaywall(true)}
         />
       ) : activeTab === "incharges" ? (
         <InchargesBrowse profile={profile} districts={districts} />
@@ -953,6 +964,8 @@ export default function App() {
             embedded
             ownList
             onStartDone={() => setCreateIntent(null)}
+            canCreate={access?.can_create !== false}
+            onNeedPlan={() => setPaywall(true)}
           />
         ) : workerPoints ? (
           // A worker does not write posts: his page is the work he takes.
@@ -972,6 +985,8 @@ export default function App() {
               districts={districts}
               startWriting={createIntent === "post"}
               onStartDone={() => setCreateIntent(null)}
+              canCreate={access?.can_create !== false}
+              onNeedPlan={() => setPaywall(true)}
             />
             {/* My posts is his own posts only: other people's posts are in the Home
                 feed, never here. */}

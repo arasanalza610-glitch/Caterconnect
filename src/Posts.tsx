@@ -92,6 +92,8 @@ export function PostsScreen({
   ownList,
   notMine,
   allCustomers,
+  canCreate,
+  onNeedPlan,
 }: {
   profile: Profile;
   districts: District[];
@@ -103,6 +105,9 @@ export function PostsScreen({
   notMine?: boolean;
   // A customer's Home: every customer's posts together, his own among them.
   allCustomers?: boolean;
+  // Posting is the one thing an ended plan stops. The list itself stays readable.
+  canCreate?: boolean;
+  onNeedPlan?: () => void;
   onlyDistricts?: number[];
   // The post a notification opened, which is shown first and ringed.
   focusPost?: string | null;
@@ -640,7 +645,13 @@ export function PostsScreen({
       {/* The list is what he opens: the form comes from this button, never by itself,
           and only once: the feed below it never carries a second one. */}
       {profile.role === "customer" && !picking && !notMine && !allCustomers && (
-        <button style={{ marginBottom: 10 }} onClick={() => setWriting(true)}>
+        <button
+          style={{ marginBottom: 10 }}
+          onClick={() => {
+            if (canCreate === false) return onNeedPlan?.();
+            setWriting(true);
+          }}
+        >
           + Create post
         </button>
       )}

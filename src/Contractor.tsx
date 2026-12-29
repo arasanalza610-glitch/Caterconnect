@@ -6,6 +6,7 @@ import type { Business, District, InchargeCard, Profile } from "./types";
 import { Thread } from "./Messages";
 import { GroupChat, type GroupRow } from "./GroupChat";
 import { CoinPhoto } from "./CoinPhoto";
+import { useContactOk } from "./contact";
 
 
 // The Team search box: a name typed in filters the list to the people whose name
@@ -178,6 +179,8 @@ export function ContractorsList({
   const [rows, setRows] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  // A plan or the free first order decides whether he can reach an incharge yet.
+  const contactOk = useContactOk();
 
   const load = async () => {
     setLoading(true);
@@ -232,20 +235,22 @@ export function ContractorsList({
                 {[b.area, districts.find((d) => d.id === b.district_id)?.name].filter(Boolean).join(" · ")}
               </div>
             </div>
-            <div className="row" style={{ width: "auto", margin: 0 }}>
-              {b.phone ? (
-                <a className="call small" href={"tel:" + b.phone} style={{ width: "auto" }}>
-                  Call
-                </a>
-              ) : null}
-              <button
-                className="small"
-                style={{ width: "auto" }}
-                onClick={() => onMessage?.(b.owner_id, b.name)}
-              >
-                Message
-              </button>
-            </div>
+            {contactOk && (
+              <div className="row" style={{ width: "auto", margin: 0 }}>
+                {b.phone ? (
+                  <a className="call small" href={"tel:" + b.phone} style={{ width: "auto" }}>
+                    Call
+                  </a>
+                ) : null}
+                <button
+                  className="small"
+                  style={{ width: "auto" }}
+                  onClick={() => onMessage?.(b.owner_id, b.name)}
+                >
+                  Message
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
